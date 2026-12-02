@@ -33,14 +33,14 @@ const TITLES: Record<TopicSectionKey, [string, string]> = {
   clinical_pearls_faqs: ['20. Clinical pearls and FAQs', '20. اللآلئ السريرية والأسئلة الشائعة']
 };
 
-type Spec = {
+export type ClinicalTopicSpec = {
   id: string; canonicalName: string; englishName: string; arabicName: string; slug: string;
   synonyms: string[]; specialty: MedicalSystemCategory; specialtyAr: string; topicType: TopicType;
   urgency: 'emergent_icu' | 'urgent_inpatient' | 'routine' | 'high_alert';
   chapterId: string; sectionId: string; summaryEn: string; summaryAr: string;
 };
 
-const SPECS: Spec[] = [
+const SPECS: ClinicalTopicSpec[] = [
   {
     id: 'topic-atrial-fibrillation-anticoagulation', canonicalName: 'Atrial Fibrillation',
     englishName: 'Atrial Fibrillation: Antithrombotic Therapy During PCI',
@@ -115,7 +115,7 @@ const SPECS: Spec[] = [
   }
 ];
 
-function getSource(spec: Spec) {
+function getSource(spec: ClinicalTopicSpec) {
   const chapter = getVerbatimChapterById(spec.chapterId);
   if (!chapter) throw new Error(`Missing source chapter: ${spec.chapterId}`);
   const section = chapter.sections.find(item => item.id === spec.sectionId);
@@ -123,7 +123,7 @@ function getSource(spec: Spec) {
   return { chapter, section };
 }
 
-function sections(spec: Spec): ClinicalTopicSection[] {
+function sections(spec: ClinicalTopicSpec): ClinicalTopicSection[] {
   return KEYS.map((key, index) => {
     const [titleEn, titleAr] = TITLES[key];
     const populated = key === 'overview_definition';
@@ -139,7 +139,7 @@ function sections(spec: Spec): ClinicalTopicSection[] {
   });
 }
 
-function topic(spec: Spec): ClinicalTopic {
+export function createClinicalTopic(spec: ClinicalTopicSpec): ClinicalTopic {
   return {
     id: spec.id, canonicalName: spec.canonicalName, englishName: spec.englishName, arabicName: spec.arabicName,
     slug: spec.slug, synonyms: spec.synonyms, searchKeywords: [...spec.synonyms, spec.englishName, spec.arabicName],
@@ -151,7 +151,7 @@ function topic(spec: Spec): ClinicalTopic {
   };
 }
 
-function statement(spec: Spec): KnowledgeStatement {
+export function createClinicalStatement(spec: ClinicalTopicSpec): KnowledgeStatement {
   const { chapter, section } = getSource(spec);
   const id = `stmt-${spec.slug}-overview`;
   const citation: KnowledgeCitation = {
@@ -170,5 +170,5 @@ function statement(spec: Spec): KnowledgeStatement {
   };
 }
 
-export const THIRD_CLINICAL_TOPICS: ClinicalTopic[] = SPECS.map(topic);
-export const THIRD_CLINICAL_STATEMENTS: KnowledgeStatement[] = SPECS.map(statement);
+export const THIRD_CLINICAL_TOPICS: ClinicalTopic[] = SPECS.map(createClinicalTopic);
+export const THIRD_CLINICAL_STATEMENTS: KnowledgeStatement[] = SPECS.map(createClinicalStatement);

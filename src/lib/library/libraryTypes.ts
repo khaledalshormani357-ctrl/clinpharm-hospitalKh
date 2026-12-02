@@ -44,7 +44,8 @@ export type MedicalSystemCategory =
   | 'Hospital Dosing & IV Protocols'
   | 'Drug Interactions & Safety'
   | 'Neurology'
-  | 'Pediatrics';
+  | 'Pediatrics'
+  | 'Pulmonology';
 
 export interface VerbatimSection {
   id: string;

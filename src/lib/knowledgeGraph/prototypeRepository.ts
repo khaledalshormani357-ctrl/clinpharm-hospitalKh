@@ -45,6 +45,10 @@ import {
   THIRD_CLINICAL_STATEMENTS,
   THIRD_CLINICAL_TOPICS
 } from './thirdClinicalTopicsPrototype';
+import {
+  FOURTH_CLINICAL_STATEMENTS,
+  FOURTH_CLINICAL_TOPICS
+} from './fourthClinicalTopicsPrototype';
 import { getAllVerbatimBooks, getVerbatimChapterById } from '../library';
 
 /**
@@ -371,7 +375,8 @@ const ALL_PROTOTYPE_TOPICS: ClinicalTopic[] = [
   SYNCHRONIZED_HEART_FAILURE_TOPIC,
   ...FIRST_CLINICAL_TOPICS,
   ...SECOND_CLINICAL_TOPICS,
-  ...THIRD_CLINICAL_TOPICS
+  ...THIRD_CLINICAL_TOPICS,
+  ...FOURTH_CLINICAL_TOPICS
 ];
 
 const ALL_PROTOTYPE_STATEMENTS: KnowledgeStatement[] = [
@@ -379,7 +384,8 @@ const ALL_PROTOTYPE_STATEMENTS: KnowledgeStatement[] = [
   ...HEART_FAILURE_KNOWLEDGE_STATEMENTS,
   ...FIRST_CLINICAL_STATEMENTS,
   ...SECOND_CLINICAL_STATEMENTS,
-  ...THIRD_CLINICAL_STATEMENTS
+  ...THIRD_CLINICAL_STATEMENTS,
+  ...FOURTH_CLINICAL_STATEMENTS
 ];
 
 const ALL_PROTOTYPE_CONFLICTS: KnowledgeConflictGroup[] = [
