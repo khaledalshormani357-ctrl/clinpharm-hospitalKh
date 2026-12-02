@@ -25,9 +25,9 @@ export const SPECIALTY_GROUPS: SpecialtyGroupDefinition[] = [
   { id: 'drug-interactions-safety', labelEn: 'Drug Interactions & Safety', labelAr: 'التداخلات الدوائية وسلامة الدواء', sourceSpecialty: 'Drug Interactions & Safety' },
   { id: 'emergency-medicine', labelEn: 'Emergency Medicine', labelAr: 'طب الطوارئ' },
   { id: 'hematology-oncology', labelEn: 'Hematology & Oncology', labelAr: 'أمراض الدم والأورام' },
-  { id: 'neurology', labelEn: 'Neurology', labelAr: 'طب الأعصاب' },
+  { id: 'neurology', labelEn: 'Neurology', labelAr: 'طب الأعصاب', sourceSpecialty: 'Neurology' },
   { id: 'pulmonology', labelEn: 'Pulmonology', labelAr: 'أمراض الرئة' },
-  { id: 'pediatrics', labelEn: 'Pediatrics', labelAr: 'طب الأطفال' },
+  { id: 'pediatrics', labelEn: 'Pediatrics', labelAr: 'طب الأطفال', sourceSpecialty: 'Pediatrics' },
   { id: 'psychiatry', labelEn: 'Psychiatry', labelAr: 'الطب النفسي' },
   { id: 'rheumatology', labelEn: 'Rheumatology', labelAr: 'أمراض الروماتيزم' }
 ];

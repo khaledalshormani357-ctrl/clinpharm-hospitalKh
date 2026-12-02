@@ -42,7 +42,9 @@ export type MedicalSystemCategory =
   | 'Endocrinology & Metabolism'
   | 'Clinical Methodology & PPCP'
   | 'Hospital Dosing & IV Protocols'
-  | 'Drug Interactions & Safety';
+  | 'Drug Interactions & Safety'
+  | 'Neurology'
+  | 'Pediatrics';
 
 export interface VerbatimSection {
   id: string;
