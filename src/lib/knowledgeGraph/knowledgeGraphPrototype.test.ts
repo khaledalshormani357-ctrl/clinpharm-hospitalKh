@@ -30,7 +30,7 @@ describe('Phase 3 Clinical Knowledge Graph Prototype — DKA & Heart Failure', (
   });
 
   it('1. Enforces strict composite referential integrity across topics, sections, statements, drugs, dosing, and guidelines', () => {
-    expect(ALL_PROTOTYPE_TOPICS.length).toBe(32);
+    expect(ALL_PROTOTYPE_TOPICS.length).toBe(35);
 
     for (const topic of ALL_PROTOTYPE_TOPICS) {
       // Every topic has the 20 standard clinical section slots in its manifest
@@ -165,7 +165,10 @@ describe('Phase 3 Clinical Knowledge Graph Prototype — DKA & Heart Failure', (
       'acs-parenteral-anticoagulant-strategies',
       'acs-high-intensity-statin-plaque-stabilization',
       'outpatient-hypertension-pharmacotherapy',
-      'ascvd-lipid-management-dyslipidemia'
+      'ascvd-lipid-management-dyslipidemia',
+      'acs-plaque-rupture-thrombotic-cascade',
+      'acs-ecg-biomarker-differentiation',
+      'acs-antithrombotic-reversal-safety'
     ]) {
       const topic = getClinicalTopicMetadata(slug);
       expect(topic).toBeDefined();
@@ -305,7 +308,7 @@ describe('Phase 3 Clinical Knowledge Graph Prototype — DKA & Heart Failure', (
 
   it('7. Protects Android WebView memory via lazy section loading and bounded LRU section cache', () => {
     const catalog = getTopicSummaryCatalog();
-    expect(catalog.length).toBe(32);
+    expect(catalog.length).toBe(35);
     // Catalog call does not populate the section LRU cache
     expect(getKnowledgeGraphSectionCacheStats().cachedSectionCount).toBe(0);
 
