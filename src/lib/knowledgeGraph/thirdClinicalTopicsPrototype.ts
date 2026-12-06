@@ -37,7 +37,7 @@ export type ClinicalTopicSpec = {
   id: string; canonicalName: string; englishName: string; arabicName: string; slug: string;
   synonyms: string[]; specialty: MedicalSystemCategory; specialtyAr: string; topicType: TopicType;
   urgency: 'emergent_icu' | 'urgent_inpatient' | 'routine' | 'high_alert';
-  chapterId: string; sectionId: string; summaryEn: string; summaryAr: string;
+  chapterId: string; sectionId: string; sourceId?: string; summaryEn: string; summaryAr: string;
 };
 
 const SPECS: ClinicalTopicSpec[] = [
@@ -124,13 +124,14 @@ function getSource(spec: ClinicalTopicSpec) {
 }
 
 function sections(spec: ClinicalTopicSpec): ClinicalTopicSection[] {
+  const sourceId = spec.sourceId ?? 'accp-2026-vol1';
   return KEYS.map((key, index) => {
     const [titleEn, titleAr] = TITLES[key];
     const populated = key === 'overview_definition';
     return {
       id: `${spec.id}:${key}`, topicId: spec.id, sectionKey: key, sectionOrder: index + 1,
       titleEn, titleAr, availabilityStatus: populated ? 'populated' : 'not_documented_in_current_sources',
-      ...(populated ? { populatedStatementCount: 1, sourceIds: ['accp-2026-vol1'] } : {
+      ...(populated ? { populatedStatementCount: 1, sourceIds: [sourceId] } : {
         availabilityNoteEn: 'This section is not populated in the currently linked source scope; no unsupported clinical claim is added.',
         availabilityNoteAr: 'هذا القسم غير معبأ ضمن نطاق المصادر المرتبطة حاليًا؛ لم تتم إضافة معلومة سريرية غير مدعومة.',
         populatedStatementCount: 0, sourceIds: []
@@ -140,6 +141,7 @@ function sections(spec: ClinicalTopicSpec): ClinicalTopicSection[] {
 }
 
 export function createClinicalTopic(spec: ClinicalTopicSpec): ClinicalTopic {
+  const sourceId = spec.sourceId ?? 'accp-2026-vol1';
   return {
     id: spec.id, canonicalName: spec.canonicalName, englishName: spec.englishName, arabicName: spec.arabicName,
     slug: spec.slug, synonyms: spec.synonyms, searchKeywords: [...spec.synonyms, spec.englishName, spec.arabicName],
@@ -147,15 +149,16 @@ export function createClinicalTopic(spec: ClinicalTopicSpec): ClinicalTopic {
     hierarchyPath: [spec.specialty, spec.canonicalName], specialty: spec.specialty, specialtyAr: spec.specialtyAr,
     descriptionEn: spec.summaryEn, descriptionAr: spec.summaryAr, clinicalUrgency: spec.urgency,
     prototypeScope: 'full_monograph', status: 'verified', lastReviewedAt: '2026-12-03T00:00:00Z',
-    contributingSources: ['accp-2026-vol1'], sectionsManifest: sections(spec)
+    contributingSources: [sourceId], sectionsManifest: sections(spec)
   };
 }
 
 export function createClinicalStatement(spec: ClinicalTopicSpec): KnowledgeStatement {
   const { chapter, section } = getSource(spec);
+  const sourceId = spec.sourceId ?? 'accp-2026-vol1';
   const id = `stmt-${spec.slug}-overview`;
   const citation: KnowledgeCitation = {
-    id: `cit-${spec.slug}`, knowledgeStatementId: id, sourceId: 'accp-2026-vol1',
+    id: `cit-${spec.slug}`, knowledgeStatementId: id, sourceId,
     monographChapterId: chapter.id, monographSectionId: section.id, edition: chapter.edition,
     publicationYear: 2026, chapterNumber: chapter.chapterNumber, chapterTitle: chapter.title,
     sectionReference: `Section ${section.number}: ${section.heading}`, pageRange: chapter.pageRange,
