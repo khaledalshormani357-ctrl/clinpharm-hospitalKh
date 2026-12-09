@@ -35,6 +35,7 @@ import { GuidelinesPanel } from './workspace/GuidelinesPanel';
 import { TrainingPanel } from './workspace/TrainingPanel';
 import { UsersAdminPanel } from './workspace/UsersAdminPanel';
 import { PatientWorkspaceHeader } from './workspace/PatientWorkspaceHeader';
+import { DemoDataBadge } from './DemoDataBadge';
 import { PatientCard } from './workspace/PatientCard';
 import { CopilotDialog } from './CopilotDialog';
 import { PatientDetailsModal } from './PatientDetailsModal';
@@ -64,6 +65,11 @@ interface Props {
   patients: Patient[];
   interventions: ClinicalIntervention[];
   discrepancies: ReconciliationDiscrepancy[];
+  /** True while the synthetic demo fixtures are loaded (Phase 1 fix C3). */
+  demoMode: boolean;
+  /** Ids of the bundled fixture patients, so only they get the demo badge. */
+  demoPatientIds: ReadonlySet<string>;
+  onToggleDemoMode: (enabled: boolean) => void;
   onAddPatient: (patient: Patient) => void;
   onAddMedication: (patientId: string, med: Medication) => void;
   onUpdatePatientLabs?: (patientId: string, updatedLabs: LabResult) => void;
@@ -77,6 +83,9 @@ export function DashboardLayout({
   patients,
   interventions,
   discrepancies,
+  demoMode,
+  demoPatientIds,
+  onToggleDemoMode,
   onAddPatient,
   onAddMedication,
   onUpdatePatientLabs,
@@ -348,12 +357,8 @@ export function DashboardLayout({
         <ClinicalEncyclopediaPage lang={lang} onOpenReference={handleOpenLocalReference} />
       ) : (
       <div className="px-3 py-4 pb-24 sm:px-6 sm:py-6 md:pb-8 lg:px-8">
-        {import.meta.env.DEV && (
-          <div role="note" className="mb-4 rounded-clinical border border-clinical-warning/30 bg-clinical-warning-soft px-3 py-2 text-xs font-semibold text-clinical-warning">
-            {lang === 'ar'
-              ? 'بيانات البداية المرفقة اصطناعية للعرض والتطوير فقط — ليست سجلات حقيقية ولا تُستخدم للرعاية.'
-              : 'Bundled initial records are synthetic demo fixtures only — not real records and not for patient care.'}
-          </div>
+        {demoMode && (
+          <DemoDataBadge lang={lang} className="mb-4 w-full" />
         )}
         {/* TAB 1: Patients & Inpatient Rounds */}
         {activeTab === 'patients' && (
@@ -361,6 +366,8 @@ export function DashboardLayout({
             <PatientWorkspaceHeader
               lang={lang}
               patients={patients}
+              demoMode={demoMode}
+              onToggleDemoMode={onToggleDemoMode}
               onOpenTraining={() => setActiveTab('training')}
               onAddPatient={() => setIsNewPatientOpen(true)}
             />
@@ -600,6 +607,7 @@ export function DashboardLayout({
       <PatientDetailsModal
         patient={selectedPatient ? patients.find(p => p.id === selectedPatient.id) || selectedPatient : null}
         isOpen={!!selectedPatient}
+        isDemoData={!!selectedPatient && demoPatientIds.has(selectedPatient.id)}
         onClose={() => setSelectedPatient(null)}
         lang={lang}
         onAddMedication={onAddMedication}

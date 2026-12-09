@@ -209,6 +209,19 @@ export function CalculatorsPanel({ lang }: Props) {
     vancoTargetAuc
   );
   const childPughResult = calculateChildPugh(cpBilirubin, cpAlbumin, cpInr, cpAscites, cpEnceph);
+
+  // Shown in place of any number/dose when a calculator's inputs fail
+  // validation — a result must never be rendered for invalid input.
+  const invalidInputNotice = (
+    <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-400/40 text-rose-200 text-xs font-bold flex items-start gap-2">
+      <AlertTriangle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
+      <span>
+        {lang === 'ar'
+          ? 'مدخلات غير صالحة — تحقق من القيم المدخلة. لن يتم عرض أي نتيجة أو جرعة.'
+          : 'Invalid input — check the entered values. No result or dose is shown.'}
+      </span>
+    </div>
+  );
   const opioidResult = convertOpioid(fromOpioid, fromOpioidDose, toOpioid, crossTolerance);
   const phenytoinResult = calculateWinterTozerPhenytoin(
     phenytoinMeasured,
@@ -420,12 +433,12 @@ export function CalculatorsPanel({ lang }: Props) {
       `# ClinPharm Hospital — Clinical & Pediatric Calculators Summary`,
       `- **Pediatric Drug Selected:** ${pedsDoseResult.drug.name} (${pedsDoseResult.weightKg} kg) -> ${pedsDoseResult.cappedSingleDoseMg} mg/dose (${pedsDoseResult.volumePerDoseMl} mL) ${pedsDoseResult.drug.frequencyLabel}`,
       `- **Pediatric Holliday-Segar Fluids (${pedsFluidWeight} kg):** ${pedsFluidsResult.hourlyMaintenanceMlHr} mL/hr (${pedsFluidsResult.dailyMaintenanceMl24h} mL/24h) | Schwartz eGFR: ${pedsRenalPalsResult.schwartzEgfr} mL/min/1.73m2`,
-      `- **Adult Cockcroft-Gault CrCl:** ${crclResult.crcl} mL/min (IBW: ${crclResult.ibw} kg)`,
-      `- **Vancomycin Regimen:** ${vancoResult.recommendedRegimen} (Predicted AUC24: ${vancoResult.estimatedAUC} mg·h/L)`,
+      `- **Adult Cockcroft-Gault CrCl:** ${crclResult === null ? 'Invalid input — check values (no result)' : `${crclResult.crcl} mL/min (IBW: ${crclResult.ibw} kg)`}`,
+      `- **Vancomycin Regimen:** ${vancoResult === null ? 'Invalid input — check values (no regimen)' : `${vancoResult.recommendedRegimen} (Predicted AUC24: ${vancoResult.estimatedAUC} mg·h/L)`}`,
       `- **Winter-Tozer Corrected Phenytoin:** ${phenytoinResult.correctedPhenytoin} mcg/mL (Free: ${phenytoinResult.estimatedFreePhenytoin} mcg/mL)`,
       `- **Corrected Na+ (Katz/Hillier):** ${naCorrectionResult.katzCorrectedNa} / ${naCorrectionResult.hillierCorrectedNa} mEq/L | Free Water Deficit: ${hyperNaDeficitResult.freeWaterDeficitLiters} L`,
       `- **Anion Gap (Albumin-Corrected):** ${agResult.correctedAnionGap} mEq/L (Delta Ratio: ${agResult.deltaRatio})`,
-      `- **MELD-Na Score:** ${meldResult.meldNaScore} (${meldResult.mortality90Day}) | Child-Pugh: ${childPughResult.score} (Class ${childPughResult.classGrade})`,
+      `- **MELD-Na Score:** ${meldResult.meldNaScore} (${meldResult.mortality90Day}) | Child-Pugh: ${childPughResult === null ? 'Invalid input — check values (no result)' : `${childPughResult.score} (Class ${childPughResult.classGrade})`}`,
       `- **QTc (Fridericia / Bazett):** ${qtcResult.fridericiaMs} ms / ${qtcResult.bazettMs} ms`
     ];
     printOrSaveClinicalPdf({
@@ -1005,18 +1018,25 @@ export function CalculatorsPanel({ lang }: Props) {
             <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl text-[11px] text-slate-600 dark:text-slate-400 space-y-1">
               <p>
                 • Ideal Body Weight (IBW):{' '}
-                <strong className="text-teal-600">{crclResult.ibw} kg</strong>
+                <strong className="text-teal-600">
+                  {crclResult === null ? '—' : `${crclResult.ibw} kg`}
+                </strong>
               </p>
               <p>
                 • Dosing Weight Applied:{' '}
                 <strong>
-                  {crclResult.dosingWeightUsed} kg ({crclResult.weightType})
+                  {crclResult === null
+                    ? 'Invalid input — check values'
+                    : `${crclResult.dosingWeightUsed} kg (${crclResult.weightType})`}
                 </strong>
               </p>
             </div>
           </div>
 
           <div className="lg:col-span-5 bg-gradient-to-br from-slate-900 to-teal-950 text-white p-5 sm:p-6 rounded-2xl shadow-xl flex flex-col justify-between border border-teal-600/40">
+            {crclResult === null ? (
+              invalidInputNotice
+            ) : (
             <div>
               <span className="text-xs text-teal-300 font-semibold tracking-wide uppercase block mb-1">
                 Estimated Cockcroft-Gault CrCl
@@ -1084,7 +1104,7 @@ export function CalculatorsPanel({ lang }: Props) {
                   </p>
                 </div>
               </div>
-            </div>
+            </div>)}
           </div>
         </div>
       )}
@@ -1152,6 +1172,9 @@ export function CalculatorsPanel({ lang }: Props) {
           </div>
 
           <div className="lg:col-span-5 bg-gradient-to-br from-indigo-950 via-slate-900 to-teal-950 text-white p-5 sm:p-6 rounded-2xl shadow-xl flex flex-col justify-between border border-teal-500/40">
+            {vancoResult === null ? (
+              invalidInputNotice
+            ) : (
             <div>
               <span className="text-xs text-indigo-300 font-semibold tracking-wide uppercase block mb-1">
                 Empirical Maintenance Regimen
@@ -1188,7 +1211,7 @@ export function CalculatorsPanel({ lang }: Props) {
                   ? `استخدم Bayesian Two-Point Kinetics (Peak + Trough) أو اسحب Pre-dose Trough قبل الجرعة الرابعة (${vancoResult.troughRangeGoal}).`
                   : `Use Bayesian 2-point sampling or draw steady-state trough 30 min prior to 4th dose (${vancoResult.troughRangeGoal}).`}
               </div>
-            </div>
+            </div>)}
           </div>
         </div>
       )}
@@ -2125,6 +2148,9 @@ export function CalculatorsPanel({ lang }: Props) {
           </div>
 
           <div className="lg:col-span-5 bg-gradient-to-br from-amber-950 via-slate-900 to-slate-950 text-white p-5 sm:p-6 rounded-2xl shadow-xl flex flex-col justify-between border border-amber-500/40">
+            {childPughResult === null ? (
+              invalidInputNotice
+            ) : (
             <div>
               <span className="text-xs text-amber-300 font-semibold tracking-wide uppercase block mb-1">
                 Child-Pugh Classification
@@ -2150,7 +2176,7 @@ export function CalculatorsPanel({ lang }: Props) {
                   {childPughResult.doseRecommendation}
                 </p>
               </div>
-            </div>
+            </div>)}
           </div>
         </div>
       )}

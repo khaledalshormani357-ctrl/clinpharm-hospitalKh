@@ -25,7 +25,7 @@ import {
   buildNotebookLmGrounding,
   synthesizeGroundedNotebookAnswer,
   GroundedNotebookSource,
-  MatchedStockleyDdi
+  MatchedLocalSeedDdi
 } from '../lib/notebookLmEngine';
 import { hydrateSyncedFullBooks } from '../lib/googleDrive/fullBookIdb';
 
@@ -37,7 +37,7 @@ interface Message {
   modelBadge?: string;
   isError?: boolean;
   groundedSources?: GroundedNotebookSource[];
-  matchedDdis?: MatchedStockleyDdi[];
+  matchedDdis?: MatchedLocalSeedDdi[];
   citations?: {
     title: string;
     evidenceLevel: string;
@@ -86,7 +86,7 @@ export function CopilotDialog({
         lang === 'ar'
           ? `أهلاً بك في **ClinPharm Clinical Reference Assistant**. هذا المساعد يستخدم سجلات المراجع المتاحة ويجب أن يوضح نقص المصدر أو مستوى الدليل عند غيابه.
 أنا أستخدم **${allBooks.length} سجلات مراجع سريرية داخل التطبيق (${totalChaptersCount} سجلاً للفصول والجداول)**. قد تتضمن هذه البيانات ملخصات مضمّنة أو نصًا مستخرجًا؛ لا أفترض أن أي مقتطف حرفي أو مُراجع ما لم يثبت ذلك في بيانات المصدر:
-• **[1] Stockley’s Drug Interactions** (سجل مرجع للتداخلات الدوائية)
+• **[1] جدول البذور المحلي الأولي** (سجل التداخلات الدوائية)
 • **[2] DiPiro’s Pharmacotherapy (13th Ed)**
 • **[3] ACCP/ASHP Cardiology Pharmacy (BCCP 2026)**
 • **[4] ACCP Updates in Therapeutics® 2026 (Vol. 1 & Vol. 2)**
@@ -95,7 +95,7 @@ export function CopilotDialog({
 
 كل إجابة يجب أن تميّز بين سجل المعرفة والمصدر المرجعي، وتعرض ما هو متاح فعلاً من بيانات الفصل/الصفحة. إذا غاب المصدر أو مستوى الدليل أو تعذرت المطابقة، صرّح بأنه غير متاح ولا تنسب نصًا حرفيًا أو مراجعة سريرية غير مثبتة.`
           : `Welcome to **ClinPharm Clinical Reference Assistant**. The in-app collection contains **${allBooks.length} reference records (${totalChaptersCount} chapter/table records)**. Some entries may be embedded summaries or extracted text; do not assume verbatim fidelity, clinical review, or endorsement unless the source metadata establishes it:
-• **[1] Stockley’s Drug Interactions** (drug-interaction reference record)
+• **[1] Local preliminary seed table** (drug-interaction reference record)
 • **[2] DiPiro’s Pharmacotherapy (13th Ed)**
 • **[3] ACCP/ASHP Cardiology Pharmacy (BCCP 2026)**
 • **[4] ACCP Updates in Therapeutics® 2026 (Vol. 1 & Vol. 2)**
@@ -195,7 +195,7 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
     setIsLoading(true);
 
     try {
-      // 1. Run NotebookLM Deep Multi-Token Bilingual Reference Retrieval across all 7 books & Stockley's DDI DB
+      // 1. Run NotebookLM Deep Multi-Token Bilingual Reference Retrieval across all 7 books & local seed-table DDI DB
       const groundingBundle = buildNotebookLmGrounding(currentInput, lang, currentPatient);
 
       const requestPayload = {
@@ -396,8 +396,8 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
                 },
                 {
                   id: 'ddi_pk_specialist' as const,
-                  labelAr: 'تداخلات وحركية دوائية (Stockley/TDM)',
-                  labelEn: 'Stockley DDI & PK/TDM'
+                  labelAr: 'تداخلات وحركية دوائية (جدول البذور المحلي/TDM)',
+                  labelEn: 'Local seed-table DDI & PK/TDM'
                 }
               ].map(role => (
                 <button
@@ -674,7 +674,7 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
             }
             className="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:bg-rose-100 whitespace-nowrap transition font-bold cursor-pointer border border-rose-200/60"
           >
-            {lang === 'ar' ? "فحص تداخلات Stockley's DDI" : "Stockley's DDI Check"}
+            {lang === 'ar' ? "فحص تداخلات جدول البذور المحلي" : "Local seed-table DDI Check"}
           </button>
           <button
             type="button"

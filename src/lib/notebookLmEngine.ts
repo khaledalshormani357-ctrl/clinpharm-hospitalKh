@@ -37,7 +37,7 @@ export interface GroundedNotebookSource {
   score: number;
 }
 
-export interface MatchedStockleyDdi {
+export interface MatchedLocalSeedDdi {
   drugA: string;
   drugB: string;
   severity: 'Contraindicated' | 'Major' | 'Moderate';
@@ -55,7 +55,7 @@ export interface NotebookLmGroundingBundle {
   isPatientSpecificQuery: boolean;
   isDdiQuery: boolean;
   numberedSources: GroundedNotebookSource[];
-  matchedInteractions: MatchedStockleyDdi[];
+  matchedInteractions: MatchedLocalSeedDdi[];
   notebookSourcesContext: string;
   patientContext: string;
   referenceContext: string;
@@ -123,11 +123,11 @@ function isQueryAskingAboutDdi(query: string): boolean {
   return ddiKeywords.some(kw => q.includes(kw));
 }
 
-export function matchStockleyInteractions(
+export function matchLocalSeedInteractions(
   query: string,
   tokens: string[],
   currentPatient?: Patient
-): MatchedStockleyDdi[] {
+): MatchedLocalSeedDdi[] {
   const qLower = query.toLowerCase();
   const patientMedTokens = currentPatient
     ? [
@@ -146,7 +146,7 @@ export function matchStockleyInteractions(
     Boolean(currentPatient) &&
     (isQueryAskingAboutActivePatient(query) || isQueryAskingAboutDdi(query));
 
-  const scored: { item: MatchedStockleyDdi; score: number }[] = [];
+  const scored: { item: MatchedLocalSeedDdi; score: number }[] = [];
 
   for (const entry of DRUG_INTERACTIONS_DB) {
     const drugALower = entry.drugA.toLowerCase();
@@ -409,7 +409,7 @@ export function buildNotebookLmGrounding(
     }
   }
 
-  const matchedInteractions = matchStockleyInteractions(query, queryTokens, currentPatient).slice(0, 5);
+  const matchedInteractions = matchLocalSeedInteractions(query, queryTokens, currentPatient).slice(0, 5);
 
   const customLabsText =
     currentPatient?.labs.customLabs && currentPatient.labs.customLabs.length > 0
@@ -432,9 +432,9 @@ Home Medications: ${currentPatient.homeMedications.map(m => `${m.genericName} ${
 Case Engine Evidence Summary: ${patientSim?.readySoapPlanEn || ''}`
     : 'No active inpatient selected.';
 
-  const stockleyDdiBlock =
+  const localSeedDdiBlock =
     matchedInteractions.length > 0
-      ? `MATCHED STOCKLEY'S DRUG INTERACTIONS MONOGRAPHS (Google Drive Ref: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S):\n` +
+      ? `MATCHED LOCAL SEED-TABLE DRUG INTERACTIONS (Local preliminary seed table — 14 entries, educational summary):\n` +
         matchedInteractions
           .map(
             (ddi, idx) =>
@@ -443,8 +443,8 @@ Case Engine Evidence Summary: ${patientSim?.readySoapPlanEn || ''}`
               }
   - Mechanism: ${ddi.mechanism}
   - Clinical Effect: ${ddi.clinicalEffect}
-  - Stockley's Action Required: ${ddi.actionRequired}
-  - Source URI: ${ddi.referenceUrl}`
+  - Local table action required: ${ddi.actionRequired}
+  - Source: ${ddi.referenceSource}`
           )
           .join('\n\n')
       : '';
@@ -463,7 +463,7 @@ Board Pearls: ${src.boardPearls.join(' | ')}`
     )
     .join('\n\n========================================\n\n');
 
-  const notebookSourcesContext = [stockleyDdiBlock, numberedSourcesBlock].filter(Boolean).join('\n\n========================================\n\n');
+  const notebookSourcesContext = [localSeedDdiBlock, numberedSourcesBlock].filter(Boolean).join('\n\n========================================\n\n');
 
   return {
     queryTokens,
@@ -473,7 +473,7 @@ Board Pearls: ${src.boardPearls.join(' | ')}`
     matchedInteractions,
     notebookSourcesContext,
     patientContext,
-    referenceContext: stockleyDdiBlock
+    referenceContext: localSeedDdiBlock
   };
 }
 
@@ -481,7 +481,7 @@ Board Pearls: ${src.boardPearls.join(' | ')}`
  * Pure NotebookLM-style Verbatim Reference Synthesis Engine.
  * Used when offline or when deterministic textbook extraction is needed.
  * NEVER outputs canned templates or unrelated text—synthesizes strictly from the numbered sources [1], [2], [3]
- * and matched Stockley's Drug Interactions that directly answer the user's question.
+ * and matched local seed-table drug interactions that directly answer the user's question.
  */
 export function synthesizeGroundedNotebookAnswer(
   query: string,
@@ -499,15 +499,15 @@ export function synthesizeGroundedNotebookAnswer(
     );
     lines.push(
       `> **توثيق المصادر:** تم استخراج هذه الإجابة حصرياً من **${topSources.length} مصادر مرجعية معتمدة**${
-        matchedInteractions.length > 0 ? ` و **${matchedInteractions.length} مونوجراف من مرجع Stockley’s للتداخلات الدوائية**` : ''
+        matchedInteractions.length > 0 ? ` و **${matchedInteractions.length} إدخالاً من الجدول المحلي الأولي للتداخلات الدوائية**` : ''
       } دون أي تأليف خارج المراجع.`
     );
     lines.push('');
 
-    // 1. If Stockley's Drug Interactions matched the query or active patient audit, present them first with exact mechanisms & actions
+    // 1. If local seed-table drug interactions matched the query or active patient audit, present them first with exact mechanisms & actions
     if (matchedInteractions.length > 0) {
       lines.push(
-        `#### ⚠️ فحص ومونوجراف التداخلات الدوائية (Stockley’s Drug Interactions • Ref: \`1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S\`):`
+        `#### ⚠️ فحص التداخلات الدوائية من الجدول المحلي الأولي (جدول أولي محلي — 14 إدخالاً، ملخص تعليمي):`
       );
       for (const ddi of matchedInteractions) {
         const badge =
@@ -522,7 +522,7 @@ export function synthesizeGroundedNotebookAnswer(
         lines.push(`* **${ddi.drugA} + ${ddi.drugB}** — ${badge} [${ddi.stockleyRating}]${activeTag}`);
         lines.push(`  - **الآلية الدوائية (Mechanism):** ${ddi.mechanism}`);
         lines.push(`  - **الأثر الإكلينيكي (Clinical Effect):** ${ddi.clinicalEffect}`);
-        lines.push(`  - **الإجراء الصيدلاني المعتمد (Stockley’s Action):** ${ddi.actionRequired}`);
+        lines.push(`  - **الإجراء الصيدلاني المعتمد (الجدول المحلي الأولي):** ${ddi.actionRequired}`);
       }
       lines.push('');
     }
@@ -601,14 +601,14 @@ export function synthesizeGroundedNotebookAnswer(
   lines.push(`### 📚 NotebookLM Source-Grounded Clinical Synthesis`);
   lines.push(
     `> **Strict Reference Grounding:** Synthesized directly from **${topSources.length} accredited textbook sections**${
-      matchedInteractions.length > 0 ? ` and **${matchedInteractions.length} Stockley’s Drug Interactions monographs**` : ''
+      matchedInteractions.length > 0 ? ` and **${matchedInteractions.length} local seed-table drug interaction entries**` : ''
     } with zero unverified extrapolation.`
   );
   lines.push('');
 
   if (matchedInteractions.length > 0) {
     lines.push(
-      `#### ⚠️ Stockley’s Drug Interactions Screening (Ref: \`1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S\`):`
+      `#### ⚠️ Local Seed-Table Drug Interaction Screening (local preliminary seed table — 14 entries, educational summary):`
     );
     for (const ddi of matchedInteractions) {
       const activeTag = ddi.isPatientActivePair
@@ -619,7 +619,7 @@ export function synthesizeGroundedNotebookAnswer(
       );
       lines.push(`  - **Mechanism:** ${ddi.mechanism}`);
       lines.push(`  - **Clinical Effect:** ${ddi.clinicalEffect}`);
-      lines.push(`  - **Stockley’s Action Required:** ${ddi.actionRequired}`);
+      lines.push(`  - **Local table action required:** ${ddi.actionRequired}`);
     }
     lines.push('');
   }

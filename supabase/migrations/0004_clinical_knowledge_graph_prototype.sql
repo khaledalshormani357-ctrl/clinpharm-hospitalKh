@@ -583,3 +583,128 @@ create index if not exists drug_dosing_topic_drug_idx on public.clinical_drug_do
 create index if not exists organ_adj_topic_organ_idx on public.clinical_drug_organ_adjustments(topic_id, organ_system);
 create index if not exists guideline_rec_topic_idx on public.clinical_guideline_recommendations(topic_id, section_id);
 create index if not exists tables_algo_topic_section_idx on public.clinical_tables_and_algorithms(topic_id, section_id);
+
+-- -----------------------------------------------------------------------------
+-- K. Row Level Security (H4 fix — audit 2026-12-09)
+--
+-- Before this section the 14 tables above had NO row level security: any holder
+-- of the public Supabase anon key could read AND write the dosing tables,
+-- interaction matrix and guideline recommendations via PostgREST the moment
+-- this migration was applied.
+--
+-- Pattern (identical to migration 0003 and schema.sql §5-6):
+--   * ENABLE ROW LEVEL SECURITY on every table.
+--   * REVOKE ALL from anon (defense in depth; the anon role never touches
+--     clinical tables).
+--   * SELECT for any authenticated user — the knowledge graph is shared
+--     reference content, like public.guidelines / public.books.
+--   * INSERT / UPDATE / DELETE for admins only, via public.is_admin()
+--     (role = 'admin' in public.profiles). None of the 14 tables has an
+--     owner_id column, so there is no per-owner write variant to apply.
+--   * drop policy if exists ... before each create policy, so the block is
+--     idempotent and safe to re-run.
+--
+-- Dependency: public.is_admin() is defined in schema.sql §5 (and in the
+-- 0003 block embedded in schema.sql). Apply 0004 only after schema.sql /
+-- 0003, as with the earlier migrations.
+-- -----------------------------------------------------------------------------
+alter table public.clinical_topics enable row level security;
+alter table public.clinical_topic_sections enable row level security;
+alter table public.knowledge_sources enable row level security;
+alter table public.knowledge_conflict_groups enable row level security;
+alter table public.knowledge_statements enable row level security;
+alter table public.knowledge_citations enable row level security;
+alter table public.topic_relationships enable row level security;
+alter table public.clinical_drugs enable row level security;
+alter table public.clinical_topic_drugs enable row level security;
+alter table public.clinical_drug_dosing enable row level security;
+alter table public.clinical_drug_organ_adjustments enable row level security;
+alter table public.clinical_guidelines_master enable row level security;
+alter table public.clinical_guideline_recommendations enable row level security;
+alter table public.clinical_tables_and_algorithms enable row level security;
+
+revoke all on public.clinical_topics, public.clinical_topic_sections, public.knowledge_sources, public.knowledge_conflict_groups, public.knowledge_statements, public.knowledge_citations, public.topic_relationships, public.clinical_drugs, public.clinical_topic_drugs, public.clinical_drug_dosing, public.clinical_drug_organ_adjustments, public.clinical_guidelines_master, public.clinical_guideline_recommendations, public.clinical_tables_and_algorithms from anon;
+
+drop policy if exists "clinical_topics readable by authenticated" on public.clinical_topics;
+create policy "clinical_topics readable by authenticated" on public.clinical_topics for select to authenticated using (true);
+drop policy if exists "clinical_topics writable by admin" on public.clinical_topics;
+create policy "clinical_topics writable by admin" on public.clinical_topics for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "clinical_topic_sections readable by authenticated" on public.clinical_topic_sections;
+create policy "clinical_topic_sections readable by authenticated" on public.clinical_topic_sections for select to authenticated using (true);
+drop policy if exists "clinical_topic_sections writable by admin" on public.clinical_topic_sections;
+create policy "clinical_topic_sections writable by admin" on public.clinical_topic_sections for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "knowledge_sources readable by authenticated" on public.knowledge_sources;
+create policy "knowledge_sources readable by authenticated" on public.knowledge_sources for select to authenticated using (true);
+drop policy if exists "knowledge_sources writable by admin" on public.knowledge_sources;
+create policy "knowledge_sources writable by admin" on public.knowledge_sources for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "knowledge_conflict_groups readable by authenticated" on public.knowledge_conflict_groups;
+create policy "knowledge_conflict_groups readable by authenticated" on public.knowledge_conflict_groups for select to authenticated using (true);
+drop policy if exists "knowledge_conflict_groups writable by admin" on public.knowledge_conflict_groups;
+create policy "knowledge_conflict_groups writable by admin" on public.knowledge_conflict_groups for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "knowledge_statements readable by authenticated" on public.knowledge_statements;
+create policy "knowledge_statements readable by authenticated" on public.knowledge_statements for select to authenticated using (true);
+drop policy if exists "knowledge_statements writable by admin" on public.knowledge_statements;
+create policy "knowledge_statements writable by admin" on public.knowledge_statements for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "knowledge_citations readable by authenticated" on public.knowledge_citations;
+create policy "knowledge_citations readable by authenticated" on public.knowledge_citations for select to authenticated using (true);
+drop policy if exists "knowledge_citations writable by admin" on public.knowledge_citations;
+create policy "knowledge_citations writable by admin" on public.knowledge_citations for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "topic_relationships readable by authenticated" on public.topic_relationships;
+create policy "topic_relationships readable by authenticated" on public.topic_relationships for select to authenticated using (true);
+drop policy if exists "topic_relationships writable by admin" on public.topic_relationships;
+create policy "topic_relationships writable by admin" on public.topic_relationships for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "clinical_drugs readable by authenticated" on public.clinical_drugs;
+create policy "clinical_drugs readable by authenticated" on public.clinical_drugs for select to authenticated using (true);
+drop policy if exists "clinical_drugs writable by admin" on public.clinical_drugs;
+create policy "clinical_drugs writable by admin" on public.clinical_drugs for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "clinical_topic_drugs readable by authenticated" on public.clinical_topic_drugs;
+create policy "clinical_topic_drugs readable by authenticated" on public.clinical_topic_drugs for select to authenticated using (true);
+drop policy if exists "clinical_topic_drugs writable by admin" on public.clinical_topic_drugs;
+create policy "clinical_topic_drugs writable by admin" on public.clinical_topic_drugs for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "clinical_drug_dosing readable by authenticated" on public.clinical_drug_dosing;
+create policy "clinical_drug_dosing readable by authenticated" on public.clinical_drug_dosing for select to authenticated using (true);
+drop policy if exists "clinical_drug_dosing writable by admin" on public.clinical_drug_dosing;
+create policy "clinical_drug_dosing writable by admin" on public.clinical_drug_dosing for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "clinical_drug_organ_adjustments readable by authenticated" on public.clinical_drug_organ_adjustments;
+create policy "clinical_drug_organ_adjustments readable by authenticated" on public.clinical_drug_organ_adjustments for select to authenticated using (true);
+drop policy if exists "clinical_drug_organ_adjustments writable by admin" on public.clinical_drug_organ_adjustments;
+create policy "clinical_drug_organ_adjustments writable by admin" on public.clinical_drug_organ_adjustments for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "clinical_guidelines_master readable by authenticated" on public.clinical_guidelines_master;
+create policy "clinical_guidelines_master readable by authenticated" on public.clinical_guidelines_master for select to authenticated using (true);
+drop policy if exists "clinical_guidelines_master writable by admin" on public.clinical_guidelines_master;
+create policy "clinical_guidelines_master writable by admin" on public.clinical_guidelines_master for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "clinical_guideline_recommendations readable by authenticated" on public.clinical_guideline_recommendations;
+create policy "clinical_guideline_recommendations readable by authenticated" on public.clinical_guideline_recommendations for select to authenticated using (true);
+drop policy if exists "clinical_guideline_recommendations writable by admin" on public.clinical_guideline_recommendations;
+create policy "clinical_guideline_recommendations writable by admin" on public.clinical_guideline_recommendations for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "clinical_tables_and_algorithms readable by authenticated" on public.clinical_tables_and_algorithms;
+create policy "clinical_tables_and_algorithms readable by authenticated" on public.clinical_tables_and_algorithms for select to authenticated using (true);
+drop policy if exists "clinical_tables_and_algorithms writable by admin" on public.clinical_tables_and_algorithms;
+create policy "clinical_tables_and_algorithms writable by admin" on public.clinical_tables_and_algorithms for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());

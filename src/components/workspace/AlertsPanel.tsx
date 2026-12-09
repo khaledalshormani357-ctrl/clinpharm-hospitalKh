@@ -2,7 +2,6 @@ import React, { useState, useMemo } from "react";
 import {
   ShieldAlert,
   AlertTriangle,
-  CheckCircle2,
   Info,
   Search,
   Pill,
@@ -13,14 +12,11 @@ import {
   ExternalLink
 } from "lucide-react";
 import { analyzePatientSafety } from "../../lib/clinical-engine";
+import { checkDrugInteractions, InteractionCheckResult } from "../../lib/drugInteractionCheck";
 import { Patient, Language } from "../../types/clinical";
 import { DRUG_INTERACTIONS_DB } from "../../lib/mockData";
 import { AlertWorkspaceHeader } from "./AlertWorkspaceHeader";
 import { ClinicalAlert, ClinicalBadge } from "../ui/clinical";
-
-const STOCKLEYS_DRIVE_URL =
-  "https://drive.google.com/file/d/1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S/view?usp=drivesdk";
-const STOCKLEYS_DRIVE_ID = "1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S";
 
 const COMMON_DRUGS_EN = [
   "Vancomycin", "Meropenem", "Piperacillin/Tazobactam", "Ceftriaxone", "Ciprofloxacin", "Levofloxacin", "Azithromycin", "Gentamicin", "Amikacin", "Linezolid",
@@ -50,16 +46,9 @@ export function AlertsPanel({
   const [drug1, setDrug1] = useState("");
   const [drug2, setDrug2] = useState("");
   const [drug3, setDrug3] = useState("");
-  const [interactionResult, setInteractionResult] = useState<{
-    severity: string;
-    pair: string;
-    mechanism: string;
-    management: string;
-    stockleyRating?: string;
-    referenceSource?: string;
-  }[] | null>(null);
+  const [interactionResult, setInteractionResult] = useState<InteractionCheckResult[] | null>(null);
 
-  // Stockley's Master Database Filter States
+  // Local seed table filter states
   const [stockleySearch, setStockleySearch] = useState("");
   const [stockleySeverityFilter, setStockleySeverityFilter] = useState<string>("All");
 
@@ -89,136 +78,12 @@ export function AlertsPanel({
   const checkCustomInteractions = (e?: React.FormEvent, customDrugs?: string[]) => {
     if (e) e.preventDefault();
     const rawDrugs = customDrugs || [drug1, drug2, drug3];
-    const drugs = rawDrugs.map(d => d.trim().toLowerCase()).filter(Boolean);
+    const drugs = rawDrugs.map(d => d.trim()).filter(Boolean);
     if (drugs.length < 2) return;
-
-    const results: {
-      severity: string;
-      pair: string;
-      mechanism: string;
-      management: string;
-      stockleyRating?: string;
-      referenceSource?: string;
-    }[] = [];
-
-    const has = (kw1: string, kw2: string) =>
-      drugs.some(d => d.includes(kw1)) && drugs.some(d => d.includes(kw2));
-
-    // Match against Stockley's DRUG_INTERACTIONS_DB
-    DRUG_INTERACTIONS_DB.forEach((dbItem) => {
-      const aTokens = dbItem.drugA.toLowerCase().split(/[()/,\s]+/).filter(t => t.length >= 3);
-      const bTokens = dbItem.drugB.toLowerCase().split(/[()/,\s]+/).filter(t => t.length >= 3);
-
-      const matchedDrugIdxA = drugs.findIndex(d =>
-        aTokens.some(tok => d.includes(tok) || tok.includes(d))
-      );
-      const matchedDrugIdxB = drugs.findIndex(
-        (d, idx) =>
-          idx !== matchedDrugIdxA &&
-          bTokens.some(tok => d.includes(tok) || tok.includes(d))
-      );
-
-      if (matchedDrugIdxA !== -1 && matchedDrugIdxB !== -1) {
-        results.push({
-          severity: dbItem.severity,
-          pair: `${dbItem.drugA} + ${dbItem.drugB}`,
-          mechanism: dbItem.mechanism,
-          management: `${dbItem.clinicalEffect} — ${dbItem.actionRequired}`,
-          stockleyRating: dbItem.stockleyRating,
-          referenceSource: dbItem.referenceSource
-        });
-      }
-    });
-
-    if (results.length === 0) {
-      if (has("warfarin", "aspirin") || has("warfarin", "ibuprofen") || has("warfarin", "naproxen") || has("warfarin", "ketorolac")) {
-        results.push({
-          severity: "Major",
-          pair: "Warfarin + NSAID / Aspirin",
-          stockleyRating: "Avoid / Use Only with Gastroprotection & INR Monitoring",
-          referenceSource: "Stockley's Drug Interactions (Anticoagulant Section • ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S)",
-          mechanism: lang === "ar"
-            ? "Additive antiplatelet effect بالإضافة إلى GI mucosal irritation وتثبيط تصنيع Prostaglandins، مما يضاعف خطر Major GI Bleeding مع Anticoagulation."
-            : "Additive antiplatelet effects and GI mucosal irritation significantly increase risk of major gastrointestinal bleeding.",
-          management: lang === "ar"
-            ? "تجنب الجمع (Avoid Concurrent Use) إن أمكن. إذا كان Aspirin مستطباً قلبياً، استخدم جرعة منخفضة (81 mg) مع إضافة PPI (مثل Pantoprazole) ومراقبة INR وعلامات النزيف."
-            : "Avoid concurrent use if possible. If aspirin is clinically indicated, use lowest effective dose (81 mg) and add a PPI for GI protection. Monitor INR and signs of bleeding closely."
-        });
-      }
-      if (has("warfarin", "amiodarone") || has("warfarin", "fluconazole") || has("warfarin", "metronidazole")) {
-        results.push({
-          severity: "Major",
-          pair: "Warfarin + CYP2C9 Inhibitor (Amiodarone / Fluconazole)",
-          stockleyRating: "Adjust Dose (Empiric 30–50% Warfarin Reduction) & Monitor INR",
-          referenceSource: "Stockley's Drug Interactions (Coumarins + CYP2C9 • ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S)",
-          mechanism: lang === "ar"
-            ? "تثبيط قوي لإنزيم CYP2C9 المسؤول عن استقلاب S-Warfarin (الأكثر فعالية)، مما يؤدي إلى ارتفاع حاد في INR وخطر Supratherapeutic Anticoagulation."
-            : "Potent inhibition of CYP2C9 metabolism of the active S-warfarin enantiomer, leading to supratherapeutic INR and severe bleeding risk.",
-          management: lang === "ar"
-            ? "قم بتخفيض جرعة Warfarin بنسبة 30% إلى 50% استباقياً عند بدء العلاج المرافق، مع مراقبة INR كل 3-5 أيام."
-            : "Empirically reduce Warfarin dose by 30% to 50% upon initiation of the interacting agent and monitor INR closely within 3–5 days."
-        });
-      }
-      if (has("lisinopril", "spironolactone") || has("valsartan", "spironolactone") || has("sacubitril", "spironolactone")) {
-        results.push({
-          severity: "Major",
-          pair: "RAAS Inhibitor (ACEi/ARB/ARNI) + Spironolactone (MRA)",
-          stockleyRating: "Monitor Closely (Mandatory Serum K+ & SCr Checks)",
-          referenceSource: "Stockley's Drug Interactions (RAAS + Potassium-Sparing • ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S)",
-          mechanism: lang === "ar"
-            ? "تثبيط مزدوج لنظام Aldosterone يقلل طرح البوتاسيوم الكلوي ويرفع خطر Severe Hyperkalemia (K+ > 5.5 mEq/L) وتدهور eGFR."
-            : "Additive reduction in aldosterone activity impairs renal potassium excretion, increasing the risk of life-threatening hyperkalemia.",
-          management: lang === "ar"
-            ? "تأكد أن K+ الأساسي < 5.0 mEq/L و eGFR > 30 mL/min. راقب Serum Potassium و SCr خلال 3-7 أيام من البدء أو تعديل الجرعة."
-            : "Ensure baseline K+ < 5.0 mEq/L and eGFR > 30 mL/min. Monitor serum potassium and creatinine within 3–7 days of initiation or titration."
-        });
-      }
-      if (has("vancomycin", "piperacillin") || has("vancomycin", "gentamicin") || has("vancomycin", "amikacin") || has("vancomycin", "furosemide")) {
-        results.push({
-          severity: "Major",
-          pair: "Vancomycin + Nephrotoxic Agent (Pip/Tazo, Aminoglycoside, or Loop Diuretic)",
-          stockleyRating: "Avoid Combination if Alternative Exists / Strict AUC24 TDM",
-          referenceSource: "Stockley's Drug Interactions (Antimicrobial Nephrotoxins • ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S)",
-          mechanism: lang === "ar"
-            ? "تأثير Synergistic Nephrotoxicity يزيد بشكل ملحوظ من احتمالية حدوث Acute Kidney Injury (AKI) مقارنة باستخدام Vancomycin بمفرده."
-            : "Synergistic nephrotoxicity significantly increases the incidence of Acute Kidney Injury (AKI) compared to Vancomycin monotherapy.",
-          management: lang === "ar"
-            ? "قيّم إمكانية استبدال Piperacillin/Tazobactam بـ Cefepime أو Meropenem. طبّق بروتوكول AUC24/MIC TDM (الهدف 400–600) وراقب SCr يومياً."
-            : "Consider alternative beta-lactam (e.g., Cefepime or Meropenem instead of Pip/Tazo). Perform strict AUC-guided TDM and monitor SCr daily."
-        });
-      }
-      if (has("lisinopril", "sacubitril") || has("valsartan", "sacubitril") || has("ramipril", "sacubitril")) {
-        results.push({
-          severity: "Contraindicated",
-          pair: "ACEi + Sacubitril/Valsartan (ARNI)",
-          stockleyRating: "Contraindicated (Do NOT Co-Administer — 36h Washout Required)",
-          referenceSource: "Stockley's Drug Interactions (CV Section • ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S)",
-          mechanism: lang === "ar"
-            ? "تثبيط مزدوج لإنزيم Neprilysin و ACE يؤدي إلى تراكم خطير لـ Bradykinin وخطر مرتفع جداً لحدوث Angioedema مهدد للحياة."
-            : "Dual inhibition of neprilysin and ACE causes severe bradykinin accumulation and life-threatening angioedema.",
-          management: lang === "ar"
-            ? "مضاد استطباب مطلق (Absolute Contraindication). يجب الالتزام بفترة غسيل (36-hour Washout Period) على الأقل عند التحويل بين ACEi و ARNI."
-            : "Strictly contraindicated. Enforce a mandatory 36-hour washout period between stopping an ACE inhibitor and starting Sacubitril/Valsartan."
-        });
-      }
-    }
-
-    if (results.length === 0) {
-      results.push({
-        severity: "Safe",
-        pair: rawDrugs.filter(Boolean).join(" + "),
-        stockleyRating: "No Clinically Significant Interaction Expected",
-        referenceSource: "Stockley's Drug Interactions Screening Engine",
-        mechanism: lang === "ar"
-          ? "لم يتم رصد تداخل دوائي حركي (PK) أو ديناميكي (PD) خطير مباشر في قاعدة بيانات Stockley's للتعارضات الدوائية."
-          : "No major pharmacokinetic or pharmacodynamic interactions identified in Stockley's Drug Interactions database.",
-        management: lang === "ar"
-          ? "استمر بالمراقبة السريرية الروتينية وتحقق من تعديل الجرعات حسب الكلى (CrCl / eGFR) والكبد."
-          : "Continue routine clinical monitoring and verify renal/hepatic dosing adjustments."
-      });
-    }
-
-    setInteractionResult(results);
+    // Verdict logic lives in lib/drugInteractionCheck: unlisted pairs are
+    // reported as Unknown (never "Safe"), and matches from the 14-entry
+    // local preliminary seed table are labelled as such, not Stockley's.
+    setInteractionResult(checkDrugInteractions(drugs, lang));
   };
 
   const totalAlertsCount = safetyAnalysis
@@ -248,8 +113,8 @@ export function AlertsPanel({
             <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
               {lang === "ar"
-                ? "الفحص الآلي لملف المريض وفق Stockley’s (Automated Profile DRP & Safety Scan)"
-                : "Automated Patient Profile Safety & Stockley’s DDI Scan"}
+                ? "الفحص الآلي لملف المريض (Automated Profile DRP & Safety Scan)"
+                : "Automated Patient Profile Safety & Drug-Interaction Scan"}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {lang === "ar"
@@ -308,7 +173,7 @@ export function AlertsPanel({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5" dir="ltr">
                     <div className="flex items-center gap-1.5">
-                        <ClinicalBadge tone={ddi.severity === "Contraindicated" || ddi.severity === "Major" ? "critical" : "review"}>Stockley DDI · {ddi.severity}</ClinicalBadge>
+                        <ClinicalBadge tone={ddi.severity === "Contraindicated" || ddi.severity === "Major" ? "critical" : "review"}>Local seed table · {ddi.severity}</ClinicalBadge>
                       {ddi.stockleyRating && (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                           {ddi.stockleyRating}
@@ -322,7 +187,7 @@ export function AlertsPanel({
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-2">{ddi.mechanism}</p>
                   <div className="p-2.5 bg-white/80 dark:bg-slate-900/80 rounded-lg border border-slate-200/60 dark:border-slate-800 text-xs font-medium text-slate-800 dark:text-slate-200">
                     <span className="font-bold text-teal-600 dark:text-teal-400">
-                      {lang === "ar" ? "الإجراء السريري (Stockley Action Required): " : "Stockley Action Required: "}
+                      {lang === "ar" ? "الإجراء السريري المطلوب: " : "Action Required: "}
                     </span>
                     {ddi.actionRequired}
                   </div>
@@ -335,7 +200,7 @@ export function AlertsPanel({
                           onClick={() => onOpenLocalReference("local://ref/source/stockleys-drug-interactions")}
                           className="text-teal-600 dark:text-teal-400 font-bold hover:underline shrink-0 cursor-pointer"
                         >
-                          Open Stockley’s
+                          Open reference
                         </button>
                       )}
                     </div>
@@ -344,10 +209,10 @@ export function AlertsPanel({
               ))}
 
               {totalAlertsCount === 0 && (
-                <div className="p-6 text-center bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-900/50 rounded-xl">
-                  <CheckCircle2 className="h-8 w-8 text-emerald-500 mx-auto mb-2" />
-                  <p className="text-sm font-bold text-emerald-900 dark:text-emerald-300">
-                    {lang === "ar" ? "لا توجد تداخلات حرجة مرصودة (No High-Risk DRPs)" : "No critical interactions detected"}
+                <div className="p-6 text-center bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 rounded-xl">
+                  <Info className="h-8 w-8 text-slate-400 mx-auto mb-2" />
+                  <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                    {lang === "ar" ? "لا توجد مطابقات في الجدول المحلي الأولي (14 مدخلًا) — الأزواج غير المدرجة غير معروفة، وليست آمنة" : "No matches in the local preliminary table (14 entries) — unlisted pairs are unknown, not safe"}
                   </p>
                 </div>
               )}
@@ -410,8 +275,8 @@ export function AlertsPanel({
         <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white mb-1 flex items-center gap-2">
           <Search className="h-4 w-4 text-teal-500 shrink-0" />
           {lang === "ar"
-            ? "فاحص التداخلات الدوائية المتعددة وفق Stockley’s (Multi-Drug DDI & QTc Checker)"
-            : "Stockley’s Multi-Drug Clinical Interaction Checker"}
+            ? "فاحص التداخلات الدوائية المتعددة (جدول البذور المحلي الأولي)"
+            : "Multi-Drug Clinical Interaction Checker (Local Preliminary Seed Table)"}
         </h3>
         <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
           {lang === "ar"
@@ -480,13 +345,13 @@ export function AlertsPanel({
             type="submit"
             className="bg-slate-900 dark:bg-teal-600 text-white px-5 py-2.5 min-h-[44px] rounded-xl text-sm font-bold hover:bg-slate-800 dark:hover:bg-teal-500 transition-colors cursor-pointer sm:col-span-2 md:col-span-1"
           >
-            {lang === "ar" ? "فحص التداخلات (Stockley DDI)" : "Check Stockley DDI"}
+            {lang === "ar" ? "فحص التداخلات" : "Check interactions"}
           </button>
         </form>
 
         {/* Quick Preset Chips — Horizontally scrollable on Android */}
         <div className="flex items-center gap-2 mt-3 overflow-x-auto no-scrollbar pb-1">
-          <span className="text-xs text-slate-400 shrink-0">{lang === "ar" ? "أمثلة Stockley سريعة:" : "Stockley presets:"}</span>
+          <span className="text-xs text-slate-400 shrink-0">{lang === "ar" ? "أمثلة سريعة:" : "Quick presets:"}</span>
           <button
             type="button"
             onClick={() => {
@@ -564,6 +429,8 @@ export function AlertsPanel({
                     ? "bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900/50"
                     : res.severity === "Moderate"
                     ? "bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900/50"
+                    : res.severity === "Unknown"
+                    ? "bg-slate-50 dark:bg-slate-800/50 border-slate-300 dark:border-slate-700"
                     : "bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/50"
                 }`}
               >
@@ -574,14 +441,18 @@ export function AlertsPanel({
                         ? "bg-rose-600 text-white"
                         : res.severity === "Moderate"
                         ? "bg-amber-500 text-white"
+                        : res.severity === "Unknown"
+                        ? "bg-slate-600 text-white"
                         : "bg-emerald-600 text-white"
                     }`}>
-                      {res.severity}
+                      {res.severity === "Unknown"
+                        ? (lang === "ar" ? "غير معروف — غير مدرج في قاعدة البيانات" : "Unknown — not in database")
+                        : res.severity}
                     </span>
                     <h4 className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">{res.pair}</h4>
-                    {res.stockleyRating && (
+                    {res.rating && (
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
-                        Stockley Rating: {res.stockleyRating}
+                        {"Local table rating: "}{res.rating}
                       </span>
                     )}
                   </div>
@@ -596,7 +467,7 @@ export function AlertsPanel({
                   {res.mechanism}
                 </p>
                 <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                  <strong className="text-teal-700 dark:text-teal-400">{lang === "ar" ? "التدبير السريري (Stockley Management): " : "Stockley Clinical Management: "}</strong>
+                  <strong className="text-teal-700 dark:text-teal-400">{lang === "ar" ? "التدبير السريري (جدول البذور المحلي): " : "Local Table Clinical Management: "}</strong>
                   {res.management}
                 </p>
               </div>
@@ -605,7 +476,7 @@ export function AlertsPanel({
         )}
       </div>
 
-      {/* Stockley's Drug Interactions Master Reference Database Browser */}
+      {/* Local Preliminary Drug-Interaction Seed Table Browser */}
       <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div>
@@ -613,20 +484,14 @@ export function AlertsPanel({
               <Database className="w-4 h-4 text-teal-600" />
               <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
                 {lang === "ar"
-                  ? "قاعدة بيانات مرجع Stockley’s Drug Interactions المعتمدة"
-                  : "Stockley’s Drug Interactions Master Reference Database"}
+                  ? "جدول البذور المحلي الأولي للتداخلات الدوائية (14 سجلاً)"
+                  : "Local Preliminary Drug-Interaction Seed Table (14 entries)"}
               </h3>
-              <span
-                dir="ltr"
-                className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800"
-              >
-                Drive ID: {STOCKLEYS_DRIVE_ID}
-              </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {lang === "ar"
-                ? "استعرض وابحث في دراسات التداخلات الدوائية (Monographs) المستخلصة من مرجع Stockley’s Drug Interactions."
-                : "Search and filter authoritative drug interaction monographs from Stockley’s Drug Interactions."}
+                ? "استعرض وابحث في السجلات التعليمية الموجزة في جدول البذور المحلي — هذا الجدول ليس مرجع Stockley’s الكامل؛ تحقق من أي زوج غير مدرج في مرجع مرخّص."
+                : "Search and filter the concise educational entries in the local seed table — this table is not the full Stockley’s reference; verify any unlisted pair in a licensed reference."}
             </p>
           </div>
 
@@ -638,7 +503,7 @@ export function AlertsPanel({
                 dir="ltr"
                 value={stockleySearch}
                 onChange={(e) => setStockleySearch(e.target.value)}
-                placeholder="Search Stockley DDI (e.g. Warfarin, CYP3A4, QTc)..."
+                placeholder="Search local seed table (e.g. Warfarin, CYP3A4, QTc)..."
                 className="w-full pl-8 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
               />
             </div>
@@ -707,13 +572,13 @@ export function AlertsPanel({
                   dir="ltr"
                   className="p-2 rounded-lg bg-white/90 dark:bg-slate-900/90 border border-slate-200/70 dark:border-slate-800 text-[11px] text-slate-800 dark:text-slate-200"
                 >
-                  <strong className="text-teal-700 dark:text-teal-400">Stockley Action:</strong> {item.actionRequired}
+                  <strong className="text-teal-700 dark:text-teal-400">Recommended action:</strong> {item.actionRequired}
                 </div>
               </div>
 
               <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between gap-2 text-[10px]" dir="ltr">
                 <span className="font-mono text-slate-500 truncate">
-                  {item.referenceSource || "Stockley's Drug Interactions"}
+                  {item.referenceSource || "Local preliminary seed table"}
                 </span>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button

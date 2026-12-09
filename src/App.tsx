@@ -8,6 +8,13 @@ import {
   LabResult
 } from './types/clinical';
 import { INITIAL_PATIENTS, INITIAL_INTERVENTIONS, INITIAL_DISCREPANCIES } from './lib/mockData';
+import {
+  isDemoModeEnabled,
+  loadInitialRecords,
+  mergeDemoRecords,
+  removeDemoRecords,
+  setDemoModeEnabled
+} from './lib/demoMode';
 import { DashboardLayout } from './components/DashboardLayout';
 import {
   googleSignIn,
@@ -186,35 +193,23 @@ export default function App() {
     }
   }, [isOAuthBridge]);
 
-  const [patients, setPatients] = useState<Patient[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.PATIENTS);
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.warn('Failed to parse saved patients from localStorage', e);
-    }
-    return INITIAL_PATIENTS;
-  });
+  // Demo mode (Phase 1 fix C3): the bundled mock patients are synthetic
+  // fixtures, loaded only when the user explicitly enables demo mode via
+  // the `clinpharm_demo_mode` localStorage flag. A fresh install without
+  // demo mode starts with empty lists — never with realistic mock patients.
+  const [demoMode, setDemoMode] = useState<boolean>(() => isDemoModeEnabled());
 
-  const [interventions, setInterventions] = useState<ClinicalIntervention[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.INTERVENTIONS);
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.warn('Failed to parse saved interventions from localStorage', e);
-    }
-    return INITIAL_INTERVENTIONS;
-  });
+  const [patients, setPatients] = useState<Patient[]>(() =>
+    loadInitialRecords(STORAGE_KEYS.PATIENTS, INITIAL_PATIENTS, { demoModeEnabled: demoMode })
+  );
 
-  const [discrepancies, setDiscrepancies] = useState<ReconciliationDiscrepancy[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.DISCREPANCIES);
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.warn('Failed to parse saved discrepancies from localStorage', e);
-    }
-    return INITIAL_DISCREPANCIES;
-  });
+  const [interventions, setInterventions] = useState<ClinicalIntervention[]>(() =>
+    loadInitialRecords(STORAGE_KEYS.INTERVENTIONS, INITIAL_INTERVENTIONS, { demoModeEnabled: demoMode })
+  );
+
+  const [discrepancies, setDiscrepancies] = useState<ReconciliationDiscrepancy[]>(() =>
+    loadInitialRecords(STORAGE_KEYS.DISCREPANCIES, INITIAL_DISCREPANCIES, { demoModeEnabled: demoMode })
+  );
 
   // Persist to localStorage
   useEffect(() => {
@@ -240,6 +235,22 @@ export default function App() {
   }
 
   // Handlers
+  const handleToggleDemoMode = (enabled: boolean) => {
+    setDemoModeEnabled(enabled);
+    setDemoMode(enabled);
+    if (enabled) {
+      // Load the synthetic fixtures alongside any real records already present.
+      setPatients(prev => mergeDemoRecords(prev, INITIAL_PATIENTS));
+      setInterventions(prev => mergeDemoRecords(prev, INITIAL_INTERVENTIONS));
+      setDiscrepancies(prev => mergeDemoRecords(prev, INITIAL_DISCREPANCIES));
+    } else {
+      // Remove only the fixture records (by id); real records are kept.
+      setPatients(prev => removeDemoRecords(prev, INITIAL_PATIENTS));
+      setInterventions(prev => removeDemoRecords(prev, INITIAL_INTERVENTIONS));
+      setDiscrepancies(prev => removeDemoRecords(prev, INITIAL_DISCREPANCIES));
+    }
+  };
+
   const handleAddPatient = (newPatient: Patient) => {
     setPatients(prev => [newPatient, ...prev]);
   };
@@ -320,6 +331,9 @@ export default function App() {
       patients={patients}
       interventions={interventions}
       discrepancies={discrepancies}
+      demoMode={demoMode}
+      demoPatientIds={new Set(INITIAL_PATIENTS.map(p => p.id))}
+      onToggleDemoMode={handleToggleDemoMode}
       onAddPatient={handleAddPatient}
       onAddMedication={handleAddMedication}
       onUpdatePatientLabs={handleUpdatePatientLabs}

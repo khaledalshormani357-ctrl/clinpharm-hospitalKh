@@ -8,7 +8,11 @@
  *    against the original source and the local protocol.
  *  - Extend the tables under pharmacist/supervisor review only.
  */
-import { isValidEvidenceReference } from "./clinical";
+import {
+  isValidEvidenceReference,
+  calculateCrCl as validatedCalculateCrCl,
+  childPugh as validatedChildPugh,
+} from "./clinical";
 import { Patient, DrugInteractionAlert } from "../types/clinical";
 import { DRUG_INTERACTIONS_DB } from "./mockData";
 
@@ -631,7 +635,14 @@ export interface PatientSafetyReport {
   allergyWarnings: string[];
 }
 
-export function calculateIBW(heightCm: number, gender: "male" | "female"): number {
+/**
+ * Ideal body weight (Devine), kg.
+ * Returns `null` for implausible height (non-finite, <= 0, or > 250 cm) instead
+ * of clamping a nonsense height into a plausible-looking weight. Short stature
+ * below 60 in still floors at the Devine base weight, as before.
+ */
+export function calculateIBW(heightCm: number, gender: "male" | "female"): number | null {
+  if (!Number.isFinite(heightCm) || heightCm <= 0 || heightCm > 250) return null;
   const heightInches = heightCm / 2.54;
   const inchesOver5ft = Math.max(0, heightInches - 60);
   return gender === "male" ? 50 + 2.3 * inchesOver5ft : 45.5 + 2.3 * inchesOver5ft;
@@ -645,8 +656,10 @@ export function calculateDosingWeight(
   weightUsed: number;
   type: "Actual" | "IBW" | "Adjusted (ABW)";
   ibw: number;
-} {
+} | null {
+  if (!Number.isFinite(weightKg) || weightKg <= 0) return null;
   const ibw = calculateIBW(heightCm, gender);
+  if (ibw === null) return null;
   if (weightKg < ibw) {
     return { weightUsed: weightKg, type: "Actual", ibw };
   } else if (weightKg > 1.2 * ibw) {
@@ -657,16 +670,24 @@ export function calculateDosingWeight(
   }
 }
 
+/**
+ * Cockcroft–Gault creatinine clearance (mL/min) with dosing-weight selection.
+ * Validated via `clinical.ts` (adults 18–120 y, weight <= 400 kg, SCr <= 30
+ * mg/dL, sex mandatory); returns `null` for any implausible input instead of
+ * a number that could be mistaken for a result (previously: SCr 0 → CrCl 0,
+ * age 150 → CrCl −4.5).
+ */
 export function calculateCrCl(
   age: number,
   weightKg: number,
   heightCm: number,
   gender: "male" | "female",
   serumCr: number
-): { crcl: number; dosingWeightUsed: number; weightType: string; ibw: number } {
-  if (serumCr <= 0)
-    return { crcl: 0, dosingWeightUsed: weightKg, weightType: "Actual", ibw: 0 };
-  const { weightUsed, type, ibw } = calculateDosingWeight(weightKg, heightCm, gender);
+): { crcl: number; dosingWeightUsed: number; weightType: string; ibw: number } | null {
+  if (validatedCalculateCrCl(age, weightKg, serumCr, gender) === null) return null;
+  const dosing = calculateDosingWeight(weightKg, heightCm, gender);
+  if (dosing === null) return null;
+  const { weightUsed, type, ibw } = dosing;
   let crcl = ((140 - age) * weightUsed) / (72 * serumCr);
   if (gender === "female") crcl *= 0.85;
   return {
@@ -677,6 +698,13 @@ export function calculateCrCl(
   };
 }
 
+/**
+ * Vancomycin AUC24/MIC-guided maintenance regimen.
+ * Returns `null` when the underlying CrCl is not computable (implausible
+ * age/weight/height/SCr) or the target AUC is not a positive finite number —
+ * never a regimen derived from a toxic CrCl (previously: SCr 0 → "500 mg IV
+ * every 48 hours" with estimated AUC 1041, above the 400–600 target).
+ */
 export function calculateVancomycinDosing(
   age: number,
   weightKg: number,
@@ -684,8 +712,19 @@ export function calculateVancomycinDosing(
   gender: "male" | "female",
   serumCr: number,
   targetAucMic: number = 400
-) {
-  const { crcl } = calculateCrCl(age, weightKg, heightCm, gender, serumCr);
+): {
+  crcl: number;
+  ke: number;
+  halfLife: number;
+  clearanceLHr: number;
+  recommendedRegimen: string;
+  estimatedAUC: number;
+  troughRangeGoal: string;
+} | null {
+  const crclResult = calculateCrCl(age, weightKg, heightCm, gender, serumCr);
+  if (crclResult === null) return null;
+  if (!Number.isFinite(targetAucMic) || targetAucMic <= 0) return null;
+  const { crcl } = crclResult;
   const ke = 0.00083 * crcl + 0.0044;
   const halfLife = Math.log(2) / ke;
   const vd = 0.7 * weightKg;
@@ -715,6 +754,14 @@ export function calculateVancomycinDosing(
   };
 }
 
+/**
+ * Child-Pugh score/class. Scoring is delegated to the validated `childPugh`
+ * in `clinical.ts` (single source of truth for the 5–15 score and A/B/C
+ * thresholds); returns `null` for implausible inputs (e.g. negative
+ * bilirubin/albumin/INR) instead of a class with a dose recommendation
+ * (previously: (−1,−1,−1) → Class B, score 7). The mortality and dosing
+ * strings below are unchanged, keyed by the validated class.
+ */
 export function calculateChildPugh(
   bilirubin: number,
   albumin: number,
@@ -726,27 +773,21 @@ export function calculateChildPugh(
   classGrade: "A" | "B" | "C";
   mortality1Year: string;
   doseRecommendation: string;
-} {
-  let score = 0;
-  if (bilirubin < 2.0) score += 1;
-  else if (bilirubin <= 3.0) score += 2;
-  else score += 3;
-
-  if (albumin > 3.5) score += 1;
-  else if (albumin >= 2.8) score += 2;
-  else score += 3;
-
-  if (inr < 1.7) score += 1;
-  else if (inr <= 2.3) score += 2;
-  else score += 3;
-
-  if (ascites === "none") score += 1;
-  else if (ascites === "mild") score += 2;
-  else score += 3;
-
-  if (encephalopathy === "none") score += 1;
-  else if (encephalopathy === "grade_1_2") score += 2;
-  else score += 3;
+} | null {
+  const validated = validatedChildPugh({
+    bilirubinMgDl: bilirubin,
+    albuminGdl: albumin,
+    inr,
+    ascites: ascites === "moderate_severe" ? "moderate-severe" : ascites,
+    encephalopathy:
+      encephalopathy === "grade_1_2"
+        ? "grade1-2"
+        : encephalopathy === "grade_3_4"
+        ? "grade3-4"
+        : encephalopathy,
+  });
+  if (validated === null) return null;
+  const score = validated.score;
 
   if (score <= 6) {
     return {
@@ -815,13 +856,16 @@ export function analyzePatientSafety(patient: Patient): PatientSafetyReport {
   const allergyWarnings: string[] = [];
 
   const meds = patient.activeMedications;
-  const { crcl } = calculateCrCl(
+  // CrCl may be null for implausible patient data; renal adjustments are only
+  // generated when a valid CrCl exists — never from a toxic/unknown value.
+  const crclResult = calculateCrCl(
     patient.age,
     patient.weight,
     patient.height,
     patient.gender,
     patient.labs.serumCreatinine
   );
+  const crcl = crclResult === null ? null : crclResult.crcl;
 
   patient.allergies.forEach((allergy) => {
     const lowerAllergy = allergy.toLowerCase();
@@ -868,7 +912,7 @@ export function analyzePatientSafety(patient: Patient): PatientSafetyReport {
 
   meds.forEach((med) => {
     const lowerName = (med.name + " " + med.genericName).toLowerCase();
-    if (crcl < 50) {
+    if (crcl !== null && crcl < 50) {
       if (lowerName.includes("vancomycin")) {
         renalAdjustments.push({
           drug: med.name,

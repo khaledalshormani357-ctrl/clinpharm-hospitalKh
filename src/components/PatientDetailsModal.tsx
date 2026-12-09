@@ -25,6 +25,7 @@ import {
   Share2
 } from 'lucide-react';
 import { calculateCrCl, analyzePatientSafety } from '../lib/clinical-engine';
+import { DemoDataBadge } from './DemoDataBadge';
 import { buildSimulatorParamsFromPatient, simulateCaseWithReferences } from '../lib/clinicalReferences';
 import { printOrSaveClinicalPdf, shareClinicalFile } from '../lib/androidPermissions';
 import { translations } from '../lib/i18n';
@@ -32,6 +33,8 @@ import { translations } from '../lib/i18n';
 interface Props {
   patient: Patient | null;
   isOpen: boolean;
+  /** True when this patient is one of the bundled synthetic fixtures (Phase 1 fix C3). */
+  isDemoData?: boolean;
   onClose: () => void;
   lang: Language;
   onAddMedication: (patientId: string, med: Medication) => void;
@@ -44,6 +47,7 @@ interface Props {
 export function PatientDetailsModal({
   patient,
   isOpen,
+  isDemoData = false,
   onClose,
   lang,
   onAddMedication,
@@ -82,6 +86,12 @@ export function PatientDetailsModal({
     patient.gender,
     patient.labs.serumCreatinine
   );
+  // Null when the patient's age/weight/height/SCr fail validation: never render
+  // a CrCl/IBW number (or a dose derived from one) for invalid input.
+  const crclText =
+    crclCalc === null ? 'Invalid input — check values' : `${crclCalc.crcl} mL/min`;
+  const ibwText =
+    crclCalc === null ? 'Invalid input — check values' : `${crclCalc.ibw} kg`;
   const safetyReport = analyzePatientSafety(patient);
 
   // Patient-tailored multi-reference simulation (DiPiro 13th + ACCP Cardiology 2026 + ACCP 2026 Vol 1 & 2)
@@ -152,7 +162,7 @@ export function PatientDetailsModal({
       `# CLINICAL PHARMACOTHERAPY CASE REPORT (e-Casebook Standard)`,
       `**Reference Model:** Schwinghammer Pharmacotherapy Casebook / JCPP PPCP`,
       `**Patient:** ${patient.name} (${patient.nameEn}) | **MRN:** ${patient.mrn}`,
-      `**Age/Sex:** ${patient.age} yrs / ${patient.gender.toUpperCase()} | **Height/Weight:** ${patient.height} cm / ${patient.weight} kg (IBW: ${crclCalc.ibw} kg, CrCl: ${crclCalc.crcl} mL/min)`,
+      `**Age/Sex:** ${patient.age} yrs / ${patient.gender.toUpperCase()} | **Height/Weight:** ${patient.height} cm / ${patient.weight} kg (IBW: ${ibwText}, CrCl: ${crclText})`,
       `**Location:** ${patient.ward} • Room ${patient.room} (${patient.bed}) | **Status:** ${t.status[patient.status]}`,
       `**Attending Physician:** ${patient.attendingPhysician} | **Clinical Pharmacist:** ${patient.clinicalPharmacist}`,
       `**Admission Date:** ${patient.admissionDate} | **Source of History:** ${cr?.historySourceAndReliability || 'Patient & EHR'}`,
@@ -195,7 +205,7 @@ export function PatientDetailsModal({
       `- **Extremities, Neuro & Skin:** ${cr?.physicalExam.extremities || 'No edema'} | ${cr?.physicalExam.neurological || 'GCS 15'} | ${cr?.physicalExam.skin || 'Intact'}`,
       ``,
       `## 6. LABORATORY RESULTS & DIAGNOSTICS`,
-      `- **Renal & Electrolytes:** SCr ${patient.labs.serumCreatinine} mg/dL | BUN ${patient.labs.bun ?? 'N/A'} mg/dL | CrCl ${crclCalc.crcl} mL/min | K+ ${patient.labs.potassium} mEq/L | Na+ ${patient.labs.sodium} mEq/L | Cl- ${patient.labs.chloride ?? 'N/A'} mEq/L | HCO3- ${patient.labs.bicarbonate ?? 'N/A'} mEq/L | Ca ${patient.labs.calcium ?? 'N/A'} mg/dL | Mg ${patient.labs.magnesium ?? 'N/A'} mg/dL | PO4 ${patient.labs.phosphate ?? 'N/A'} mg/dL`,
+      `- **Renal & Electrolytes:** SCr ${patient.labs.serumCreatinine} mg/dL | BUN ${patient.labs.bun ?? 'N/A'} mg/dL | CrCl ${crclText} | K+ ${patient.labs.potassium} mEq/L | Na+ ${patient.labs.sodium} mEq/L | Cl- ${patient.labs.chloride ?? 'N/A'} mEq/L | HCO3- ${patient.labs.bicarbonate ?? 'N/A'} mEq/L | Ca ${patient.labs.calcium ?? 'N/A'} mg/dL | Mg ${patient.labs.magnesium ?? 'N/A'} mg/dL | PO4 ${patient.labs.phosphate ?? 'N/A'} mg/dL`,
       `- **Glucose & Metabolic:** Glucose ${patient.labs.glucose ?? 'N/A'} mg/dL | HbA1c ${patient.labs.hba1c ?? 'N/A'}% | Lactate ${patient.labs.lactate ?? 'N/A'} mmol/L | Anion Gap ${patient.labs.anionGap ?? 'N/A'} mEq/L`,
       `- **Hepatic Panel:** AST ${patient.labs.ast ?? 'N/A'} U/L | ALT ${patient.labs.alt ?? 'N/A'} U/L | AlkPhos ${patient.labs.alkPhos ?? 'N/A'} U/L | Total Bilirubin ${patient.labs.bilirubin ?? 'N/A'} mg/dL | Albumin ${patient.labs.albumin ?? 'N/A'} g/dL`,
       `- **Hematology & Coag:** WBC ${patient.labs.wbc ?? 'N/A'} x10³/µL | Hgb ${patient.labs.hgb ?? 'N/A'} g/dL | Plt ${patient.labs.platelets ?? 'N/A'} x10³/µL | INR ${patient.labs.inr ?? 'N/A'} | aPTT ${patient.labs.aptt ?? 'N/A'} sec`,
@@ -247,7 +257,7 @@ export function PatientDetailsModal({
     const md = buildCaseReportMarkdown();
     printOrSaveClinicalPdf({
       title: `Case Report: ${patient.name} (${patient.nameEn}) — ${patient.mrn}`,
-      subtitle: `${patient.ward} • Room ${patient.room} (${patient.bed}) • CrCl ${crclCalc.crcl} mL/min`,
+      subtitle: `${patient.ward} • Room ${patient.room} (${patient.bed}) • CrCl ${crclText}`,
       bodyMarkdownOrText: md,
       filenameBase: `CaseReport_${patient.mrn}_${patient.nameEn.replace(/\s+/g, '_')}`,
       dir: 'ltr'
@@ -307,6 +317,7 @@ export function PatientDetailsModal({
                 <p className="text-[11px] sm:text-xs text-teal-100/70 mt-0.5 truncate">
                   {patient.ward} • {patient.room} / {patient.bed} • {patient.attendingPhysician}
                 </p>
+                {isDemoData && <DemoDataBadge lang={lang} className="mt-2" />}
               </div>
             </div>
 
@@ -477,7 +488,7 @@ export function PatientDetailsModal({
                       {patient.age}y ({patient.gender.toUpperCase()}) • {patient.weight} kg / {patient.height} cm
                     </span>
                     <span dir="ltr" className="text-[11px] font-mono text-slate-500">
-                      IBW: {crclCalc.ibw} kg • BMI: {(patient.weight / Math.pow(patient.height / 100, 2)).toFixed(1)} kg/m²
+                      IBW: {ibwText} • BMI: {(patient.weight / Math.pow(patient.height / 100, 2)).toFixed(1)} kg/m²
                     </span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
@@ -705,7 +716,7 @@ export function PatientDetailsModal({
                 <div dir="ltr" className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2">
                   {[
                     { label: 'SCr', val: `${patient.labs.serumCreatinine} mg/dL`, alert: patient.labs.serumCreatinine > 1.3 },
-                    { label: 'CrCl (CG)', val: `${crclCalc.crcl} mL/min`, alert: crclCalc.crcl < 30 },
+                    { label: 'CrCl (CG)', val: crclText, alert: crclCalc !== null && crclCalc.crcl < 30 },
                     { label: 'BUN', val: `${patient.labs.bun ?? '—'} mg/dL`, alert: (patient.labs.bun ?? 0) > 25 },
                     { label: 'K+', val: `${patient.labs.potassium} mEq/L`, alert: patient.labs.potassium > 5.0 || patient.labs.potassium < 3.5 },
                     { label: 'Na+', val: `${patient.labs.sodium} mEq/L`, alert: patient.labs.sodium < 135 || patient.labs.sodium > 145 },
@@ -852,7 +863,7 @@ export function PatientDetailsModal({
                     {patient.weight} kg / {patient.height} cm
                   </span>
                   <span dir="ltr" className="block text-[11px] text-teal-600 mt-1">
-                    IBW: {crclCalc.ibw} kg
+                    IBW: {ibwText}
                   </span>
                 </div>
 
@@ -869,9 +880,9 @@ export function PatientDetailsModal({
                 <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
                   <span className="text-slate-400 block mb-0.5">CrCl (Cockcroft-Gault)</span>
                   <span dir="ltr" className="font-bold text-teal-600 dark:text-teal-400 font-mono text-sm">
-                    {crclCalc.crcl} mL/min
+                    {crclText}
                   </span>
-                  <span className="block text-[10px] text-slate-500 mt-1">{crclCalc.weightType}</span>
+                  <span className="block text-[10px] text-slate-500 mt-1">{crclCalc === null ? '—' : crclCalc.weightType}</span>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
@@ -1361,7 +1372,7 @@ export function PatientDetailsModal({
                       {patient.labs.serumCreatinine} mg/dL
                     </span>
                     <span dir="ltr" className="block text-[10px] text-teal-600 font-mono mt-0.5">
-                      CrCl: {crclCalc.crcl} mL/min
+                      CrCl: {crclText}
                     </span>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">

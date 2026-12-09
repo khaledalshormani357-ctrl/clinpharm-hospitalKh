@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true">
+    <!-- H12: cleartext forbidden; trust system CAs only (no user-installed CAs,
+         so a user-installed MITM certificate is not trusted). All production
+         endpoints are HTTPS (Google APIs, Cloud Run, GitHub); no plaintext
+         hospital-LAN endpoint exists in the code. -->
+    <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
-            <certificates src="user" />
         </trust-anchors>
     </base-config>
 </network-security-config>
