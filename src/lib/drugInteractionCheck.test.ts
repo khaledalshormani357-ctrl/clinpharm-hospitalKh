@@ -39,13 +39,19 @@ describe("drugInteractionCheck (C2: unknown drug pairs)", () => {
     expect(text).not.toMatch(/Stockley/i);
   });
 
-  it("reports an unlisted pair as Unknown even when a third drug is present", () => {
+  it("reports every unlisted pair as its own Unknown when three drugs are present (per-pair verdicts, review item 4)", () => {
     const results = checkDrugInteractions(
       ["Metformin", "Atorvastatin", "Paracetamol"],
       "en"
     );
-    expect(results).toHaveLength(1);
-    expect(results[0].severity).toBe("Unknown");
+    // Three unordered pairs, none listed: one Unknown per pair.
+    expect(results).toHaveLength(3);
+    expect(results.every((r) => r.severity === "Unknown")).toBe(true);
+    expect(results.every((r) => r.source === "unknown")).toBe(true);
+    const pairs = results.map((r) => r.pair);
+    expect(pairs).toContain("Metformin + Atorvastatin");
+    expect(pairs).toContain("Metformin + Paracetamol");
+    expect(pairs).toContain("Atorvastatin + Paracetamol");
     expect(JSON.stringify(results)).not.toMatch(/Stockley/i);
   });
 
@@ -82,14 +88,21 @@ describe("drugInteractionCheck (C2: unknown drug pairs)", () => {
     expect(JSON.stringify(results)).not.toMatch(/Stockley/i);
   });
 
-  it("finds a listed pair among three entered drugs", () => {
+  it("finds a listed pair among three entered drugs, with the other two pairs each Unknown (review item 4)", () => {
     const results = checkDrugInteractions(
       ["Metformin", "Amiodarone", "Warfarin"],
       "en"
     );
-    expect(results).toHaveLength(1);
-    expect(results[0].source).toBe("local-seed-table");
-    expect(results[0].severity).toBe("Major");
+    expect(results).toHaveLength(3);
+    const table = results.filter((r) => r.source === "local-seed-table");
+    expect(table).toHaveLength(1);
+    expect(table[0].severity).toBe("Major");
+    const unknowns = results.filter((r) => r.severity === "Unknown");
+    expect(unknowns).toHaveLength(2);
+    expect(unknowns.map((r) => r.pair).sort()).toEqual([
+      "Metformin + Amiodarone",
+      "Metformin + Warfarin",
+    ]);
   });
 
   it("no seed-table entry's displayed rating or source attributes itself to Stockley's", () => {
@@ -117,5 +130,127 @@ describe("drugInteractionCheck (C2: unknown drug pairs)", () => {
     expect(results[0].source).toBe("hardcoded-rule");
     expect(results[0].referenceSource).toMatch(/Local preliminary rule/);
     expect(JSON.stringify(results)).not.toMatch(/Stockley/i);
+  });
+});
+
+/**
+ * PR #7 review fixes, items 1–4 (DDI checker safety):
+ * 1. hardcoded rules always run (not gated on an empty table result);
+ * 2. a rule needs two DIFFERENT input drugs;
+ * 3. whole-token matching with minimum length 3 on both sides;
+ * 4. Unknown verdicts are per pair, not per list.
+ */
+describe("drugInteractionCheck (PR #7 review items 1-4)", () => {
+  it("item 1: hardcoded rules run alongside table matches (4-drug example)", () => {
+    const results = checkDrugInteractions(
+      ["warfarin", "aspirin", "lisinopril", "sacubitril"],
+      "en"
+    );
+    // 6 unordered pairs: 2 covered, 4 Unknown.
+    expect(results).toHaveLength(6);
+    const major = results.filter(
+      (r) => r.source === "hardcoded-rule" && r.severity === "Major"
+    );
+    expect(major).toHaveLength(1);
+    expect(major[0].pair).toMatch(/Warfarin/);
+    const table = results.filter((r) => r.source === "local-seed-table");
+    expect(table).toHaveLength(1);
+    expect(table[0].severity).toBe("Contraindicated"); // ACEi + ARNI
+    expect(results.filter((r) => r.severity === "Unknown")).toHaveLength(4);
+    // No duplicate of the same pair at the same severity.
+    const keys = results.map((r) => `${r.pair}|${r.severity}`);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("item 1: the table entry wins the dedupe when it flags the same pair at the same severity", () => {
+    // Warfarin + Ibuprofen: table entry 13 (Major) and the hardcoded
+    // warfarin+NSAID rule (Major) flag the same pair — one table result.
+    const nsaid = checkDrugInteractions(["Warfarin", "Ibuprofen"], "en");
+    expect(nsaid).toHaveLength(1);
+    expect(nsaid[0].source).toBe("local-seed-table");
+    expect(nsaid[0].severity).toBe("Major");
+    // Vancomycin + Pip/Tazo: table entry 4 (Major) and the hardcoded
+    // vancomycin+nephrotoxin rule (Major) — same, one table result.
+    const vanco = checkDrugInteractions(
+      ["Vancomycin", "Piperacillin/Tazobactam"],
+      "en"
+    );
+    expect(vanco).toHaveLength(1);
+    expect(vanco[0].source).toBe("local-seed-table");
+    expect(vanco[0].severity).toBe("Major");
+  });
+
+  it("item 1: a rule still fires when the table matches a different pair", () => {
+    const results = checkDrugInteractions(
+      ["warfarin", "aspirin", "metformin"],
+      "en"
+    );
+    expect(results).toHaveLength(3);
+    expect(
+      results.filter(
+        (r) => r.source === "hardcoded-rule" && r.severity === "Major"
+      )
+    ).toHaveLength(1);
+    expect(results.filter((r) => r.severity === "Unknown")).toHaveLength(2);
+  });
+
+  it("item 2: a single Entresto string never satisfies both sides of the ACEi+ARNI rule", () => {
+    const results = checkDrugInteractions(
+      ["sacubitril/valsartan", "metformin"],
+      "en"
+    );
+    expect(results).toHaveLength(1);
+    expect(results[0].severity).toBe("Unknown");
+    expect(
+      results.filter((r) => r.severity === "Contraindicated")
+    ).toHaveLength(0);
+  });
+
+  it("item 2: two separate entries still trigger ACEi+ARNI, and one drug alone never triggers a two-drug rule", () => {
+    const twoDrug = checkDrugInteractions(
+      ["lisinopril", "sacubitril/valsartan"],
+      "en"
+    );
+    expect(
+      twoDrug.filter((r) => r.severity === "Contraindicated")
+    ).toHaveLength(1);
+    expect(checkDrugInteractions(["sacubitril/valsartan"], "en")).toEqual([]);
+    expect(checkDrugInteractions(["lisinopril"], "en")).toEqual([]);
+  });
+
+  it("item 3: short inputs produce no phantom Major/Contraindicated alerts", () => {
+    for (const input of [
+      ["a", "b"],
+      ["x", "yz"],
+      ["a", "b", "c"],
+    ]) {
+      const results = checkDrugInteractions(input, "en");
+      expect(
+        results.filter(
+          (r) => r.severity === "Major" || r.severity === "Contraindicated"
+        )
+      ).toHaveLength(0);
+      // Whatever remains must be Unknown (unlisted), never a false alert.
+      expect(
+        results.every((r) => r.severity === "Unknown")
+      ).toBe(true);
+    }
+  });
+
+  it("item 3: legitimate dosed inputs still match (whole tokens, min length 3)", () => {
+    const warfarin = checkDrugInteractions(
+      ["Warfarin 5mg", "Aspirin 81mg"],
+      "en"
+    );
+    expect(warfarin).toHaveLength(1);
+    expect(warfarin[0].severity).toBe("Major");
+    expect(warfarin[0].source).toBe("hardcoded-rule");
+    const mero = checkDrugInteractions(
+      ["Meropenem 1g", "Valproic Acid 500mg"],
+      "en"
+    );
+    expect(mero).toHaveLength(1);
+    expect(mero[0].severity).toBe("Contraindicated");
+    expect(mero[0].source).toBe("local-seed-table");
   });
 });
