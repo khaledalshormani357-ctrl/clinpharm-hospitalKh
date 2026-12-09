@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Language, Patient, ClinicalIntervention } from '../../types/clinical';
+import { Language, Patient, ClinicalIntervention, buildClinicalIntervention } from '../../types/clinical';
+import { getSessionClinician } from '../../lib/localAuth';
+import { auditClinicalAction } from '../../lib/handover';
 import { HOSPITAL_GUIDELINES } from '../../lib/mockData';
 import {
   PRIMARY_CLINICAL_REFERENCES,
@@ -93,6 +95,8 @@ export function GuidelinesPanel({
         }
   );
   const [loggedActionIndex, setLoggedActionIndex] = useState<number | null>(null);
+  // H1: shown when logging an intervention is refused (no authenticated session).
+  const [simAuthError, setSimAuthError] = useState<string | null>(null);
 
   // Explorer State
   const [searchTerm, setSearchTerm] = useState('');
@@ -317,35 +321,55 @@ export function GuidelinesPanel({
     const action = simulationResult.immediateActions[idx];
     if (!action) return;
 
+    // H1 (Model A): the intervention is attributed to the session clinician.
+    // Refuse the write when there is no session — never fall back to a
+    // hardcoded name.
+    const clinician = getSessionClinician();
+    if (!clinician) {
+      setSimAuthError(
+        lang === 'ar'
+          ? 'تعذّر توثيق التدخل: لا توجد جلسة مسجّل دخول. سجّل الدخول بحسابك أولاً ثم أعد المحاولة.'
+          : 'Could not log the intervention: no signed-in session. Sign in with your account first, then try again.'
+      );
+      return;
+    }
+
     const activePt = patients.find(p => p.id === selectedPatientId) || patients[0];
-    const newInt: ClinicalIntervention = {
-      id: `int-sim-${Date.now()}`,
-      patientId: activePt?.id || 'pt-1',
-      patientName: activePt ? (lang === 'ar' ? activePt.name : activePt.nameEn) : 'Simulated Case Patient',
-      mrn: activePt?.mrn || 'CPH-SIM',
-      ward: activePt?.ward || 'ICU',
-      date: new Date().toISOString().split('T')[0],
-      drpType:
-        action.priority === 'STOP_HOLD'
-          ? 'adverse_drug_reaction'
-          : action.priority === 'DOSE_ADJUST'
-          ? 'renal_dose_adjustment'
-          : 'drug_interaction',
-      medicationInvolved: action.drugOrTarget,
-      clinicalIssue: lang === 'ar' ? action.rationaleAr : action.rationaleEn,
-      proposedRecommendation: lang === 'ar' ? action.actionAr : action.actionEn,
-      rationale: `${lang === 'ar' ? action.rationaleAr : action.rationaleEn} (${action.citationBadge})`,
-      severity: action.priority === 'STOP_HOLD' || action.priority === 'DOSE_ADJUST' ? 'high' : 'medium',
-      pharmacist: 'Dr. خالد الشورماني',
-      physician: activePt?.attendingPhysician || 'Attending Medical Team',
-      status: 'pending',
-      costImpactEstimatedSAR: 950,
-      referenceTitle: action.citationBadge,
-      referenceSourceUrl: action.sourceUrl,
-      evidenceLevel: 'DiPiro 13th Ed / ACCP 2026 Simulation'
-    };
+    const newInt = buildClinicalIntervention(
+      {
+        id: `int-sim-${Date.now()}`,
+        patientId: activePt?.id || 'pt-1',
+        patientName: activePt ? (lang === 'ar' ? activePt.name : activePt.nameEn) : 'Simulated Case Patient',
+        mrn: activePt?.mrn || 'CPH-SIM',
+        ward: activePt?.ward || 'ICU',
+        date: new Date().toISOString().split('T')[0],
+        drpType:
+          action.priority === 'STOP_HOLD'
+            ? 'adverse_drug_reaction'
+            : action.priority === 'DOSE_ADJUST'
+            ? 'renal_dose_adjustment'
+            : 'drug_interaction',
+        medicationInvolved: action.drugOrTarget,
+        clinicalIssue: lang === 'ar' ? action.rationaleAr : action.rationaleEn,
+        proposedRecommendation: lang === 'ar' ? action.actionAr : action.actionEn,
+        rationale: `${lang === 'ar' ? action.rationaleAr : action.rationaleEn} (${action.citationBadge})`,
+        severity: action.priority === 'STOP_HOLD' || action.priority === 'DOSE_ADJUST' ? 'high' : 'medium',
+        physician: activePt?.attendingPhysician || 'Attending Medical Team',
+        status: 'pending',
+        costImpactEstimatedSAR: 950,
+        referenceTitle: action.citationBadge,
+        referenceSourceUrl: action.sourceUrl,
+        evidenceLevel: 'DiPiro 13th Ed / ACCP 2026 Simulation',
+      },
+      clinician
+    );
 
     onAddIntervention(newInt);
+    auditClinicalAction(
+      `توثيق تدخل صيدلاني إكلينيكي (من المحاكي) للمريض ${newInt.patientName} (${newInt.mrn}) — ${newInt.drpType} / ${newInt.medicationInvolved}.`,
+      `Documented a clinical pharmacy intervention (from the simulator) for patient ${newInt.patientName} (${newInt.mrn}) — ${newInt.drpType} / ${newInt.medicationInvolved}.`
+    );
+    setSimAuthError(null);
     setLoggedActionIndex(idx);
     setTimeout(() => setLoggedActionIndex(null), 2500);
   };
@@ -1308,6 +1332,11 @@ export function GuidelinesPanel({
                                 </>
                               )}
                             </button>
+                          )}
+                          {simAuthError && (
+                            <div role="alert" className="w-full rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+                              {simAuthError}
+                            </div>
                           )}
                         </div>
                       </div>

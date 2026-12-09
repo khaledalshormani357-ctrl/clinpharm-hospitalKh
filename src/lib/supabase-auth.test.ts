@@ -22,6 +22,7 @@ vi.mock("./supabase/client", () => ({ supabase: mockSupabase }));
 
 import { authService, hasRestoredSession, resetPasswordRedirect } from "./supabase/auth";
 import { syncQueue } from "./supabase/syncQueue";
+import { createPin, hasPin, signInWithPin, signOutLocal } from "./localAuth";
 
 const storageMock: Record<string, string> = {};
 if (typeof globalThis.localStorage === "undefined") {
@@ -40,10 +41,19 @@ if (typeof globalThis.localStorage === "undefined") {
 }
 
 describe("Supabase auth flow helpers & Safe Sign-Out Safeguards", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
     if (typeof localStorage.clear === "function") localStorage.clear();
+    if (typeof sessionStorage !== "undefined" && typeof sessionStorage.clear === "function") sessionStorage.clear();
+    signOutLocal();
     syncQueue.clear();
+    // Phase 2 (H1): syncQueue.enqueue() now requires an authenticated local
+    // session. Sign in as the admin (idempotent — the PIN survives across
+    // tests in this file when the user store is in-memory).
+    const adminId = "user-admin-khaled-shormani";
+    if (!hasPin(adminId)) await createPin(adminId, "123456");
+    const res = await signInWithPin(adminId, "123456");
+    expect(res.ok).toBe(true);
   });
 
   it("recognizes a restored session only when a user id exists", () => {
@@ -106,6 +116,14 @@ describe("Supabase auth flow helpers & Safe Sign-Out Safeguards", () => {
       payload: { id: "888", title: "Emergency Medication Order" },
     });
 
+    // Phase 2 (H1): the local PIN session is authoritative for the archive
+    // key at sign-out. This test exercises the Supabase-identity restore
+    // path (mock user "restored-user"), so the local session is cleared
+    // first — otherwise signOut archives under the local admin id and the
+    // Supabase signIn below restores a different (empty) archive key.
+    // The local-identity round-trip is covered by the next test.
+    signOutLocal();
+
     // Forced signOut with default archivePending=true
     const result = await authService.signOut({ force: true, archivePending: true });
 
@@ -117,5 +135,30 @@ describe("Supabase auth flow helpers & Safe Sign-Out Safeguards", () => {
     await authService.signIn("pharmacist@example.com", "ValidPass12345!");
     expect(syncQueue.list()).toHaveLength(1);
     expect(syncQueue.list()[0].payload.title).toBe("Emergency Medication Order");
+  });
+
+  it("archives under the local PIN session identity and restores it on PIN re-sign-in", async () => {
+    syncQueue.enqueue({
+      id: "case-777",
+      entityId: "777",
+      operation: "create",
+      table: "clinical_cases",
+      payload: { id: "777", title: "Local-identity archive round-trip" },
+    });
+
+    // signOut archives under the local session clinician (admin, from
+    // beforeEach) and clears the session; the purge keeps that user's own
+    // archive.
+    const result = await authService.signOut({ force: true, archivePending: true });
+    expect(result.hasPending).toBe(false);
+    expect(syncQueue.list()).toHaveLength(0);
+
+    // PIN re-sign-in restores the same user's archive, under the ORIGINAL
+    // author — never re-attributed to whoever signs in next.
+    const reSignIn = await signInWithPin("user-admin-khaled-shormani", "123456");
+    expect(reSignIn.ok).toBe(true);
+    expect(syncQueue.list()).toHaveLength(1);
+    expect(syncQueue.list()[0].payload.title).toBe("Local-identity archive round-trip");
+    expect(syncQueue.list()[0].authorId).toBe("user-admin-khaled-shormani");
   });
 });

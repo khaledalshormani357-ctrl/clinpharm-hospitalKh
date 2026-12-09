@@ -25,12 +25,15 @@ import {
   ShieldCheck,
   Printer,
   Share2,
-  Crown
+  Crown,
+  Lock,
+  LogOut
 } from 'lucide-react';
 import { ReconciliationPanel } from './workspace/ReconciliationPanel';
 import { CalculatorsPanel } from './workspace/CalculatorsPanel';
 import { AlertsPanel } from './workspace/AlertsPanel';
 import { DocumentationPanel } from './workspace/DocumentationPanel';
+import { HandoverPanel } from './HandoverPanel';
 import { GuidelinesPanel } from './workspace/GuidelinesPanel';
 import { TrainingPanel } from './workspace/TrainingPanel';
 import { UsersAdminPanel } from './workspace/UsersAdminPanel';
@@ -47,6 +50,7 @@ import { resolveLocalReference, exportLocalReferenceMarkdown } from '../lib/clin
 import { printOrSaveClinicalPdf, shareClinicalFile } from '../lib/androidPermissions';
 import { syncQueue } from '../lib/supabase/syncQueue';
 import { authService } from '../lib/supabase/auth';
+import { lockSession } from '../lib/localAuth';
 import { getActiveHospitalUser, subscribeHospitalUsers, HospitalUser } from '../lib/usersManager';
 import { hydrateSyncedFullBooks } from '../lib/googleDrive/fullBookIdb';
 import { buildNavigationEntries } from '../lib/navigation';
@@ -101,7 +105,7 @@ export function DashboardLayout({
   const [selectedWard, setSelectedWard] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<'all' | PatientStatus>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeHospitalUser, setActiveHospitalUserState] = useState<HospitalUser>(() => getActiveHospitalUser());
+  const [activeHospitalUser, setActiveHospitalUserState] = useState<HospitalUser | null>(() => getActiveHospitalUser());
 
   useEffect(() => {
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -127,6 +131,30 @@ export function DashboardLayout({
   const [auditNotice, setAuditNotice] = useState<string | null>(null);
   const [activeLocalRefUri, setActiveLocalRefUri] = useState<string | null>(null);
   const [guidelinesTargetUri, setGuidelinesTargetUri] = useState<string | null>(null);
+
+  // Phase 2 (H1) sign-out confirmation: when `authService.signOut`
+  // intercepts because unsynced items exist, show the pending count and
+  // ask before archiving + signing out. Nothing is discarded silently.
+  const [signOutPendingCount, setSignOutPendingCount] = useState<number | null>(null);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  // Phase 2 (H1) sign-out. On success the page reloads so in-memory
+  // patient/intervention state is dropped together with the wiped local
+  // stores; otherwise the lists would be re-persisted on next render.
+  const handleSignOut = async (force: boolean) => {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    try {
+      const res = await authService.signOut({ force });
+      if (res.hasPending && res.requiresConfirmation) {
+        setSignOutPendingCount(res.pendingCount ?? 0);
+        return;
+      }
+      window.location.reload();
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
 
   const handleOpenLocalReference = (uri: string) => {
     setActiveLocalRefUri(uri);
@@ -271,7 +299,9 @@ export function DashboardLayout({
             appName={t.appName}
             contextLabel={import.meta.env.DEV
               ? lang === 'ar' ? 'بيئة تطوير تجريبية' : 'Development demo environment'
-              : `${t.hospitalName} • ${lang === 'ar' ? activeHospitalUser.nameAr : activeHospitalUser.nameEn}`}
+              : activeHospitalUser
+                ? `${t.hospitalName} • ${lang === 'ar' ? activeHospitalUser.nameAr : activeHospitalUser.nameEn}`
+                : t.hospitalName}
             activeLabel={navigationLabels[activeTab]}
             lang={lang}
             darkMode={isDarkMode}
@@ -306,6 +336,25 @@ export function DashboardLayout({
               <Activity aria-hidden="true" className="size-4 text-clinical-teal" />
               <span>{lang === 'ar' ? 'قائمة المزامنة' : 'Sync queue'}</span>
               {syncQueue.hasPendingSync() && <span className="rounded-full bg-clinical-warning-soft px-1.5 text-clinical-warning">{syncQueue.getPendingCount()}</span>}
+            </button>
+            <button
+              type="button"
+              onClick={() => lockSession()}
+              aria-label={lang === 'ar' ? 'قفل الجلسة' : 'Lock session'}
+              className="inline-flex min-h-10 items-center gap-2 rounded-clinical border border-clinical-border px-3 text-xs font-semibold text-clinical-text hover:bg-clinical-surface-subtle"
+            >
+              <Lock aria-hidden="true" className="size-4 text-clinical-teal" />
+              <span>{lang === 'ar' ? 'قفل' : 'Lock'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSignOut(false)}
+              disabled={isSigningOut}
+              aria-label={lang === 'ar' ? 'تسجيل الخروج' : 'Sign out'}
+              className="inline-flex min-h-10 items-center gap-2 rounded-clinical border border-clinical-border px-3 text-xs font-semibold text-clinical-text hover:bg-clinical-surface-subtle disabled:opacity-50"
+            >
+              <LogOut aria-hidden="true" className="size-4 text-clinical-teal" />
+              <span>{lang === 'ar' ? 'تسجيل الخروج' : 'Sign out'}</span>
             </button>
           </GlobalHeader>
         }
@@ -347,6 +396,14 @@ export function DashboardLayout({
                 <button type="button" onClick={() => { setIsSyncAuditOpen(true); closeMobileDrawer(); }} className="flex min-h-11 items-center gap-2 rounded-clinical border border-clinical-border px-3 text-start text-sm text-clinical-text">
                   <Activity aria-hidden="true" className="size-4 text-clinical-teal" />
                   {lang === 'ar' ? 'قائمة المزامنة' : 'Sync queue'}
+                </button>
+                <button type="button" onClick={() => { lockSession(); closeMobileDrawer(); }} className="flex min-h-11 items-center gap-2 rounded-clinical border border-clinical-border px-3 text-start text-sm text-clinical-text">
+                  <Lock aria-hidden="true" className="size-4 text-clinical-teal" />
+                  {lang === 'ar' ? 'قفل الجلسة' : 'Lock session'}
+                </button>
+                <button type="button" onClick={() => { closeMobileDrawer(); void handleSignOut(false); }} className="flex min-h-11 items-center gap-2 rounded-clinical border border-clinical-border px-3 text-start text-sm text-clinical-text">
+                  <LogOut aria-hidden="true" className="size-4 text-clinical-teal" />
+                  {lang === 'ar' ? 'تسجيل الخروج' : 'Sign out'}
                 </button>
               </>
             }
@@ -520,6 +577,11 @@ export function DashboardLayout({
             lang={lang}
             onOpenLocalReference={handleOpenLocalReference}
           />
+        )}
+
+        {/* TAB: Shift Handover (I-PASS) — Phase 2 (H1) */}
+        {activeTab === 'handover' && (
+          <HandoverPanel patients={patients} lang={lang} />
         )}
 
         {/* TAB 6: Clinical Guidelines & Applied Reference Simulator */}
@@ -1153,6 +1215,45 @@ export function DashboardLayout({
         onClose={() => setIsAndroidPermissionsOpen(false)}
         lang={lang}
       />
+
+      {/* Phase 2 (H1) sign-out confirmation: unsynced items exist. The
+          sign-out is intercepted until the clinician confirms; confirming
+          archives the pending items into their own per-author outbox
+          (never deleted, never re-attributed) and then signs out. */}
+      {signOutPendingCount !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-5 space-y-4">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              {lang === 'ar' ? 'تأكيد تسجيل الخروج' : 'Confirm sign-out'}
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              {lang === 'ar'
+                ? `لديك ${signOutPendingCount} عملية غير متزامنة. سيتم أرشفتها في أرشيفك الخاص واستعادتها عند تسجيل دخولك التالي، ثم يتم مسح بيانات الجلسة المحلية من هذا الجهاز.`
+                : `You have ${signOutPendingCount} unsynced operation(s). They will be archived into your own per-author outbox and restored at your next sign-in, then local session data is wiped from this device.`}
+            </p>
+            <div className="flex gap-2 justify-end">
+              <button
+                type="button"
+                onClick={() => setSignOutPendingCount(null)}
+                className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              >
+                {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                disabled={isSigningOut}
+                onClick={() => {
+                  setSignOutPendingCount(null);
+                  void handleSignOut(true);
+                }}
+                className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-sm font-bold transition"
+              >
+                {lang === 'ar' ? 'أرشفة وتسجيل الخروج' : 'Archive & sign out'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

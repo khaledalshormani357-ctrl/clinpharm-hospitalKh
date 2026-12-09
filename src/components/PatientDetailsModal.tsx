@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Patient, Language, Medication, ClinicalIntervention, LabResult, CustomLabTest } from '../types/clinical';
+import { Patient, Language, Medication, ClinicalIntervention, LabResult, CustomLabTest, buildClinicalIntervention } from '../types/clinical';
+import { getSessionClinician } from '../lib/localAuth';
+import { auditClinicalAction } from '../lib/handover';
 import {
   X,
   User,
@@ -66,6 +68,8 @@ export function PatientDetailsModal({
   const [isHighAlert, setIsHighAlert] = useState(false);
   const [loggedIdx, setLoggedIdx] = useState<number | null>(null);
   const [copiedCaseReport, setCopiedCaseReport] = useState(false);
+  // H1: shown when logging an intervention is refused (no authenticated session).
+  const [logAuthError, setLogAuthError] = useState<string | null>(null);
 
   // Custom Laboratory Test Input State inside Patient Modal
   const [newLabName, setNewLabName] = useState('');
@@ -126,32 +130,53 @@ export function PatientDetailsModal({
     const act = caseReferenceSim.immediateActions[idx];
     if (!act) return;
 
-    onAddIntervention({
-      id: `int-pt-ref-${Date.now()}`,
-      patientId: patient.id,
-      patientName: lang === 'ar' ? patient.name : patient.nameEn,
-      mrn: patient.mrn,
-      ward: patient.ward,
-      date: new Date().toISOString().split('T')[0],
-      drpType:
-        act.priority === 'STOP_HOLD'
-          ? 'adverse_drug_reaction'
-          : act.priority === 'DOSE_ADJUST'
-          ? 'renal_dose_adjustment'
-          : 'drug_interaction',
-      medicationInvolved: act.drugOrTarget,
-      clinicalIssue: lang === 'ar' ? act.rationaleAr : act.rationaleEn,
-      proposedRecommendation: lang === 'ar' ? act.actionAr : act.actionEn,
-      rationale: `${lang === 'ar' ? act.rationaleAr : act.rationaleEn} (${act.citationBadge})`,
-      severity: act.priority === 'STOP_HOLD' || act.priority === 'DOSE_ADJUST' ? 'high' : 'medium',
-      pharmacist: patient.clinicalPharmacist,
-      physician: patient.attendingPhysician,
-      status: 'pending',
-      costImpactEstimatedSAR: 1100,
-      referenceTitle: act.citationBadge,
-      referenceSourceUrl: act.sourceUrl,
-      evidenceLevel: 'DiPiro 13th Ed / ACCP 2026 Applied Extract'
-    });
+    // H1 (Model A): the intervention is attributed to the session clinician.
+    // Refuse the write when there is no session — never fall back to the
+    // patient's recorded pharmacist display field.
+    const clinician = getSessionClinician();
+    if (!clinician) {
+      setLogAuthError(
+        lang === 'ar'
+          ? 'تعذّر توثيق التدخل: لا توجد جلسة مسجّل دخول. سجّل الدخول بحسابك أولاً ثم أعد المحاولة.'
+          : 'Could not log the intervention: no signed-in session. Sign in with your account first, then try again.'
+      );
+      return;
+    }
+
+    const newInt = buildClinicalIntervention(
+      {
+        id: `int-pt-ref-${Date.now()}`,
+        patientId: patient.id,
+        patientName: lang === 'ar' ? patient.name : patient.nameEn,
+        mrn: patient.mrn,
+        ward: patient.ward,
+        date: new Date().toISOString().split('T')[0],
+        drpType:
+          act.priority === 'STOP_HOLD'
+            ? 'adverse_drug_reaction'
+            : act.priority === 'DOSE_ADJUST'
+            ? 'renal_dose_adjustment'
+            : 'drug_interaction',
+        medicationInvolved: act.drugOrTarget,
+        clinicalIssue: lang === 'ar' ? act.rationaleAr : act.rationaleEn,
+        proposedRecommendation: lang === 'ar' ? act.actionAr : act.actionEn,
+        rationale: `${lang === 'ar' ? act.rationaleAr : act.rationaleEn} (${act.citationBadge})`,
+        severity: act.priority === 'STOP_HOLD' || act.priority === 'DOSE_ADJUST' ? 'high' : 'medium',
+        physician: patient.attendingPhysician,
+        status: 'pending',
+        costImpactEstimatedSAR: 1100,
+        referenceTitle: act.citationBadge,
+        referenceSourceUrl: act.sourceUrl,
+        evidenceLevel: 'DiPiro 13th Ed / ACCP 2026 Applied Extract',
+      },
+      clinician
+    );
+    onAddIntervention(newInt);
+    auditClinicalAction(
+      `توثيق تدخل صيدلاني إكلينيكي (من مرجع الحالة) للمريض ${newInt.patientName} (${newInt.mrn}) — ${newInt.drpType} / ${newInt.medicationInvolved}.`,
+      `Documented a clinical pharmacy intervention (from the case reference) for patient ${newInt.patientName} (${newInt.mrn}) — ${newInt.drpType} / ${newInt.medicationInvolved}.`
+    );
+    setLogAuthError(null);
     setLoggedIdx(idx);
     setTimeout(() => setLoggedIdx(null), 2400);
   };
@@ -1202,6 +1227,11 @@ export function PatientDetailsModal({
                             </>
                           )}
                         </button>
+                      )}
+                      {logAuthError && (
+                        <div role="alert" className="w-full rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+                          {logAuthError}
+                        </div>
                       )}
                     </div>
                   </div>

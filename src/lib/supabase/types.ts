@@ -10,6 +10,18 @@ export interface SyncQueueItem {
   attempts: number;
   lastError?: string;
   version?: number;
+  /**
+   * Phase 2 (H1, Model A) — per-author outbox. The id of the authenticated
+   * session clinician who made the pending change, stamped at enqueue time
+   * by `syncQueue.enqueue()` from `getSessionClinician()`. Optional in the
+   * stored type only because queue items created before H1 carry no author
+   * (they read as 'legacy'); `enqueue()` always stamps it for new items and
+   * refuses (throws) when there is no session. An archived item keeps its
+   * ORIGINAL authorId on restore — it syncs late under its original author
+   * and is never re-attributed to the clinician who happens to be signed in
+   * when the sync finally runs.
+   */
+  authorId?: string;
 }
 
 export interface ConflictRecord<T = Record<string, any>> {
@@ -44,6 +56,9 @@ export type PatientDraft = Omit<CloudPatient, "owner_id" | "created_at" | "updat
 export interface ClinicalCaseRecord {
   id?: string;
   owner_id?: string;
+  /** Phase 2 (H1): author of the record — the session clinician, NOT the sync owner (`owner_id`). */
+  author_id?: string;
+  author_name?: string;
   patient_id?: string | null;
   title: string;
   current_step?: number;
@@ -57,6 +72,9 @@ export interface ClinicalCaseRecord {
 export interface InterventionRecord {
   id?: string;
   owner_id?: string;
+  /** Phase 2 (H1): author of the record — the session clinician, NOT the sync owner (`owner_id`). */
+  author_id?: string;
+  author_name?: string;
   patient_id?: string | null;
   intervention_type: string;
   soap_note?: string;
@@ -71,6 +89,9 @@ export interface InterventionRecord {
 export interface MedicationReviewRecord {
   id?: string;
   owner_id?: string;
+  /** Phase 2 (H1): author of the record — the session clinician, NOT the sync owner (`owner_id`). */
+  author_id?: string;
+  author_name?: string;
   patient_id?: string | null;
   indication: string;
   effectiveness?: string;

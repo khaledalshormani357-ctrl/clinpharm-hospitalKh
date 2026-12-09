@@ -7,6 +7,7 @@ import {
   resolveConflict,
   syncQueue,
 } from "./supabase/syncQueue";
+import { createPin, hasPin, signInWithPin, signOutLocal } from "./localAuth";
 
 class MemoryStorage {
   private data = new Map<string, string>();
@@ -24,9 +25,17 @@ class MemoryStorage {
   }
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   (globalThis as unknown as { localStorage: MemoryStorage }).localStorage =
     new MemoryStorage();
+  // Phase 2 (H1): syncQueue.enqueue() refuses writes without an
+  // authenticated session. Sign in as the admin (idempotent — the PIN
+  // survives across tests in this file when the user store is in-memory).
+  signOutLocal();
+  const adminId = "user-admin-khaled-shormani";
+  if (!hasPin(adminId)) await createPin(adminId, "123456");
+  const res = await signInWithPin(adminId, "123456");
+  expect(res.ok).toBe(true);
 });
 
 describe("local cache hygiene", () => {

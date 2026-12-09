@@ -2,12 +2,12 @@ import { describe, it, expect } from 'vitest';
 import {
   getHospitalUsers,
   getActiveHospitalUser,
-  setActiveHospitalUser,
   addHospitalUser,
   updateHospitalUser,
   deleteHospitalUser,
   getSystemAuditLogs
 } from './usersManager';
+import { createPin, hasPin, signInWithPin, signOutLocal } from './localAuth';
 import {
   PEDIATRIC_DRUG_FORMULARY,
   calculatePediatricDrugDose,
@@ -27,9 +27,25 @@ import {
 import { getOfflinePdfBlob } from './googleDrive/pdfOfflineStorageService';
 import { getAllVerbatimBooks, getAllVerbatimChapters } from './library';
 
+const ADMIN_ID = 'user-admin-khaled-shormani';
+
+/**
+ * Phase 2 (H1): there is no silent default-to-admin session any more — a
+ * test must sign in with a PIN first. Idempotent: creates the PIN only when
+ * the user has none yet (the in-memory user store persists across tests in
+ * this file).
+ */
+async function ensureSignedInAs(userId: string, pin: string): Promise<void> {
+  if (!hasPin(userId)) await createPin(userId, pin);
+  signOutLocal();
+  const res = await signInWithPin(userId, pin);
+  expect(res.ok).toBe(true);
+}
+
 describe('Users & System Administrator Module (مدير النظام: خالد الشرماني)', () => {
-  it('1. Initializes with Dr. Khaled Al-Shormani (د. خالد الشرماني) as Primary System Administrator', () => {
-    const activeUser = getActiveHospitalUser();
+  it('1. Initializes with Dr. Khaled Al-Shormani (د. خالد الشرماني) as Primary System Administrator', async () => {
+    await ensureSignedInAs(ADMIN_ID, '123456');
+    const activeUser = getActiveHospitalUser()!;
     expect(activeUser.isPrimarySystemAdmin).toBe(true);
     expect(activeUser.role).toBe('system_admin');
     expect(activeUser.nameAr).toContain('خالد الشرماني');
@@ -40,7 +56,8 @@ describe('Users & System Administrator Module (مدير النظام: خالد �
     expect(activeUser.permissions).toContain('OVERRIDE_HIGH_ALERT_DDI');
   });
 
-  it('2. Protects System Administrator (خالد الشرماني) from suspension or deletion and supports adding users', () => {
+  it('2. Protects System Administrator (خالد الشرماني) from suspension or deletion and supports adding users', async () => {
+    await ensureSignedInAs(ADMIN_ID, '123456');
     const owner = getHospitalUsers().find(u => u.isPrimarySystemAdmin)!;
     expect(owner).toBeDefined();
 
@@ -66,12 +83,14 @@ describe('Users & System Administrator Module (مدير النظام: خالد �
     });
 
     expect(newUser.id).toBeTruthy();
-    setActiveHospitalUser(newUser.id);
-    expect(getActiveHospitalUser().id).toBe(newUser.id);
+    // Phase 2 (H1): switching identity is sign-out + PIN sign-in, never a
+    // one-click pointer change.
+    await ensureSignedInAs(newUser.id, '654321');
+    expect(getActiveHospitalUser()?.id).toBe(newUser.id);
 
-    // Restore System Admin session
-    setActiveHospitalUser(owner.id);
-    expect(getActiveHospitalUser().isPrimarySystemAdmin).toBe(true);
+    // Restore System Admin session (sign out + PIN sign-in)
+    await ensureSignedInAs(owner.id, '123456');
+    expect(getActiveHospitalUser()?.isPrimarySystemAdmin).toBe(true);
     expect(getSystemAuditLogs().length).toBeGreaterThan(0);
   });
 });

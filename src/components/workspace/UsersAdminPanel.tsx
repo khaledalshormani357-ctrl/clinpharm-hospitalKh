@@ -14,7 +14,6 @@ import {
   getActiveHospitalUser,
   getHospitalUsers,
   getSystemAuditLogs,
-  setActiveHospitalUser,
   subscribeHospitalUsers,
   toggleUserPermission,
   updateHospitalUser
@@ -64,7 +63,7 @@ export function UsersAdminPanel({
   onOpenAndroidPermissions
 }: Props) {
   const [users, setUsers] = useState<HospitalUser[]>(() => getHospitalUsers());
-  const [activeUser, setActiveUser] = useState<HospitalUser>(() => getActiveHospitalUser());
+  const [activeUser, setActiveUser] = useState<HospitalUser | null>(() => getActiveHospitalUser());
   const [auditLogs, setAuditLogs] = useState<SystemAuditLogEntry[]>(() => getSystemAuditLogs());
   const [vaultDiag, setVaultDiag] = useState<OfflineVaultDiagnostics | null>(null);
 
@@ -575,7 +574,7 @@ export function UsersAdminPanel({
         {/* Users Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredUsers.map(userItem => {
-            const isCurrentActive = activeUser.id === userItem.id;
+            const isCurrentActive = activeUser?.id === userItem.id;
             const roleMeta = ROLE_LABELS[userItem.role];
 
             return (
@@ -677,11 +676,16 @@ export function UsersAdminPanel({
                       <button
                         type="button"
                         onClick={() => {
-                          setActiveHospitalUser(userItem.id);
+                          // Phase 2 (H1): identity switching is NOT a one-click
+                          // pointer change any more — it requires signing out
+                          // and signing in as the other clinician with their
+                          // PIN, so a signed-in user can never one-click into
+                          // another account. This button explains that instead
+                          // of switching the session.
                           setStatusBanner(
                             lang === 'ar'
-                              ? `✓ تم التبديل إلى جلسة المستخدم: ${userItem.nameAr}`
-                              : `✓ Switched active session to: ${userItem.nameEn}`
+                              ? `للتبديل إلى ${userItem.nameAr}: سجّل خروجك من زر «تسجيل الخروج» ثم ادخل برمز PIN الخاص به. لا يمكن التبديل بنقرة واحدة.`
+                              : `To switch to ${userItem.nameEn}: sign out with the «Sign out» button, then sign in with that user's PIN. One-click switching is disabled.`
                           );
                         }}
                         className="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"

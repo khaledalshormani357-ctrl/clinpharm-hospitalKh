@@ -4,6 +4,7 @@ export const APP_TABS = [
   'calculators',
   'alerts',
   'interventions',
+  'handover',
   'guidelines',
   'encyclopedia',
   'training',
@@ -17,6 +18,7 @@ export type NavigationIcon =
   | 'calculators'
   | 'alerts'
   | 'interventions'
+  | 'handover'
   | 'guidelines'
   | 'encyclopedia'
   | 'training'
@@ -35,6 +37,7 @@ export const TAB_ROUTES: Record<AppTab, string> = {
   calculators: '/calculators',
   alerts: '/alerts',
   interventions: '/interventions',
+  handover: '/handover',
   guidelines: '/guidelines',
   encyclopedia: '/encyclopedia',
   training: '/training',
