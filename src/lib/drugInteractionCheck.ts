@@ -34,8 +34,12 @@ import type { Language } from "../types/clinical";
  *   otherwise its result is emitted once and covers all its pairs.
  *
  * Clinical content of the five hardcoded rules is UNCHANGED here
- * (review item 8 — e.g. the 30–50% warfarin text and the valsartan
- * scope of the ACEi+ARNI rule — needs pharmacist review, out of scope).
+ * except for review item 8: valsartan (an ARB, not an ACEi) was removed
+ * from the ACEi side of the ACEi+ARNI rule, and the uniform 30–50%
+ * warfarin reduction claim was removed from the CYP2C9 rule's
+ * management text (reduction is now individualized, pharmacist review;
+ * mechanism and rating unchanged). No drug data, doses, or guideline
+ * claims were invented.
  */
 export type InteractionCheckSource =
   | "local-seed-table"
@@ -94,9 +98,11 @@ interface HardcodedRule {
 }
 
 /**
- * The five hardcoded rules — clinical content UNCHANGED from Phase 1
- * (review item 8 is out of scope). Only the matching/dedupe logic
- * around them changed.
+ * The five hardcoded rules — matching/dedupe logic changed per PR #9
+ * (review items 1–4); clinical content changed only per review item 8
+ * (valsartan removed from the ACEi+ARNI rule's ACEi side; uniform
+ * 30–50% claim removed from the warfarin CYP2C9 rule's management text
+ * and rating).
  */
 function buildHardcodedRules(lang: Language): HardcodedRule[] {
   return [
@@ -129,7 +135,7 @@ function buildHardcodedRules(lang: Language): HardcodedRule[] {
       ],
       severity: "Major",
       pair: "Warfarin + CYP2C9 Inhibitor (Amiodarone / Fluconazole)",
-      rating: "Adjust Dose (Empiric 30–50% Warfarin Reduction) & Monitor INR",
+      rating: "Adjust Dose & Monitor INR",
       referenceSource:
         "Local preliminary rule (Coumarins + CYP2C9) — educational summary",
       mechanism:
@@ -138,8 +144,8 @@ function buildHardcodedRules(lang: Language): HardcodedRule[] {
           : "Potent inhibition of CYP2C9 metabolism of the active S-warfarin enantiomer, leading to supratherapeutic INR and severe bleeding risk.",
       management:
         lang === "ar"
-          ? "قم بتخفيض جرعة Warfarin بنسبة 30% إلى 50% استباقياً عند بدء العلاج المرافق، مع مراقبة INR كل 3-5 أيام."
-          : "Empirically reduce Warfarin dose by 30% to 50% upon initiation of the interacting agent and monitor INR closely within 3–5 days.",
+          ? "يُحدَّد تخفيض جرعة Warfarin لكل مريض ولكل دواء مرافق على حدة، مع مراجعة الصيدلي، ومراقبة INR كل 3-5 أيام."
+          : "Apply an individualized Warfarin dose reduction, decided with pharmacist review; monitor INR closely within 3–5 days.",
     },
     {
       keywordPairs: [
@@ -185,7 +191,6 @@ function buildHardcodedRules(lang: Language): HardcodedRule[] {
     {
       keywordPairs: [
         ["lisinopril", "sacubitril"],
-        ["valsartan", "sacubitril"],
         ["ramipril", "sacubitril"],
       ],
       severity: "Contraindicated",

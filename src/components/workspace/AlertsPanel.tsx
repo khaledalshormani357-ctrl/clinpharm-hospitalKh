@@ -11,7 +11,7 @@ import {
   Database,
   ExternalLink
 } from "lucide-react";
-import { analyzePatientSafety } from "../../lib/clinical-engine";
+import { analyzePatientSafety, RENAL_NOT_ASSESSED_WARNING } from "../../lib/clinical-engine";
 import { checkDrugInteractions, InteractionCheckResult } from "../../lib/drugInteractionCheck";
 import { Patient, Language } from "../../types/clinical";
 import { DRUG_INTERACTIONS_DB } from "../../lib/mockData";
@@ -242,6 +242,12 @@ export function AlertsPanel({
                     </p>
                   </div>
                 ))
+              ) : safetyAnalysis.renalNotAssessed ? (
+                <div className="p-3.5 sm:p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800">
+                  <p className="text-xs font-bold text-amber-900 dark:text-amber-200 leading-relaxed">
+                    {RENAL_NOT_ASSESSED_WARNING}
+                  </p>
+                </div>
               ) : (
                 <div className="p-6 text-center bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 rounded-xl">
                   <Info className="h-8 w-8 text-slate-400 mx-auto mb-2" />

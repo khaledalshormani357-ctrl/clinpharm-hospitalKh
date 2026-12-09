@@ -26,7 +26,7 @@ import {
   Printer,
   Share2
 } from 'lucide-react';
-import { calculateCrCl, analyzePatientSafety } from '../lib/clinical-engine';
+import { calculateCrCl, analyzePatientSafety, RENAL_NOT_ASSESSED_WARNING } from '../lib/clinical-engine';
 import { DemoDataBadge } from './DemoDataBadge';
 import { buildSimulatorParamsFromPatient, simulateCaseWithReferences } from '../lib/clinicalReferences';
 import { printOrSaveClinicalPdf, shareClinicalFile } from '../lib/androidPermissions';
@@ -426,7 +426,7 @@ export function PatientDetailsModal({
           >
             <AlertTriangle className="w-4 h-4 text-rose-500" />
             {lang === 'ar' ? 'Safety & Renal Report' : 'Clinical Safety Report'}
-            {(safetyReport.criticalAlerts.length > 0 || safetyReport.allergyWarnings.length > 0) && (
+            {(safetyReport.criticalAlerts.length > 0 || safetyReport.allergyWarnings.length > 0 || safetyReport.renalNotAssessed) && (
               <span className="w-2 h-2 rounded-full bg-rose-500"></span>
             )}
           </button>
@@ -1339,12 +1339,18 @@ export function PatientDetailsModal({
                 </h4>
                 {safetyReport.criticalAlerts.length === 0 &&
                 safetyReport.allergyWarnings.length === 0 &&
-                safetyReport.renalAdjustments.length === 0 ? (
+                safetyReport.renalAdjustments.length === 0 &&
+                !safetyReport.renalNotAssessed ? (
                   <p className="text-emerald-600 font-semibold">
                     ✓ No contraindications or critical renal/interaction issues detected.
                   </p>
                 ) : (
                   <div className="space-y-2">
+                    {safetyReport.renalNotAssessed && (
+                      <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 font-bold border border-amber-300 dark:border-amber-800">
+                        {RENAL_NOT_ASSESSED_WARNING}
+                      </div>
+                    )}
                     {safetyReport.allergyWarnings.map((a, i) => (
                       <div
                         key={i}

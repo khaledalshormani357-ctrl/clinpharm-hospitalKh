@@ -254,3 +254,111 @@ describe("drugInteractionCheck (PR #7 review items 1-4)", () => {
     expect(mero[0].source).toBe("local-seed-table");
   });
 });
+
+/**
+ * Review item 8 — simplified clinical classification:
+ * (a) valsartan is an ARB, not an ACEi: it must not sit on the ACEi side
+ *     of the ACEi+ARNI rule, so standalone valsartan + sacubitril/valsartan
+ *     as two entries must not fire the rule, while a true ACEi still does;
+ * (b) the uniform "reduce warfarin by 30–50%" management text must go:
+ *     the reduction is individualized and requires pharmacist review.
+ *     Mechanism unchanged; the rating no longer carries the uniform
+ *     "30–50%" label either.
+ */
+describe("drugInteractionCheck (review item 8)", () => {
+  it("item 8a: standalone valsartan + sacubitril/valsartan as two entries does NOT fire ACEi+ARNI", () => {
+    const results = checkDrugInteractions(
+      ["sacubitril/valsartan", "valsartan"],
+      "en"
+    );
+    expect(results).toHaveLength(1);
+    expect(results[0].severity).toBe("Unknown");
+    expect(results[0].source).toBe("unknown");
+    expect(
+      results.filter((r) => r.severity === "Contraindicated")
+    ).toHaveLength(0);
+  });
+
+  it("item 8a: a true ACEi + sacubitril/valsartan as two entries still fires ACEi+ARNI", () => {
+    for (const acei of ["lisinopril", "ramipril"]) {
+      const results = checkDrugInteractions(
+        [acei, "sacubitril/valsartan"],
+        "en"
+      );
+      expect(results).toHaveLength(1);
+      expect(results[0].severity).toBe("Contraindicated");
+    }
+  });
+
+  it("item 8a: a single Entresto entry still does not fire the rule (PR #9 item-2 behaviour)", () => {
+    const results = checkDrugInteractions(
+      ["sacubitril/valsartan", "metformin"],
+      "en"
+    );
+    expect(results).toHaveLength(1);
+    expect(results[0].severity).toBe("Unknown");
+    expect(
+      results.filter((r) => r.severity === "Contraindicated")
+    ).toHaveLength(0);
+  });
+
+  it("item 8b: warfarin + fluconazole (en) has no uniform 30–50% claim in management; reduction is individualized with pharmacist review", () => {
+    const results = checkDrugInteractions(
+      ["Warfarin", "Fluconazole"],
+      "en"
+    );
+    expect(results).toHaveLength(1);
+    const [res] = results;
+    expect(res.severity).toBe("Major");
+    expect(res.source).toBe("hardcoded-rule");
+    expect(res.pair).toBe(
+      "Warfarin + CYP2C9 Inhibitor (Amiodarone / Fluconazole)"
+    );
+    // No uniform percentage claim in the management text.
+    expect(res.management).not.toMatch(/30\s?%/);
+    expect(res.management).not.toMatch(/50\s?%/);
+    expect(res.management).not.toMatch(/30\s?[–-]\s?50/);
+    // Individualized reduction, pharmacist review, INR monitoring kept.
+    expect(res.management).toMatch(/individuali[sz]ed/i);
+    expect(res.management).toMatch(/pharmacist/i);
+    expect(res.management).toMatch(/INR/);
+    // Mechanism unchanged; rating no longer carries the uniform claim.
+    expect(res.mechanism).toMatch(/CYP2C9/);
+    expect(res.rating).toBe("Adjust Dose & Monitor INR");
+    expect(res.rating).not.toMatch(/30\s?%/);
+    expect(res.rating).not.toMatch(/50\s?%/);
+  });
+
+  it("item 8b: warfarin + metronidazole (en) has no uniform 30–50% claim in management either", () => {
+    const results = checkDrugInteractions(
+      ["Warfarin", "Metronidazole"],
+      "en"
+    );
+    expect(results).toHaveLength(1);
+    const [res] = results;
+    expect(res.severity).toBe("Major");
+    expect(res.source).toBe("hardcoded-rule");
+    expect(res.management).not.toMatch(/30\s?%/);
+    expect(res.management).not.toMatch(/50\s?%/);
+    expect(res.management).not.toMatch(/30\s?[–-]\s?50/);
+    expect(res.management).toMatch(/individuali[sz]ed/i);
+    expect(res.management).toMatch(/pharmacist/i);
+  });
+
+  it("item 8b: warfarin + fluconazole (ar) has no uniform 30–50% claim in management and requires pharmacist review", () => {
+    const results = checkDrugInteractions(
+      ["Warfarin", "Fluconazole"],
+      "ar"
+    );
+    expect(results).toHaveLength(1);
+    const [res] = results;
+    expect(res.severity).toBe("Major");
+    expect(res.source).toBe("hardcoded-rule");
+    expect(res.management).not.toMatch(/30\s?%/);
+    expect(res.management).not.toMatch(/50\s?%/);
+    expect(res.management).not.toMatch(/30\s?[–-]\s?50/);
+    expect(res.management).toMatch(/صيدلي/);
+    expect(res.management).toMatch(/INR/);
+    expect(res.mechanism).toMatch(/CYP2C9/);
+  });
+});
