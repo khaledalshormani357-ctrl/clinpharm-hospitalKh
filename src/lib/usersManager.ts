@@ -3,6 +3,8 @@
  * Primary System Administrator: د. خالد الشرماني (Dr. Khaled Al-Shormani)
  */
 
+import { getSessionClinician } from './localAuth';
+
 export type HospitalUserRole =
   | 'system_admin'
   | 'clinical_pharmacist'
@@ -35,6 +37,27 @@ export interface HospitalUser {
   permissions: SystemPermissionKey[];
   lastActiveAt: string;
   interventionsCount: number;
+  /**
+   * Local PIN credential (Phase 2, H1). PBKDF2-SHA-256 hash + per-user
+   * random salt, 60,000 iterations — see `src/lib/localAuth.ts`.
+   * SECURITY: this directory is plaintext localStorage, so the hash is a
+   * device-local gate only, NOT identity proof. Server-side auth (owner
+   * decision D3) is still pending. PINs are never stored in plaintext.
+   */
+  pinHash?: string;
+  pinSalt?: string;
+  /** Consecutive failed PIN attempts since the last success. */
+  failedPinAttempts?: number;
+  /** Epoch ms until which PIN sign-in is locked after 5 failures. */
+  pinLockedUntil?: number;
+  /**
+   * Idle-lock flag (Phase 2, H1): true while this user's session is
+   * idle-locked. Lives on the user record, NOT in session JSON, so
+   * tampering with sessionStorage cannot clear a lock — see
+   * `src/lib/localAuth.ts`. Cleared on successful PIN verification
+   * (unlock / sign-in) and on PIN reset.
+   */
+  sessionLocked?: boolean;
 }
 
 export interface SystemAuditLogEntry {
@@ -43,7 +66,15 @@ export interface SystemAuditLogEntry {
   actorNameAr: string;
   actorNameEn: string;
   actorRole: HospitalUserRole;
-  category: 'USER_ADMIN' | 'SECURITY_RBAC' | 'LIBRARY_VAULT' | 'CLINICAL_SAFETY';
+  category:
+    | 'USER_ADMIN'
+    | 'SECURITY_RBAC'
+    | 'LIBRARY_VAULT'
+    | 'CLINICAL_SAFETY'
+    | 'AUTH'
+    | 'CLINICAL_ACTION'
+    | 'HANDOVER'
+    | 'SESSION_LOCK';
   actionAr: string;
   actionEn: string;
 }
@@ -263,6 +294,10 @@ const STORAGE_USERS_KEY = 'clinpharm_hospital_users_v1';
 const STORAGE_ACTIVE_USER_KEY = 'clinpharm_active_user_id_v1';
 const STORAGE_AUDIT_LOGS_KEY = 'clinpharm_system_audit_logs_v1';
 
+// NOTE (Phase 2, H1): these three entries are SEEDED illustrative records
+// from the original build, not live audit events. They are deliberately
+// retained (not deleted) so existing history is preserved; genuine events
+// are prepended above them by `appendSystemAuditLog`.
 const DEFAULT_AUDIT_LOGS: SystemAuditLogEntry[] = [
   {
     id: 'audit-init-1',
@@ -351,34 +386,47 @@ export function saveHospitalUsers(users: HospitalUser[]): void {
   }
 }
 
-export function getActiveHospitalUser(): HospitalUser {
+/**
+ * The currently signed-in clinician, or null when there is no
+ * authenticated local session (Phase 2, H1).
+ *
+ * There is deliberately NO silent fallback to the system admin any more:
+ * the old behaviour (default to `DEFAULT_HOSPITAL_USERS[0]`) let anyone
+ * use the app as admin with no credential. Callers must handle null and
+ * route to the sign-in screen.
+ */
+export function getActiveHospitalUser(): HospitalUser | null {
+  const session = getSessionClinician();
+  if (!session) return null;
   const users = getHospitalUsers();
-  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-    const activeId = localStorage.getItem(STORAGE_ACTIVE_USER_KEY);
-    if (activeId) {
-      const found = users.find(u => u.id === activeId);
-      if (found) return found;
-    }
-  }
-  const memFound = users.find(u => u.id === memoryActiveUserId);
-  if (memFound) return memFound;
-  return users[0] || DEFAULT_HOSPITAL_USERS[0];
+  return users.find(u => u.id === session.userId) ?? null;
 }
 
-export function setActiveHospitalUser(userId: string): HospitalUser {
+/**
+ * Re-point the active-user pointer. Returns true on success, false when
+ * refused.
+ *
+ * Refusal cases (Phase 2, H1): no authenticated session, the target is a
+ * DIFFERENT user than the session clinician, or the target does not exist.
+ * Switching identity is not a pointer change any more — it requires
+ * signing out and signing in as the other clinician with their PIN, so a
+ * signed-in pharmacist can never one-click into the admin account.
+ * The authenticated session (not this pointer) is authoritative for
+ * `getActiveHospitalUser()`; the pointer is kept only for backward
+ * compatibility with stored state.
+ */
+export function setActiveHospitalUser(userId: string): boolean {
+  const session = getSessionClinician();
+  if (!session || session.userId !== userId) return false;
   const users = getHospitalUsers();
-  const target = users.find(u => u.id === userId) || users[0];
+  const target = users.find(u => u.id === userId);
+  if (!target) return false;
   memoryActiveUserId = target.id;
   if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
     localStorage.setItem(STORAGE_ACTIVE_USER_KEY, target.id);
   }
-  appendSystemAuditLog(
-    `تم تبديل الجلسة النشطة إلى: ${target.nameAr} (${ROLE_LABELS[target.role].labelAr})`,
-    `Switched active clinician session to: ${target.nameEn} (${ROLE_LABELS[target.role].labelEn})`,
-    'SECURITY_RBAC'
-  );
   notifyUsersChanged();
-  return target;
+  return true;
 }
 
 export function addHospitalUser(input: {
@@ -507,24 +555,43 @@ export function getSystemAuditLogs(): SystemAuditLogEntry[] {
   }
 }
 
+/**
+ * Append an audit entry. APPEND-ONLY (Phase 2, H1): entries are never
+ * truncated — the old `.slice(0, 80)` cap silently dropped history, so it
+ * was removed. If localStorage size ever becomes a concern, the fix is
+ * archival/export, not silent deletion.
+ *
+ * The actor is ALWAYS taken from the authenticated session (never from a
+ * caller-supplied name). `actorUserId` is only for events that happen
+ * without a session (e.g. failed PIN attempts against a specific account);
+ * it is resolved through the users directory, never trusted as a raw name.
+ * With neither a session nor a resolvable `actorUserId`, the entry is
+ * attributed to the system itself.
+ */
 export function appendSystemAuditLog(
   actionAr: string,
   actionEn: string,
-  category: SystemAuditLogEntry['category'] = 'USER_ADMIN'
+  category: SystemAuditLogEntry['category'] = 'USER_ADMIN',
+  actorUserId?: string
 ): SystemAuditLogEntry {
-  const activeUser = getActiveHospitalUser();
+  const session = getSessionClinician();
+  const actorUser = actorUserId
+    ? getHospitalUsers().find(u => u.id === actorUserId) ?? null
+    : session
+      ? getHospitalUsers().find(u => u.id === session.userId) ?? null
+      : null;
   const entry: SystemAuditLogEntry = {
     id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     timestamp: new Date().toISOString(),
-    actorNameAr: activeUser.nameAr,
-    actorNameEn: activeUser.nameEn,
-    actorRole: activeUser.role,
+    actorNameAr: actorUser?.nameAr ?? 'النظام',
+    actorNameEn: actorUser?.nameEn ?? 'System',
+    actorRole: actorUser?.role ?? 'system_admin',
     category,
     actionAr,
     actionEn
   };
   const current = getSystemAuditLogs();
-  const updated = [entry, ...current].slice(0, 80);
+  const updated = [entry, ...current];
   if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
     try {
       localStorage.setItem(STORAGE_AUDIT_LOGS_KEY, JSON.stringify(updated));

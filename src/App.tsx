@@ -16,6 +16,20 @@ import {
   setDemoModeEnabled
 } from './lib/demoMode';
 import { DashboardLayout } from './components/DashboardLayout';
+import { LocalSignIn } from './components/LocalSignIn';
+import {
+  getSessionClinician,
+  getSessionStartedAt,
+  isAuthenticated,
+  isSessionLocked,
+  lockSession,
+  subscribeLocalAuthChange,
+  IDLE_LOCK_MS,
+  IDLE_LOGOUT_MS,
+  SHIFT_MAX_MS,
+  type SessionClinician,
+} from './lib/localAuth';
+import { authService } from './lib/supabase/auth';
 import {
   googleSignIn,
   postBridgeResultToOpener,
@@ -152,6 +166,104 @@ export default function App() {
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('drive_oauth_bridge') === '1';
 
+  // Phase 2 (H1) local-auth gate: no session → sign-in screen; locked
+  // session → lock screen; only an authenticated, unlocked session reaches
+  // the DashboardLayout. The OAuth bridge flow bypasses the gate.
+  const [authSnapshot, setAuthSnapshot] = useState<{
+    authed: boolean;
+    session: SessionClinician | null;
+    locked: boolean;
+  }>(() => ({
+    authed: isAuthenticated(),
+    session: getSessionClinician(),
+    locked: isSessionLocked(),
+  }));
+
+  const refreshAuth = () => {
+    setAuthSnapshot({
+      authed: isAuthenticated(),
+      session: getSessionClinician(),
+      locked: isSessionLocked(),
+    });
+  };
+
+  useEffect(() => subscribeLocalAuthChange(refreshAuth), []);
+
+  // Idle timers (Phase 2, H1): idle lock after 90 s, full Model A
+  // auto-logout (archive + wipe) after 8 min idle, forced sign-out at
+  // shift end (12 h from sign-in). Timers live here at the top level so
+  // they survive tab changes. A lock preserves in-memory clinical state;
+  // a logout drops it via page reload (see `handleAutoLogout`).
+  useEffect(() => {
+    if (isOAuthBridge || !authSnapshot.authed || authSnapshot.locked) return;
+
+    const handleAutoLogout = async () => {
+      await authService.signOut({ force: true });
+      window.location.reload();
+    };
+
+    let lockTimer: number | undefined;
+    let logoutTimer: number | undefined;
+    let shiftTimer: number | undefined;
+    let lastActivity = Date.now();
+    let hiddenAt: number | null = null;
+
+    const resetIdleTimers = () => {
+      lastActivity = Date.now();
+      window.clearTimeout(lockTimer);
+      window.clearTimeout(logoutTimer);
+      lockTimer = window.setTimeout(() => {
+        lockSession();
+      }, IDLE_LOCK_MS);
+      logoutTimer = window.setTimeout(() => {
+        void handleAutoLogout();
+      }, IDLE_LOGOUT_MS);
+    };
+
+    const onActivity = () => resetIdleTimers();
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        hiddenAt = Date.now();
+        // Lock on hide only if already idle > 60 s; otherwise just record
+        // the timestamp and let the normal timers decide on return.
+        if (Date.now() - lastActivity > 60_000) lockSession();
+      } else if (hiddenAt !== null) {
+        hiddenAt = null;
+        if (Date.now() - lastActivity > IDLE_LOCK_MS) lockSession();
+        else resetIdleTimers();
+      }
+    };
+
+    const startedAt = getSessionStartedAt();
+    if (startedAt !== null) {
+      const remaining = startedAt + SHIFT_MAX_MS - Date.now();
+      shiftTimer = window.setTimeout(() => {
+        void handleAutoLogout();
+      }, Math.max(0, remaining));
+    }
+
+    resetIdleTimers();
+    const activityEvents = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+    activityEvents.forEach(ev =>
+      window.addEventListener(ev, onActivity, { passive: true })
+    );
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.clearTimeout(lockTimer);
+      window.clearTimeout(logoutTimer);
+      window.clearTimeout(shiftTimer);
+      activityEvents.forEach(ev => window.removeEventListener(ev, onActivity));
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [isOAuthBridge, authSnapshot.authed, authSnapshot.locked]);
+
+  // "Sign in as a different user" from the lock screen: full Model A
+  // sign-out first (archive + wipe), then reload to the sign-in screen.
+  const handleSwitchUserFromLock = async () => {
+    await authService.signOut({ force: true });
+    window.location.reload();
+  };
+
   useEffect(() => {
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
       navigator.serviceWorker
@@ -234,6 +346,27 @@ export default function App() {
     return <DriveOAuthBridgeView />;
   }
 
+  // Phase 2 (H1) local-auth gate.
+  if (!authSnapshot.session) {
+    return (
+      <LocalSignIn
+        mode="signin"
+        onAuthenticated={refreshAuth}
+        onSwitchUser={refreshAuth}
+      />
+    );
+  }
+  if (authSnapshot.locked) {
+    return (
+      <LocalSignIn
+        mode="locked"
+        lockedUser={authSnapshot.session}
+        onAuthenticated={refreshAuth}
+        onSwitchUser={() => void handleSwitchUserFromLock()}
+      />
+    );
+  }
+
   // Handlers
   const handleToggleDemoMode = (enabled: boolean) => {
     setDemoModeEnabled(enabled);
@@ -299,7 +432,10 @@ export default function App() {
             ...item,
             status,
             physicianFeedback: feedback || item.physicianFeedback,
-            resolvedAt: new Date().toLocaleString()
+            resolvedAt: new Date().toLocaleString(),
+            // Phase 2 (H1): a status change is a new version of the record,
+            // never a silent overwrite — stamp when it changed.
+            updatedAt: new Date().toISOString()
           };
         }
         return item;

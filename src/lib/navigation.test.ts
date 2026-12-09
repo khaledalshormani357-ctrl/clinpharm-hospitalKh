@@ -11,8 +11,9 @@ const labels = Object.fromEntries(APP_TABS.map(tab => [tab, `Demo ${tab}`])) as 
 
 describe('hash navigation map', () => {
   it('maps each available tab, including the encyclopedia, to a stable deep-link and back', () => {
-    expect(APP_TABS).toHaveLength(9);
+    expect(APP_TABS).toHaveLength(10);
     expect(APP_TABS).toContain('encyclopedia');
+    expect(APP_TABS).toContain('handover');
     for (const tab of APP_TABS) {
       const hash = hashForTab(tab);
       expect(hash).toBe(`#${TAB_ROUTES[tab]}`);

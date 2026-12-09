@@ -1,4 +1,5 @@
 import type { ConflictRecord, SyncQueueItem } from "./types";
+import { getSessionClinician } from "../localAuth";
 
 const QUEUE_KEY = "clinpharm-sync-queue";
 const CONFLICTS_KEY = "clinpharm-sync-conflicts";
@@ -169,6 +170,21 @@ function getEntityKey(item: { id: string; entityId?: string; payload?: Record<st
   return item.id;
 }
 
+export interface EnqueueOptions {
+  /**
+   * Phase 2 (H1, Model A) — per-author outbox restore path ONLY.
+   * When true, the item keeps the `authorId` it already carries (its
+   * ORIGINAL author) instead of being re-stamped from the current session.
+   * Used exclusively by `restoreArchive()`: an archived item that later
+   * syncs must sync under its original author id (late-synced) and must
+   * NEVER be re-attributed to whoever happens to be signed in when the
+   * sync finally runs. Normal callers must NOT pass this — their items are
+   * always stamped from the current session, and enqueue throws when there
+   * is no session.
+   */
+  preserveAuthor?: boolean;
+}
+
 export const syncQueue = {
   list: readQueue,
 
@@ -179,10 +195,35 @@ export const syncQueue = {
    *  - update + update -> update (merged payload, incremented version)
    *  - update + delete -> delete
    *  - create + create (same entity) -> create (merged payload, idempotent)
+   *
+   * Phase 2 (H1, Model A): every queued item is stamped with `authorId`
+   * from the authenticated session clinician (`getSessionClinician()`).
+   * The write is REFUSED (throws) when there is no session — never fall
+   * back to a hardcoded name or to "system admin", and never invent an
+   * author. Exception: `restoreArchive()` re-enqueues with
+   * `{ preserveAuthor: true }`, which keeps the item's ORIGINAL authorId
+   * (late-synced under the original author; see `EnqueueOptions`).
    */
-  enqueue(item: Omit<SyncQueueItem, "createdAt" | "attempts">) {
+  enqueue(item: Omit<SyncQueueItem, "createdAt" | "attempts">, options?: EnqueueOptions) {
     const current = readQueue();
     const incomingEntityId = getEntityKey(item);
+
+    // Resolve the author for this queued operation.
+    let authorId: string;
+    if (options?.preserveAuthor) {
+      authorId = item.authorId ?? getSessionClinician()?.userId ?? "legacy";
+    } else {
+      const clinician = getSessionClinician();
+      if (!clinician) {
+        throw new Error(
+          "Cannot enqueue a sync item without an authenticated session clinician (H1 per-author attribution)."
+        );
+      }
+      // Normal path: always stamp from the current session, ignoring any
+      // authorId a caller may have passed — the session is the only
+      // trusted attribution source.
+      authorId = clinician.userId;
+    }
 
     const existingIndex = current.findIndex((entry) => {
       if (entry.id === item.id) return true;
@@ -193,6 +234,7 @@ export const syncQueue = {
     if (existingIndex === -1) {
       const nextItem: SyncQueueItem = {
         ...item,
+        authorId,
         entityId: incomingEntityId,
         id: item.id || `${item.table}-${incomingEntityId}`,
         attempts: 0,
@@ -218,6 +260,7 @@ export const syncQueue = {
         idx === existingIndex
           ? {
               ...entry,
+              authorId,
               operation: "delete" as const,
               payload: item.payload,
               attempts: 0,
@@ -234,6 +277,7 @@ export const syncQueue = {
       idx === existingIndex
         ? {
             ...entry,
+            authorId,
             entityId: incomingEntityId,
             operation: entry.operation === "create" ? ("create" as const) : item.operation,
             payload: { ...entry.payload, ...item.payload },
@@ -330,6 +374,10 @@ export const syncQueue = {
   /**
    * Safe sign-out guard:
    * Archives pending items to an isolated user storage key before clearing active queue.
+   * Phase 2 (H1, Model A): the archived items keep their ORIGINAL `authorId`
+   * (dedup is by item id and never rewrites the author). When the archive is
+   * restored, the items sync late under that original author — they are
+   * never re-attributed to the clinician signed in at restore/sync time.
    */
   archiveAndClear(userId: string): { archivedCount: number; archiveKey: string } {
     const items = readQueue();
@@ -356,7 +404,10 @@ export const syncQueue = {
       const archived = JSON.parse(getStorageItem(archiveKey) || "[]") as SyncQueueItem[];
       if (archived.length > 0) {
         for (const item of archived) {
-          this.enqueue(item);
+          // H1: re-enqueue with preserveAuthor so each item keeps its
+          // ORIGINAL authorId and later syncs late under that author —
+          // never re-attributed to the current session clinician.
+          this.enqueue(item, { preserveAuthor: true });
         }
         removeStorageItem(archiveKey);
       }
@@ -381,7 +432,11 @@ export const syncQueue = {
     );
   },
 
-  /** Items that exhausted their attempts stay in the queue (visible) but are not retried automatically. */
+  /** Items that exhausted their attempts stay in the queue (visible) but are not retried automatically.
+   * H1: the executor receives each item with its ORIGINAL `authorId`
+   * (late-synced archived items included) — the sync layer must send that
+   * author id to the server and must NOT substitute the current session user.
+   */
   async flush(executor: (item: SyncQueueItem) => Promise<void>) {
     for (const item of readQueue()) {
       if (item.attempts >= MAX_SYNC_ATTEMPTS) continue;

@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { Filter, X, Wand2 } from "lucide-react";
-import { ClinicalIntervention, InterventionStatus, Patient, DRPType, Language } from "../../types/clinical";
+import { ClinicalIntervention, InterventionStatus, Patient, DRPType, Language, buildClinicalIntervention } from "../../types/clinical";
+import { getSessionClinician } from "../../lib/localAuth";
+import { auditClinicalAction } from "../../lib/handover";
 import { ACCP_2026_CHAPTERS } from "../../lib/clinicalReferences";
 import { InterventionWorkspaceHeader } from "./InterventionWorkspaceHeader";
 import { InterventionCard } from "./InterventionCard";
@@ -89,6 +91,8 @@ export function DocumentationPanel({
   const [rationale, setRationale] = useState("");
   const [costImpact, setCostImpact] = useState(950);
   const [selectedRefUrl, setSelectedRefUrl] = useState<string>("local://ref/chapter/accp-2026-v2-c7");
+  // H1: shown when a write is refused because there is no authenticated session.
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const applyTemplate = (tplId: string) => {
     const tpl = SOAP_TEMPLATES.find(item => item.id === tplId);
@@ -105,36 +109,77 @@ export function DocumentationPanel({
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
+    // H1 (Model A): the intervention is attributed to the session clinician.
+    // Refuse the write when there is no session — never fall back to a
+    // hardcoded name or to the patient's recorded pharmacist display field.
+    const clinician = getSessionClinician();
+    if (!clinician) {
+      setAuthError(
+        lang === 'ar'
+          ? 'تعذّر حفظ التدخل: لا توجد جلسة مسجّل دخول. سجّل الدخول بحسابك أولاً ثم أعد المحاولة.'
+          : 'Could not save the intervention: no signed-in session. Sign in with your account first, then try again.'
+      );
+      return;
+    }
     const pt = patients.find(p => p.id === selectedPatientId) || patients[0];
     const matchedChapter = ACCP_2026_CHAPTERS.find(c => c.sourceUrl === selectedRefUrl);
-    const newItem: ClinicalIntervention = {
-      id: `int-${Date.now()}`,
-      patientId: pt?.id || "pt-1",
-      patientName: pt ? (lang === 'ar' ? pt.name : pt.nameEn) : "Inpatient",
-      mrn: pt?.mrn || "MRN-000",
-      ward: pt?.ward || "ICU",
-      date: new Date().toISOString().split('T')[0],
-      drpType,
-      medicationInvolved,
-      clinicalIssue,
-      proposedRecommendation,
-      rationale,
-      severity,
-      pharmacist: pt?.clinicalPharmacist || "د. خالد الشورماني",
-      physician: pt?.attendingPhysician || "Attending Physician",
-      status: "pending",
-      costImpactEstimatedSAR: costImpact,
-      referenceTitle: matchedChapter
-        ? `${matchedChapter.title} (${matchedChapter.pages})`
-        : "DiPiro 13th Ed & ACCP 2026 Local DB",
-      referenceSourceUrl: selectedRefUrl
-    };
+    const newItem = buildClinicalIntervention(
+      {
+        patientId: pt?.id || "pt-1",
+        patientName: pt ? (lang === 'ar' ? pt.name : pt.nameEn) : "Inpatient",
+        mrn: pt?.mrn || "MRN-000",
+        ward: pt?.ward || "ICU",
+        date: new Date().toISOString().split('T')[0],
+        drpType,
+        medicationInvolved,
+        clinicalIssue,
+        proposedRecommendation,
+        rationale,
+        severity,
+        physician: pt?.attendingPhysician || "Attending Physician",
+        status: "pending",
+        costImpactEstimatedSAR: costImpact,
+        referenceTitle: matchedChapter
+          ? `${matchedChapter.title} (${matchedChapter.pages})`
+          : "DiPiro 13th Ed & ACCP 2026 Local DB",
+        referenceSourceUrl: selectedRefUrl,
+      },
+      clinician
+    );
     onAddIntervention(newItem);
+    auditClinicalAction(
+      `توثيق تدخل صيدلاني إكلينيكي جديد للمريض ${newItem.patientName} (${newItem.mrn}) — ${newItem.drpType} / ${newItem.medicationInvolved}.`,
+      `Documented a new clinical pharmacy intervention for patient ${newItem.patientName} (${newItem.mrn}) — ${newItem.drpType} / ${newItem.medicationInvolved}.`
+    );
+    setAuthError(null);
     setIsModalOpen(false);
     setMedicationInvolved("");
     setClinicalIssue("");
     setProposedRecommendation("");
     setRationale("");
+  };
+
+  // H1: status changes are attributed clinical actions too. The change is
+  // refused without a session, and every accepted change writes an audit
+  // entry. (Note: `updatedAt` on the stored item cannot be stamped through
+  // the current `onUpdateStatus(id, status, feedback)` callback signature —
+  // that needs the App-level handler; see the H1 handover report.)
+  const handleUpdateStatus = (id: string, status: InterventionStatus, feedback?: string) => {
+    const clinician = getSessionClinician();
+    if (!clinician) {
+      setAuthError(
+        lang === 'ar'
+          ? 'تعذّر تغيير حالة التدخل: لا توجد جلسة مسجّل دخول. سجّل الدخول بحسابك أولاً.'
+          : 'Could not change the intervention status: no signed-in session. Sign in with your account first.'
+      );
+      return;
+    }
+    const item = interventions.find(i => i.id === id);
+    onUpdateStatus(id, status, feedback);
+    auditClinicalAction(
+      `تغيير حالة التدخل السريري للمريض ${item?.patientName ?? id} (${item?.mrn ?? ''}) إلى ${status}.`,
+      `Changed the clinical intervention status for patient ${item?.patientName ?? id} (${item?.mrn ?? ''}) to ${status}.`
+    );
   };
 
   const filteredList = interventions.filter(item => {
@@ -179,6 +224,12 @@ export function DocumentationPanel({
           void shareClinicalFile({ filename: 'ClinPharm-SOAP-Interventions-Log.md', title: 'ClinPharm Hospital — SOAP Interventions Log', content: md });
         }}
       />
+
+      {authError && (
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+          {authError}
+        </div>
+      )}
 
       {/* Android Bottom-Sheet Modal for SOAP Note Creation */}
       {isModalOpen && (
@@ -373,7 +424,7 @@ export function DocumentationPanel({
             key={item.id}
             item={item}
             lang={lang}
-            onAccept={acceptedItem => onUpdateStatus(acceptedItem.id, 'accepted', lang === 'ar' ? 'تم اعتماد التوصية السريرية وتعديل الأمر الدوائي.' : 'Clinical recommendation accepted and medication order updated.')}
+            onAccept={acceptedItem => handleUpdateStatus(acceptedItem.id, 'accepted', lang === 'ar' ? 'تم اعتماد التوصية السريرية وتعديل الأمر الدوائي.' : 'Clinical recommendation accepted and medication order updated.')}
             onOpenReference={onOpenLocalReference}
           />
         ))}

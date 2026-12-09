@@ -25,6 +25,10 @@ export const LOCAL_CACHE_KEYS = [
   // User-authored clinical reference notes (clinicalReferences.ts
   // CUSTOM_REF_STORAGE_KEY).
   "clinpharm_custom_reference_notes_v1",
+  // Phase 2 (H1) I-PASS shift-handover items (handover.ts
+  // HANDOVER_STORAGE_KEY). Purged at logout like the other clinical stores
+  // (the server holds the record; see Model A in handover.ts).
+  "clinpharm-handovers-v1",
   // Local pick-a-user session pointer (usersManager.ts
   // STORAGE_ACTIVE_USER_KEY). Deliberately NOT included here:
   // `clinpharm_hospital_users_v1` (local account directory = auth model)

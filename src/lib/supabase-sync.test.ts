@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { syncQueue, resolveConflict, resolveConflictDetailed } from "./supabase/syncQueue";
+import { createPin, hasPin, signInWithPin, signOutLocal } from "./localAuth";
 
 const storageMock: Record<string, string> = {};
 if (typeof globalThis.localStorage === "undefined") {
@@ -18,10 +19,18 @@ if (typeof globalThis.localStorage === "undefined") {
 }
 
 describe("Supabase sync conflict policy & P0/P1 Data Integrity Audit Tests", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     if (typeof localStorage.clear === "function") localStorage.clear();
     syncQueue.clear();
     syncQueue.conflicts.clear();
+    // Phase 2 (H1): syncQueue.enqueue() refuses writes without an
+    // authenticated session. Sign in as the admin (idempotent — the PIN
+    // survives across tests in this file when the user store is in-memory).
+    signOutLocal();
+    const adminId = "user-admin-khaled-shormani";
+    if (!hasPin(adminId)) await createPin(adminId, "123456");
+    const res = await signInWithPin(adminId, "123456");
+    expect(res.ok).toBe(true);
   });
 
   it("keeps the most recently updated record", () => {
