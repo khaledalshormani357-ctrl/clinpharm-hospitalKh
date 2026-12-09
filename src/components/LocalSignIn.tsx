@@ -5,8 +5,12 @@ import {
   type HospitalUser,
 } from '../lib/usersManager';
 import {
+  ACTIVATION_CODE_LENGTH,
   createPin,
+  getSessionClinician,
   hasPin,
+  isAuthenticated,
+  isBootstrapPinCreationAllowed,
   isValidPinFormat,
   signInWithPin,
   unlockSession,
@@ -46,6 +50,7 @@ export function LocalSignIn({
   );
   const [pin, setPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
+  const [activationCode, setActivationCode] = useState('');
   const [isCreatingPin, setIsCreatingPin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +74,23 @@ export function LocalSignIn({
   const needsPinCreation =
     mode === 'signin' && selectedUser !== null && !hasPin(selectedUser.id);
 
+  // Review items 1–3 (PIN takeover): a first PIN may be created only (a) on
+  // a fresh device where NO user has a PIN yet (bootstrap), (b) by an
+  // authenticated admin, or (c) with a single-use admin-minted activation
+  // code. There is no admin session while this screen is shown (App renders
+  // LocalSignIn only with no session), so in practice the paths here are
+  // bootstrap (no code) or activation code (code required). The admin-session
+  // check is kept defensively in case this screen is ever rendered with a
+  // session present.
+  const sessionClinician =
+    mode === 'signin' ? getSessionClinician() : null;
+  const isAdminSession =
+    isAuthenticated() && sessionClinician?.role === 'system_admin';
+  const needsActivationCode =
+    (needsPinCreation || isCreatingPin) &&
+    !isBootstrapPinCreationAllowed() &&
+    !isAdminSession;
+
   // Reset the form only when the selected user changes. A lock applied to
   // the SAME user (5th failed attempt) is surfaced by the submit handler
   // itself, so it must not be cleared by this effect.
@@ -79,6 +101,7 @@ export function LocalSignIn({
     setError(null);
     setPin('');
     setConfirmPin('');
+    setActivationCode('');
     setIsCreatingPin(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedUserKey]);
@@ -118,6 +141,23 @@ export function LocalSignIn({
 
     // Sign-in mode: create-PIN flow for users who have none yet.
     if (needsPinCreation || isCreatingPin) {
+      // A code is required unless this is a fresh-device bootstrap (or an
+      // authenticated admin is creating the PIN). Never submit a PIN
+      // creation without the code when one is required.
+      if (needsActivationCode) {
+        if (!activationCode) {
+          setError(
+            'رمز التفعيل مطلوب — اطلب رمز تفعيل لمرة واحدة من مدير النظام لإنشاء رمز PIN لهذا الحساب.'
+          );
+          return;
+        }
+        if (activationCode.length !== ACTIVATION_CODE_LENGTH) {
+          setError(
+            `رمز التفعيل غير صحيح — يجب أن يكون ${ACTIVATION_CODE_LENGTH} أرقام.`
+          );
+          return;
+        }
+      }
       if (!isValidPinFormat(pin)) {
         setError(`رمز PIN يجب أن يكون ${PIN_MIN_LENGTH}–${PIN_MAX_LENGTH} أرقام.`);
         return;
@@ -128,7 +168,11 @@ export function LocalSignIn({
       }
       setBusy(true);
       try {
-        await createPin(selectedUser.id, pin);
+        await createPin(
+          selectedUser.id,
+          pin,
+          needsActivationCode ? { activationCode } : undefined
+        );
         const res = await signInWithPin(selectedUser.id, pin);
         if (res.ok) {
           onAuthenticated();
@@ -136,11 +180,22 @@ export function LocalSignIn({
         }
         setError('تم إنشاء رمز PIN لكن تسجيل الدخول فشل — حاول مرة أخرى.');
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'تعذّر إنشاء رمز PIN.');
+        if (
+          needsActivationCode &&
+          err instanceof Error &&
+          /تفعيل|activation|code/i.test(err.message)
+        ) {
+          setError(
+            'رمز التفعيل غير صحيح أو منتهي — اطلب رمزاً جديداً من مدير النظام.'
+          );
+        } else {
+          setError(err instanceof Error ? err.message : 'تعذّر إنشاء رمز PIN.');
+        }
       } finally {
         setBusy(false);
         setPin('');
         setConfirmPin('');
+        setActivationCode('');
       }
       return;
     }
@@ -261,11 +316,51 @@ export function LocalSignIn({
           >
             {needsPinCreation || isCreatingPin ? (
               <>
-                <p className="text-xs text-amber-300 bg-amber-950/50 border border-amber-800 rounded-xl p-3 leading-relaxed">
-                  هذا الحساب بلا رمز PIN بعد. أنشئ رمزاً جديداً ({PIN_MIN_LENGTH}–
-                  {PIN_MAX_LENGTH} أرقام، ويُفضَّل 6 أرقام) — سيُطلب منك عند كل
-                  تسجيل دخول.
-                </p>
+                {needsActivationCode ? (
+                  <>
+                    <p className="text-xs text-amber-300 bg-amber-950/50 border border-amber-800 rounded-xl p-3 leading-relaxed">
+                      هذا الحساب بلا رمز PIN بعد، ولإنشاء رمز PIN يلزم رمز
+                      تفعيل لمرة واحدة من مدير النظام — صالح 10 دقائق فقط.
+                      أدخل الرمز أدناه ثم أنشئ رمز PIN جديداً (
+                      {PIN_MIN_LENGTH}–{PIN_MAX_LENGTH} أرقام، ويُفضَّل 6
+                      أرقام) — سيُطلب منك عند كل تسجيل دخول.
+                    </p>
+                    <div className="space-y-2">
+                      <label
+                        htmlFor="local-signin-activation-code"
+                        className="text-xs font-bold text-slate-300"
+                      >
+                        رمز التفعيل (من مدير النظام)
+                      </label>
+                      <input
+                        id="local-signin-activation-code"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={ACTIVATION_CODE_LENGTH}
+                        value={activationCode}
+                        disabled={busy}
+                        onChange={e =>
+                          setActivationCode(e.target.value.replace(/[^0-9]/g, ''))
+                        }
+                        placeholder="••••••••"
+                        className="w-full rounded-xl bg-slate-950 border border-amber-700 px-3 py-3 text-center text-lg tracking-[0.5em] text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-50"
+                      />
+                      <p className="text-[11px] text-slate-400">
+                        الرمز لمرة واحدة فقط وينتهي بعد 10 دقائق — لا تشاركه
+                        مع أحد غير مدير النظام.
+                      </p>
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-xs text-amber-300 bg-amber-950/50 border border-amber-800 rounded-xl p-3 leading-relaxed">
+                    هذا الحساب بلا رمز PIN بعد. أنشئ رمزاً جديداً (
+                    {PIN_MIN_LENGTH}–{PIN_MAX_LENGTH} أرقام، ويُفضَّل 6
+                    أرقام) — سيُطلب منك عند كل تسجيل دخول. هذا إعداد أول مرة
+                    على هذا الجهاز (لا يوجد أي حساب برمز PIN بعد)، لذلك لا
+                    يلزم رمز تفعيل.
+                  </p>
+                )}
                 <div className="space-y-2">
                   <label htmlFor="local-signin-pin" className="text-xs font-bold text-slate-300">
                     رمز PIN الجديد
@@ -329,7 +424,13 @@ export function LocalSignIn({
 
             <button
               type="submit"
-              disabled={busy || (needsPinCreation ? pin.length < PIN_MIN_LENGTH : pin.length < PIN_MIN_LENGTH)}
+              disabled={
+                busy ||
+                pin.length < PIN_MIN_LENGTH ||
+                ((needsPinCreation || isCreatingPin) &&
+                  needsActivationCode &&
+                  activationCode.length !== ACTIVATION_CODE_LENGTH)
+              }
               className="w-full py-3 px-4 rounded-xl bg-teal-500 hover:bg-teal-400 disabled:opacity-50 text-slate-950 font-black text-sm transition cursor-pointer"
             >
               {busy

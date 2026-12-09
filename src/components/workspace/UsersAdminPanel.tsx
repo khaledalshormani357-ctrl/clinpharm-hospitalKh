@@ -24,6 +24,11 @@ import {
   getOfflineVaultDiagnostics,
   downloadOfflinePdfFromVault
 } from '../../lib/googleDrive/pdfOfflineStorageService';
+import {
+  getSessionClinician,
+  hasPin,
+  mintActivationCode
+} from '../../lib/localAuth';
 import { BookSyncProgress } from '../../lib/googleDrive/fullBookEngine';
 import { ensureAllCoreBooksPreloadedOffline } from '../../lib/googleDrive/embeddedBookCompiler';
 import { printOrSaveClinicalPdf, shareClinicalFile } from '../../lib/androidPermissions';
@@ -87,6 +92,22 @@ export function UsersAdminPanel({
   // Full Reference Preload Progress
   const [bookProgress, setBookProgress] = useState<BookSyncProgress | null>(null);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
+
+  // Activation-code minting (review items 1–3): admin-only, for users
+  // without a PIN. The minted code is shown ONCE in the box below and is
+  // never persisted — dismissing it hides it for good.
+  const [mintedCode, setMintedCode] = useState<{
+    userId: string;
+    userNameAr: string;
+    code: string;
+  } | null>(null);
+  const [mintError, setMintError] = useState<string | null>(null);
+  const [mintingUserId, setMintingUserId] = useState<string | null>(null);
+
+  // Admin-only UI is gated on the signed-in clinician's directory-derived
+  // role (never on the directory row's own role field).
+  const sessionClinician = getSessionClinician();
+  const isSystemAdminSession = sessionClinician?.role === 'system_admin';
 
   const refreshState = async () => {
     setUsers(getHospitalUsers());
@@ -179,6 +200,24 @@ export function UsersAdminPanel({
         ? `✓ تمت إضافة المستخدم "${created.nameAr}" وتفعيل صلاحياته بنجاح بإشراف مدير النظام د. خالد الشرماني.`
         : `✓ User "${created.nameEn}" created and activated under System Administrator Dr. Khaled Al-Shormani.`
     );
+  };
+
+  const handleMintActivationCode = async (user: HospitalUser) => {
+    setMintError(null);
+    setMintedCode(null);
+    setMintingUserId(user.id);
+    try {
+      const code = await mintActivationCode(user.id);
+      setMintedCode({ userId: user.id, userNameAr: user.nameAr, code });
+    } catch {
+      setMintError(
+        lang === 'ar'
+          ? 'تعذّر إصدار رمز التفعيل — حاول مرة أخرى، وتأكد أنك مسجّل الدخول كمدير نظام.'
+          : 'Could not issue an activation code — please try again and make sure you are signed in as a system administrator.'
+      );
+    } finally {
+      setMintingUserId(null);
+    }
   };
 
   const buildUsersAuditMarkdown = (): string => {
@@ -571,6 +610,50 @@ export function UsersAdminPanel({
           </div>
         </div>
 
+        {/* Activation code display (admin-only): shown ONCE after minting */}
+        {isSystemAdminSession && mintedCode && (
+          <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border-2 border-amber-400 dark:border-amber-600 space-y-2 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-extrabold text-sm text-amber-800 dark:text-amber-300 flex items-center gap-2">
+                <KeyRound className="w-4 h-4" />
+                <span>
+                  {lang === 'ar'
+                    ? `رمز تفعيل لمرة واحدة — ${mintedCode.userNameAr}`
+                    : `One-time activation code — ${mintedCode.userNameAr}`}
+                </span>
+              </p>
+              <button
+                type="button"
+                onClick={() => setMintedCode(null)}
+                className="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer shrink-0"
+              >
+                {lang === 'ar' ? 'إخفاء الرمز' : 'Dismiss'}
+              </button>
+            </div>
+            <p
+              dir="ltr"
+              className="text-center font-mono font-black text-2xl tracking-[0.4em] text-slate-900 dark:text-white py-2 select-all"
+            >
+              {mintedCode.code}
+            </p>
+            <p className="text-amber-700 dark:text-amber-300 font-bold text-center">
+              {lang === 'ar'
+                ? 'صالح 10 دقائق، لمرة واحدة فقط.'
+                : 'Valid for 10 minutes, single use only.'}
+            </p>
+            <p className="text-slate-600 dark:text-slate-400 leading-relaxed text-center">
+              {lang === 'ar'
+                ? 'أعطِ هذا الرمز للمستخدم المقصود فقط ليُنشئ رمز PIN الخاص به من شاشة تسجيل الدخول — ولا تشاركه مع أي شخص آخر، ولن يظهر مرة أخرى بعد إخفائه.'
+                : 'Give this code only to the intended clinician so they can create their PIN from the sign-in screen — do not share it with anyone else. It will not be shown again once dismissed.'}
+            </p>
+          </div>
+        )}
+        {isSystemAdminSession && mintError && (
+          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-bold">
+            {mintError}
+          </div>
+        )}
+
         {/* Users Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredUsers.map(userItem => {
@@ -618,6 +701,11 @@ export function UsersAdminPanel({
                           {isCurrentActive && (
                             <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
                               {lang === 'ar' ? 'الجلسة النشطة الآن' : 'Active Session'}
+                            </span>
+                          )}
+                          {isSystemAdminSession && !hasPin(userItem.id) && (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[10px] font-bold">
+                              {lang === 'ar' ? 'بلا رمز PIN' : 'No PIN yet'}
                             </span>
                           )}
                         </div>
@@ -711,6 +799,26 @@ export function UsersAdminPanel({
                         {lang === 'ar' ? 'إدارة الصلاحيات' : 'Permissions'}
                       </span>
                     </button>
+
+                    {isSystemAdminSession && !hasPin(userItem.id) && (
+                      <button
+                        type="button"
+                        disabled={mintingUserId === userItem.id}
+                        onClick={() => void handleMintActivationCode(userItem)}
+                        className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <KeyRound className="w-3.5 h-3.5" />
+                        <span>
+                          {mintingUserId === userItem.id
+                            ? lang === 'ar'
+                              ? 'جارٍ الإصدار...'
+                              : 'Issuing...'
+                            : lang === 'ar'
+                              ? 'إصدار رمز تفعيل'
+                              : 'Issue activation code'}
+                        </span>
+                      </button>
+                    )}
                   </div>
 
                   {!userItem.isPrimarySystemAdmin && (

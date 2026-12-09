@@ -50,6 +50,14 @@ export interface HospitalUser {
   failedPinAttempts?: number;
   /** Epoch ms until which PIN sign-in is locked after 5 failures. */
   pinLockedUntil?: number;
+  /**
+   * Idle-lock flag (Phase 2, H1): true while this user's session is
+   * idle-locked. Lives on the user record, NOT in session JSON, so
+   * tampering with sessionStorage cannot clear a lock — see
+   * `src/lib/localAuth.ts`. Cleared on successful PIN verification
+   * (unlock / sign-in) and on PIN reset.
+   */
+  sessionLocked?: boolean;
 }
 
 export interface SystemAuditLogEntry {
