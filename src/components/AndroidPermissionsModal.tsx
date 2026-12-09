@@ -95,7 +95,7 @@ export function AndroidPermissionsModal({ isOpen, onClose, lang }: Props) {
         `- **App ID:** com.clinpharm.hospital`,
         `## ${lang === 'ar' ? 'الأذونات المفعّلة في الحزمة (AndroidManifest.xml)' : 'Configured Android Manifest Permissions'}`,
         `- **Internet & Sync:** android.permission.INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE`,
-        `- **Files & PDF Storage:** READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE, MANAGE_EXTERNAL_STORAGE, READ_MEDIA_IMAGES`,
+        `- **Files & PDF Storage:** READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE, READ_MEDIA_IMAGES`,
         `- **Printing & Sharing:** android.intent.action.PRINT, androidx.core.content.FileProvider, android.intent.action.SEND`,
         `- **Clinical Library:** 7 Reference Textbooks (47 Chapters + Stockley's Drug Interactions 9th Ed)`
       ].join('\n')
@@ -165,7 +165,6 @@ export function AndroidPermissionsModal({ isOpen, onClose, lang }: Props) {
 <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
 <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
 <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
 <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

@@ -79,7 +79,17 @@ export function PatientCard({ patient, lang, wardLabel, statusLabel, onOpen, onL
 
         <div className="grid grid-cols-3 gap-2">
           <Metric label="SCr" value={`${patient.labs.serumCreatinine} mg/dL`} />
-          <Metric label="CrCl" value={`${crcl.crcl} mL/min`} tone={crcl.crcl < 30 ? 'danger' : 'success'} />
+          <Metric
+            label="CrCl"
+            value={
+              crcl === null
+                ? isArabic
+                  ? 'مدخلات غير صالحة'
+                  : 'Invalid input'
+                : `${crcl.crcl} mL/min`
+            }
+            tone={crcl === null ? 'default' : crcl.crcl < 30 ? 'danger' : 'success'}
+          />
           <Metric label={isArabic ? 'أدوية MAR' : 'MAR orders'} value={`${patient.activeMedications.length}`} icon={<Pill aria-hidden="true" className="size-3" />} />
         </div>
 

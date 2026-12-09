@@ -51,6 +51,8 @@ export const authService = {
    * 3. When proceeding with sign-out, archives pending items into a user-isolated compartment
    *    (`clinpharm-unsynced-archive-${userId}`) before invoking `purgeLocalClinicalData()`,
    *    protecting shared devices while preventing silent data destruction.
+   *    The purge preserves the signing-out user's own archive (so signIn can
+   *    restore it) and removes every other user's archive.
    */
   async signOut(options: SignOutOptions = {}) {
     const hasPending = syncQueue.hasPendingSync() || syncQueue.list().length > 0;
@@ -83,7 +85,13 @@ export const authService = {
       const res = await supabase.auth.signOut();
       return { ...res, hasPending: false };
     } finally {
-      purgeLocalClinicalData();
+      // Preserve the signing-out user's own unsynced archive (created above
+      // by archiveAndClear, restored at their next sign-in); wipe every
+      // other user's archive plus all local patient/clinical data so the
+      // next user on a shared device finds nothing of the previous clinician.
+      purgeLocalClinicalData(undefined, {
+        keepArchiveForUserId: userId || "offline-user",
+      });
     }
   },
 

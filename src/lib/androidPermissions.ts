@@ -99,7 +99,7 @@ export async function checkAllAndroidPermissions(): Promise<AndroidPermissionIte
   const netDetails = conn?.effectiveType
     ? `${isOnline ? 'Online' : 'Offline'} • ${conn.effectiveType.toUpperCase()} (${conn.downlink || 10} Mbps)`
     : isOnline
-    ? 'Connected (HTTPS / Cleartext Hospital LAN Ready)'
+    ? 'Connected (HTTPS Ready)'
     : 'Offline Mode Active (Local IndexedDB Ready)';
 
   // 2. Files & Persistent Storage
@@ -132,13 +132,12 @@ export async function checkAllAndroidPermissions(): Promise<AndroidPermissionIte
       manifestPermissions: [
         'android.permission.INTERNET',
         'android.permission.ACCESS_NETWORK_STATE',
-        'android.permission.ACCESS_WIFI_STATE',
-        'android.permission.CHANGE_WIFI_STATE'
+        'android.permission.ACCESS_WIFI_STATE'
       ],
       titleAr: 'الإنترنت والشبكة والمزامنة السحابية (Internet & Network)',
       titleEn: 'Internet, Wi-Fi & Cloud Sync Permissions',
       descriptionAr:
-        'الاتصال بخادم المساعد الذكي (NotebookLM AI)، مزامنة كتب Google Drive، والاتصال بالشبكة الداخلية للمستشفى (Cleartext & HTTPS).',
+        'الاتصال بخادم المساعد الذكي (NotebookLM AI)، مزامنة كتب Google Drive، والاتصال بالشبكة الداخلية للمستشفى (HTTPS).',
       descriptionEn:
         'Connects to NotebookLM AI, syncs Google Drive medical PDFs, and supports hospital LAN/Wi-Fi connectivity.',
       status: isOnline ? 'granted' : 'supported',
@@ -151,7 +150,6 @@ export async function checkAllAndroidPermissions(): Promise<AndroidPermissionIte
       manifestPermissions: [
         'android.permission.READ_EXTERNAL_STORAGE',
         'android.permission.WRITE_EXTERNAL_STORAGE',
-        'android.permission.MANAGE_EXTERNAL_STORAGE',
         'android.permission.READ_MEDIA_IMAGES',
         'android.permission.READ_MEDIA_VISUAL_USER_SELECTED'
       ],

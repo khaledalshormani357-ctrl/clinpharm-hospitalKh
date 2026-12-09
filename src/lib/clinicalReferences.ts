@@ -289,27 +289,27 @@ export const PRIMARY_CLINICAL_REFERENCES: ExternalReferenceSource[] = [
   },
   {
     id: 'stockleys-drug-interactions',
-    title: "Stockley's Drug Interactions (13th Ed / 2026 Clinical DDI Database)",
-    titleAr: 'موسوعة ستوكلي للتعارضات والتداخلات الدوائية (Stockley’s Drug Interactions — قاعدة بيانات DDI)',
-    subtitle: 'Primary Clinical Drug-Drug Interaction (DDI) Reference Database • Drive Archive: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S',
-    subtitleAr: 'المرجع العالمي الأول وقاعدة البيانات المعتمدة للتعارضات الدوائية الحركية والديناميكية وتصنيفات الخطورة السريرية',
+    title: "Stockley's Drug Interactions Pocket Companion (2015)",
+    titleAr: 'كتاب ستوكلي الجيبي للتداخلات الدوائية (Stockley’s Drug Interactions Pocket Companion 2015)',
+    subtitle: 'Reference book (Pocket Companion 2015) • Drive Archive: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S',
+    subtitleAr: 'كتاب مرجعي للتداخلات الدوائية (الطبعة الجيبية 2015) — للاطلاع المرجعي، وليس قاعدة بيانات محرك الفحص الحالي',
     type: 'gdrive_textbook',
     viewUrl: 'local://ref/source/stockleys-drug-interactions',
     downloadUrl: 'https://drive.google.com/file/d/1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S/view?usp=drivesdk',
     badge: "Stockley's Drug Interactions",
     badgeAr: 'مرجع Stockley للتعارضات الدوائية',
-    metadata: 'Local DB ID: stockleys-drug-interactions (Google Drive File ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S) • Full DDI Engine & IndexedDB Sync',
-    metadataAr: 'قاعدة بيانات محلية: Stockley’s Drug Interactions (Drive ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S) • مربوطة بمحرك فحص التداخلات و IndexedDB',
+    metadata: 'Local DB ID: stockleys-drug-interactions (Google Drive File ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S) • IndexedDB Sync (reference book; the DDI checker currently uses the local preliminary seed table)',
+    metadataAr: 'كتاب مرجعي محلي: Stockley’s Drug Interactions (Drive ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S) • مزامنة IndexedDB (محرك الفحص الحالي يستخدم جدول البذور المحلي لا هذا الكتاب)',
     citationTemplate:
-      "Preston CL, ed. Stockley's Drug Interactions. 13th ed. Pharmaceutical Press; 2026. [Drive ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S | local://ref/source/stockleys-drug-interactions]",
+      "Preston CL, ed. Stockley's Drug Interactions Pocket Companion. Pharmaceutical Press; 2015. [Drive ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S | local://ref/source/stockleys-drug-interactions]",
     highlights: [
-      'Authoritative Stockley Action Ratings (Contraindicated / Avoid / Adjust Dose / Monitor TDM) for CYP450, P-gp, OATP1B1, QTc, Serotonergic, and Nephrotoxic interactions.',
-      'Directly powers the hospital DDI Screening Engine, Automated Patient Safety Scanner, and AI Clinical Copilot.',
+      'Stockley action ratings (Contraindicated / Avoid / Adjust Dose / Monitor TDM) as published in the Pocket Companion 2015 — for reference reading, not the checker’s ratings.',
+      'Reference for manual lookup; the in-app DDI checker currently uses the local preliminary seed table (14 entries), not this book.',
       'Linked to Google Drive PDF (1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S) for 1-click offline IndexedDB storage and verbatim chapter browsing.'
     ],
     highlightsAr: [
-      'يوفر تصنيفات ستوكلي الإكلينيكية (Stockley Action Ratings) للتداخلات الاستقلابية (CYP450 / P-gp) والديناميكية (QTc، متلازمة السيروتونين، السمية الكلوية، والنزيف).',
-      'يعمل كقاعدة البيانات الأساسية لمحرك فحص التعارضات الدوائية (Alerts & DDI Engine) والمساعد السريري الذكي.',
+      'تصنيفات ستوكلي الإكلينيكية (Stockley Action Ratings) كما وردت في الطبعة الجيبية 2015 — للاطلاع المرجعي، وليست تصنيفات محرك الفحص.',
+      'مرجع للبحث اليدوي؛ محرك فحص التعارضات داخل التطبيق يستخدم حاليًا جدول البذور المحلي (14 مدخلًا) لا هذا الكتاب.',
       'مربوط مباشرةً بملف Google Drive المرفوع (1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S) للمزامنة والتخزين المحلي في المتصفح (IndexedDB).'
     ]
   }

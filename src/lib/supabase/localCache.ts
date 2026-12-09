@@ -15,19 +15,78 @@ export const LOCAL_CACHE_KEYS = [
   "clinpharm-cloud-reviews",
   "clinpharm-sync-queue",
   "clinpharm-sync-conflicts",
+  // Primary in-app store (App.tsx STORAGE_KEYS): the patient list the app
+  // loads at launch and persists on every change. Previously NOT purged, so
+  // the next user on a shared device reopened the previous clinician's
+  // full patient list (Phase 1 finding H2).
+  "clinpharm_patients_v2",
+  "clinpharm_interventions_v2",
+  "clinpharm_discrepancies_v2",
+  // User-authored clinical reference notes (clinicalReferences.ts
+  // CUSTOM_REF_STORAGE_KEY).
+  "clinpharm_custom_reference_notes_v1",
+  // Local pick-a-user session pointer (usersManager.ts
+  // STORAGE_ACTIVE_USER_KEY). Deliberately NOT included here:
+  // `clinpharm_hospital_users_v1` (local account directory = auth model)
+  // and `clinpharm_system_audit_logs_v1` (audit trail must survive logout).
+  "clinpharm_active_user_id_v1",
 ] as const;
+
+// Mirrors ARCHIVE_PREFIX in syncQueue.ts (not exported there):
+// per-user compartment for unsynced items archived at sign-out.
+const ARCHIVE_PREFIX = "clinpharm-unsynced-archive-";
 
 const OWNER_KEY = "clinpharm-cache-owner";
 
-type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem"> & {
+  // Optional: only real Storage (browser/jsdom) supports enumeration.
+  // Minimal mocks (e.g. existing unit tests) omit these; the archive scan
+  // is then skipped rather than crashing.
+  key?: (index: number) => string | null;
+  length?: number;
+};
 
 const defaultStorage = (): StorageLike | null =>
   typeof localStorage === "undefined" ? null : localStorage;
 
-export function purgeLocalClinicalData(storage: StorageLike | null = defaultStorage()) {
+export interface PurgeOptions {
+  /**
+   * User id whose unsynced archive is preserved. Every other user's
+   * `clinpharm-unsynced-archive-<userId>` key is removed.
+   *
+   * Rationale: signOut() archives the signing-out user's pending items into
+   * their own archive compartment moments before purging, so that signIn()
+   * can restore them (syncQueue.restoreArchive). Wiping that archive in the
+   * same sign-out would silently destroy unsynced clinical work — exactly
+   * what the Safe Sign-Out Policy exists to prevent. Archives of OTHER
+   * users are still removed, so no previous clinician's payloads survive
+   * on a shared device. Omit to remove all archives (e.g. owner change
+   * where the incoming user is unknown).
+   */
+  keepArchiveForUserId?: string;
+}
+
+export function purgeLocalClinicalData(
+  storage: StorageLike | null = defaultStorage(),
+  options: PurgeOptions = {}
+) {
   if (!storage) return;
   for (const key of LOCAL_CACHE_KEYS) storage.removeItem(key);
   storage.removeItem(OWNER_KEY);
+  // Per-user unsynced archives: remove every archive except (when given)
+  // the archive of the user the purge is being performed for.
+  if (typeof storage.key === "function" && typeof storage.length === "number") {
+    const keepKey = options.keepArchiveForUserId
+      ? `${ARCHIVE_PREFIX}${options.keepArchiveForUserId}`
+      : null;
+    const doomed: string[] = [];
+    for (let i = 0; i < storage.length; i++) {
+      const k = storage.key(i);
+      if (k && k.startsWith(ARCHIVE_PREFIX) && k !== keepKey) doomed.push(k);
+    }
+    // Collect first, then remove: removing during iteration shifts indices.
+    for (const k of doomed) storage.removeItem(k);
+  }
 }
 
 /**
@@ -42,7 +101,10 @@ export function ensureCacheOwner(
   const current = storage.getItem(OWNER_KEY);
   let purged = false;
   if (current && current !== userId) {
-    purgeLocalClinicalData(storage);
+    // Wipe the previous owner's cache, including their unsynced archive,
+    // but preserve the incoming user's own archive so their pending items
+    // can still be restored at sign-in.
+    purgeLocalClinicalData(storage, { keepArchiveForUserId: userId });
     purged = true;
   }
   storage.setItem(OWNER_KEY, userId);

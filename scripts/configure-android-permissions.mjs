@@ -7,7 +7,9 @@ import path from 'node:path';
  *
  * Covers:
  * 1. Internet & Network State (INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE)
- * 2. Files, Documents & External Storage (READ/WRITE_EXTERNAL_STORAGE, MANAGE_EXTERNAL_STORAGE, READ_MEDIA_*)
+ * 2. Files, Documents & External Storage (READ/WRITE_EXTERNAL_STORAGE, READ_MEDIA_*)
+ *    Scoped storage only — no MANAGE_EXTERNAL_STORAGE (all-files access) and no
+ *    legacy external-storage flags (see H12 hardening).
  * 3. PDF Generation, Printing & Native File Sharing (FileProvider + Intent Queries for Print/Share/PDF)
  * 4. Notifications, Vibration, WakeLock & Foreground Data Sync
  */
@@ -17,12 +19,10 @@ const ANDROID_PERMISSIONS_XML = `
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
 
     <!-- 2. أذونات قراءة وحفظ الملفات والمراجع الطبية وملفات الـ PDF (Files, PDFs & Storage Access) -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" tools:ignore="ScopedStorage" />
-    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
@@ -68,8 +68,10 @@ const ANDROID_QUERIES_XML = `
 
 const FILE_PATHS_XML = `<?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <external-path name="my_images" path="." />
-    <external-path name="external_storage_root" path="." />
+    <!-- FileProvider paths are scoped to app-private directories only (H12):
+         no <external-path path="."> (shared-storage root) — the app shares files
+         via the Web Share API (in-memory Blobs) and downloads, never via
+         FileProvider URIs under the shared external-storage root. -->
     <external-files-path name="external_files" path="." />
     <external-files-path name="documents" path="Documents" />
     <external-files-path name="downloads" path="Download" />
@@ -81,10 +83,13 @@ const FILE_PATHS_XML = `<?xml version="1.0" encoding="utf-8"?>
 
 const NETWORK_SECURITY_CONFIG_XML = `<?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true">
+    <!-- H12: cleartext forbidden; trust system CAs only (no user-installed CAs,
+         so a user-installed MITM certificate is not trusted). All production
+         endpoints are HTTPS (Google APIs, Cloud Run, GitHub); no plaintext
+         hospital-LAN endpoint exists in the code. -->
+    <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
-            <certificates src="user" />
         </trust-anchors>
     </base-config>
 </network-security-config>
@@ -96,14 +101,12 @@ const FULL_MANIFEST_TEMPLATE = `<?xml version="1.0" encoding="utf-8"?>
 ${ANDROID_PERMISSIONS_XML}
 ${ANDROID_QUERIES_XML}
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:usesCleartextTraffic="true"
-        android:requestLegacyExternalStorage="true"
-        android:preserveLegacyExternalStorage="true"
+        android:usesCleartextTraffic="false"
         android:hardwareAccelerated="true"
         android:largeHeap="true"
         android:networkSecurityConfig="@xml/network_security_config"

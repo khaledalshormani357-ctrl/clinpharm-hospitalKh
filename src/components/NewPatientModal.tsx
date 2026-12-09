@@ -370,7 +370,7 @@ export function NewPatientModal({ isOpen, onClose, onAddPatient, lang }: Props) 
         calcium: Number(calcium) || 9.0,
         magnesium: Number(magnesium) || 2.0,
         phosphate: Number(phosphate) || 3.5,
-        crcl: crclPreview.crcl,
+        crcl: crclPreview === null ? undefined : crclPreview.crcl,
         ast: Number(ast) || 25,
         alt: Number(alt) || 28,
         alkPhos: Number(alkPhos) || 85,
@@ -591,10 +591,13 @@ export function NewPatientModal({ isOpen, onClose, onAddPatient, lang }: Props) 
             </div>
             <div dir="ltr" className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
               <span className="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-teal-200 dark:border-teal-800 font-bold text-teal-700 dark:text-teal-300">
-                CrCl (CG): {crclPreview.crcl} mL/min ({crclPreview.weightType})
+                CrCl (CG):{' '}
+                {crclPreview === null
+                  ? 'Invalid input — check values'
+                  : `${crclPreview.crcl} mL/min (${crclPreview.weightType})`}
               </span>
               <span className="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
-                IBW: {crclPreview.ibw} kg
+                IBW: {crclPreview === null ? '—' : `${crclPreview.ibw} kg`}
               </span>
               <span className="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
                 BMI: {(weight / Math.pow(height / 100, 2)).toFixed(1)} kg/m²

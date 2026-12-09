@@ -23,7 +23,11 @@ describe('Android Permissions & Capabilities Engine', () => {
     expect(allManifestPerms).toContain('android.permission.INTERNET');
     expect(allManifestPerms).toContain('android.permission.READ_EXTERNAL_STORAGE');
     expect(allManifestPerms).toContain('android.permission.WRITE_EXTERNAL_STORAGE');
-    expect(allManifestPerms).toContain('android.permission.MANAGE_EXTERNAL_STORAGE');
+    // H12 hardening: all-files access and Wi-Fi state mutation were removed —
+    // no code calls isExternalStorageManager / ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION
+    // or any WifiManager API, and file import uses the SAF picker.
+    expect(allManifestPerms).not.toContain('android.permission.MANAGE_EXTERNAL_STORAGE');
+    expect(allManifestPerms).not.toContain('android.permission.CHANGE_WIFI_STATE');
     expect(allManifestPerms).toContain('android.intent.action.PRINT');
     expect(allManifestPerms).toContain('androidx.core.content.FileProvider');
   });

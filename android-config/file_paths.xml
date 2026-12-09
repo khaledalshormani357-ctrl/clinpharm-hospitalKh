@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <external-path name="my_images" path="." />
-    <external-path name="external_storage_root" path="." />
+    <!-- FileProvider paths are scoped to app-private directories only (H12):
+         no <external-path path="."> (shared-storage root) — the app shares files
+         via the Web Share API (in-memory Blobs) and downloads, never via
+         FileProvider URIs under the shared external-storage root. -->
     <external-files-path name="external_files" path="." />
     <external-files-path name="documents" path="Documents" />
     <external-files-path name="downloads" path="Download" />

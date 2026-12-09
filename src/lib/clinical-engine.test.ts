@@ -201,13 +201,13 @@ describe("Inpatient Pharmacokinetics & Extended Engine", () => {
   });
 
   it("calculates Vancomycin AUC/MIC and dosing interval for renal impairment", () => {
-    const dosing = calculateVancomycinDosing(68, 78, 172, "male", 2.4, 450);
+    const dosing = calculateVancomycinDosing(68, 78, 172, "male", 2.4, 450)!;
     expect(dosing.recommendedRegimen).toMatch(/every (24|36|48) hours/i);
     expect(dosing.halfLife).toBeGreaterThan(15);
   });
 
   it("calculates Child-Pugh Score accurately for hepatic impairment", () => {
-    const result = calculateChildPugh(2.8, 2.9, 1.6, "mild", "grade_1_2");
+    const result = calculateChildPugh(2.8, 2.9, 1.6, "mild", "grade_1_2")!;
     expect(result.score).toBe(9);
     expect(result.classGrade).toBe("B");
   });
