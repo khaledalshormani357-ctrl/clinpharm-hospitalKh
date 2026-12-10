@@ -71,6 +71,14 @@ export interface ClinicalCaseRecord {
   title: string;
   current_step?: number;
   source_verified?: boolean;
+  /**
+   * Evidence gate inputs (H6 / D5 tightened) — same fields as
+   * InterventionRecord, so createCase enforces the same gate.
+   */
+  evidence_url?: string;
+  evidence_level?: string;
+  severity?: 'high' | 'medium' | 'low';
+  insufficient_evidence_acknowledged?: boolean;
   data?: Record<string, unknown>;
   version?: number;
   created_at?: string;
@@ -88,6 +96,17 @@ export interface InterventionRecord {
   soap_note?: string;
   evidence_url?: string;
   evidence_level?: string;
+  /**
+   * Evidence gate inputs (H6 / D5 tightened): `source_verified` is the
+   * pharmacist's confirmation they verified the original source behind
+   * `evidence_url` — the gate requires it for high-severity
+   * recommendations. `insufficient_evidence_acknowledged` is the explicit
+   * acknowledgement that finalizes only NON-high-severity work. Pre-gate
+   * rows carry no value (treated as unverified / unacknowledged).
+   */
+  source_verified?: boolean;
+  severity?: 'high' | 'medium' | 'low';
+  insufficient_evidence_acknowledged?: boolean;
   status?: "draft" | "submitted" | "accepted" | "rejected";
   version?: number;
   created_at?: string;

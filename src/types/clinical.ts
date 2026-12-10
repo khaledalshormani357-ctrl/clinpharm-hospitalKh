@@ -224,6 +224,14 @@ export interface ClinicalIntervention {
   referenceSourceUrl?: string;
   evidenceLevel?: string;
   /**
+   * Phase 2 (H6, D5 tightened) — whether the authoring pharmacist verified
+   * the ORIGINAL source behind referenceSourceUrl. Written when the
+   * verification checkbox is ticked at save time; the evidence gate
+   * requires it for high-severity recommendations. Pre-gate records carry
+   * no value (treated as unverified).
+   */
+  sourceVerified?: boolean;
+  /**
    * Phase 2 (H1, Model A) — per-author attribution. `authorId` is the
    * authenticated session user id of the clinician who created the
    * intervention; `authorName` is that clinician's display name.

@@ -9,6 +9,7 @@ import {
 } from "@/lib/supabase/clinicalRepository";
 import { syncQueue } from "@/lib/supabase/syncQueue";
 import { localCache } from "@/lib/supabase/localCache";
+import { enforceRecommendationGate } from "@/lib/clinical";
 
 export function useCloudClinicalRecords() {
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -74,6 +75,15 @@ export function useCloudClinicalRecords() {
   const createCase = useCallback(
     async (input: Omit<ClinicalCaseRecord, "owner_id"> & { id?: string }) => {
       if (!sessionId) throw new Error("Sign in to create a cloud clinical case");
+      // H6 (D5 tightened): refuse before anything is written or queued —
+      // a high-severity case without a verified traceable source does not save.
+      enforceRecommendationGate({
+        sourceUrl: input.evidence_url,
+        evidenceLevel: input.evidence_level,
+        insufficientEvidenceAcknowledged: input.insufficient_evidence_acknowledged,
+        isHighRisk: input.severity === 'high',
+        originalSourceVerified: input.source_verified ?? false,
+      });
       const recordId = input.id || generateStableUuid();
       const payload: ClinicalCaseRecord = {
         ...input,
@@ -192,6 +202,17 @@ export function useCloudClinicalRecords() {
   const createIntervention = useCallback(
     async (input: Omit<InterventionRecord, "owner_id"> & { id?: string }) => {
       if (!sessionId) throw new Error("Sign in to create a cloud intervention");
+      // H6 (D5 tightened): refuse before anything is written or queued —
+      // a high-severity intervention without a verified traceable source
+      // does not save. `source_verified` is now actually written with the
+      // record (see the payload spread below).
+      enforceRecommendationGate({
+        sourceUrl: input.evidence_url,
+        evidenceLevel: input.evidence_level,
+        insufficientEvidenceAcknowledged: input.insufficient_evidence_acknowledged,
+        isHighRisk: input.severity === 'high',
+        originalSourceVerified: input.source_verified ?? false,
+      });
       const recordId = input.id || generateStableUuid();
       const payload: InterventionRecord = {
         ...input,

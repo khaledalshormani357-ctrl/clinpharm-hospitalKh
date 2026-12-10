@@ -66,7 +66,9 @@ git push -u origin main
 #     ${livePagesUrl}
 # (ب) بناء حزمة أندرويد الرسمية (ClinPharm-Hospital-Android.apk) في قسم Releases!`;
 
-  const localBuildCommands = `# تشغيل النسخة الكاملة (الواجهة + خادم الذكاء الاصطناعي Gemini 3.8 Flash):
+  const localBuildCommands = `# تشغيل النسخة الكاملة (الواجهة + الخادم المحلي):
+# عيّن رمز الخادم في .env (CLINPHARM_API_TOKEN) ليقبل /api الطلبات؛
+# وإن أردت أن يصل عميل المتصفح إلى الخادم نفسه، عيّن VITE_CLINPHARM_API_TOKEN بالقيمة نفسها عند البناء.
 npm install
 npm run dev
 
@@ -294,12 +296,12 @@ npx vite preview`;
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-1.5">
                   <div className="font-bold text-xs text-teal-700 dark:text-teal-300">
-                    {lang === 'ar' ? '✓ الذكاء الاصطناعي الحقيقي (Gemini 3.8)' : '✓ Real Gemini 3.8 Flash AI'}
+                    {lang === 'ar' ? '✓ المساعد المرجعي المحلي (يعمل دون إنترنت)' : '✓ Local Reference Assistant (works offline)'}
                   </div>
                   <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
                     {lang === 'ar'
-                      ? 'يعمل المساعد الذكي تلقائياً عبر الخادم (/api/copilot/chat) أو مباشرة عبر مفتاح VITE_GEMINI_API_KEY عند النشر على GitHub Pages والأندرويد.'
-                      : 'Automatically routes through /api/copilot/chat or direct @google/genai SDK when hosted on static GitHub Pages or Android APK.'}
+                      ? 'يجيب المساعد من المراجع المضمّنة في التطبيق دون أي خدمة سحابية؛ لا يوجد مفتاح ذكاء اصطناعي في التطبيق (قرار المالك D2 بإلغاء استراتيجية مفتاح Gemini).'
+                      : 'The assistant answers from the app’s embedded references with no cloud service; no AI key exists in the app (owner decision D2 cancelled the Gemini key strategy).'}
                   </p>
                 </div>
 
@@ -506,13 +508,13 @@ npx vite preview`;
               <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-200 space-y-1">
                 <div className="font-bold">
                   {lang === 'ar'
-                    ? '💡 تفعيل الذكاء الاصطناعي الحقيقي (Gemini 3.8 Flash) على GitHub Pages وملف الـ APK:'
-                    : '💡 Enabling Real Gemini 3.8 Flash AI on Static GitHub Pages & Android APK:'}
+                    ? '💡 تشغيل خادم API المحلي:'
+                    : '💡 Running the local API server:'}
                 </div>
                 <p className="text-[11px] leading-relaxed">
                   {lang === 'ar'
-                    ? `في إعدادات مستودعك على GitHub (Settings -> Secrets and variables -> Actions)، أضف سرّاً باسم VITE_GEMINI_API_KEY وضع فيه مفتاح Gemini الخاص بك؛ سيعمل المساعد الذكي الحقيقي داخل نسخة الـ Web على GitHub Pages وداخل ملف الـ APK تلقائياً.`
-                    : `In your GitHub repository (Settings -> Secrets and variables -> Actions), add a secret named VITE_GEMINI_API_KEY. Both the GitHub Pages frontend and the Android APK will automatically connect to live Gemini 3.8 Flash.`}
+                    ? `عيّن CLINPHARM_API_TOKEN في ملف .env قبل تشغيل الخادم؛ وبدون هذا الرمز ترفض مسارات /api كل الطلبات. وإن أردت أن يصل عميل المتصفح إلى الخادم نفسه، عيّن VITE_CLINPHARM_API_TOKEN بالقيمة نفسها عند البناء. أما على GitHub Pages وداخل ملف الـ APK بلا خادم محلي، فيعمل المساعد من المراجع المحلية فقط.`
+                    : `Set CLINPHARM_API_TOKEN in .env before starting the server; without it, /api routes refuse all requests. To let the browser client reach that same server, set VITE_CLINPHARM_API_TOKEN to the same value at build time. On static GitHub Pages and inside the APK without a local server, the assistant works from local references only.`}
                 </p>
                 <div className="pt-1 font-mono text-[11px] text-teal-700 dark:text-teal-300">
                   GitHub Actions URL: {githubActionsUrl}

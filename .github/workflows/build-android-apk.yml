@@ -46,7 +46,6 @@ jobs:
       - name: Build Web Application Bundle
         env:
           GITHUB_PAGES: "true"
-          VITE_GEMINI_API_KEY: ${{ secrets.VITE_GEMINI_API_KEY }}
         run: npm run build
 
       - name: Generate Fresh Capacitor Android Project & Sync Assets
@@ -83,5 +82,5 @@ jobs:
           else
             gh release create v2.6.0-latest ClinPharm-Hospital-Android.apk \
               --title "ClinPharm Hospital CDSS — Official Android APK & Offline Library Release" \
-              --notes "ClinPharm Hospital Android APK (ClinPharm-Hospital-Android.apk) with full 6-book clinical library, Google Drive PDF sync, and Gemini 3.8 Flash Copilot." || true
+              --notes "ClinPharm Hospital Android APK (ClinPharm-Hospital-Android.apk) with full 6-book clinical library, Google Drive PDF sync, and local reference assistant (no cloud AI)." || true
           fi

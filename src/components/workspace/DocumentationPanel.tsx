@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { Filter, X, Wand2 } from "lucide-react";
 import { ClinicalIntervention, InterventionStatus, Patient, DRPType, Language, buildClinicalIntervention } from "../../types/clinical";
+import { validateInterventionSave } from "../../lib/clinical";
+import { EVIDENCE_LEVELS } from "../../lib/clinical-engine";
 import { getSessionClinician } from "../../lib/localAuth";
 import { auditClinicalAction } from "../../lib/handover";
 import { ACCP_2026_CHAPTERS } from "../../lib/clinicalReferences";
@@ -82,7 +84,11 @@ export function DocumentationPanel({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [filterStatus, setFilterStatus] = useState<"all" | InterventionStatus>("all");
 
-  const [selectedPatientId, setSelectedPatientId] = useState(patients[0]?.id || "pt-1");
+  // H6 (D5 tightened): nothing is pre-selected. The pharmacist must choose
+  // a patient, a traceable reference, an evidence level and (for
+  // high-severity work) confirm they verified the original source before
+  // the evidence gate lets the intervention save.
+  const [selectedPatientId, setSelectedPatientId] = useState("");
   const [drpType, setDrpType] = useState<DRPType>("renal_dose_adjustment");
   const [severity, setSeverity] = useState<"high" | "medium" | "low">("high");
   const [medicationInvolved, setMedicationInvolved] = useState("");
@@ -90,7 +96,11 @@ export function DocumentationPanel({
   const [proposedRecommendation, setProposedRecommendation] = useState("");
   const [rationale, setRationale] = useState("");
   const [costImpact, setCostImpact] = useState(950);
-  const [selectedRefUrl, setSelectedRefUrl] = useState<string>("local://ref/chapter/accp-2026-v2-c7");
+  const [selectedRefUrl, setSelectedRefUrl] = useState<string>("");
+  const [evidenceLevel, setEvidenceLevel] = useState<string>("");
+  const [sourceVerified, setSourceVerified] = useState<boolean>(false);
+  const [insufficientEvidenceAcknowledged, setInsufficientEvidenceAcknowledged] = useState<boolean>(false);
+  const [gateError, setGateError] = useState<string | null>(null);
   // H1: shown when a write is refused because there is no authenticated session.
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -121,14 +131,46 @@ export function DocumentationPanel({
       );
       return;
     }
-    const pt = patients.find(p => p.id === selectedPatientId) || patients[0];
+    // H6 (D5 tightened): the pharmacist must choose a patient explicitly —
+    // never fall back to the first patient or a hardcoded placeholder ID —
+    // and the evidence gate must pass before anything is written.
+    const pt = patients.find(p => p.id === selectedPatientId);
+    const refusal = validateInterventionSave({
+      patientSelected: !!pt,
+      sourceUrl: selectedRefUrl || undefined,
+      evidenceLevel: evidenceLevel || undefined,
+      severity,
+      insufficientEvidenceAcknowledged,
+      originalSourceVerified: sourceVerified
+    });
+    if (refusal === 'missing-patient') {
+      setGateError(
+        lang === 'ar'
+          ? 'اختر المريض أولاً قبل حفظ التدخل.'
+          : 'Select the patient first before saving the intervention.'
+      );
+      return;
+    }
+    if (refusal === 'gate-refused') {
+      setGateError(
+        severity === 'high'
+          ? lang === 'ar'
+            ? 'بوابة الأدلة: توصية عالية الخطورة تتطلب مصدرًا موثوقًا قابلًا للتتبع + مستوى دليل، مع تأكيد أنك تحققت من المصدر الأصلي. الإقرار بعدم كفاية الأدلة لا يكفي لتوصية عالية الخطورة.'
+            : 'Evidence gate: a high-severity recommendation requires a traceable source + evidence level, and confirmation that you verified the original source. Acknowledging insufficient evidence does not finalize high-severity work.'
+          : lang === 'ar'
+            ? 'بوابة الأدلة: أرفق مصدرًا موثوقًا قابلًا للتتبع + مستوى دليل، أو أقرّ صراحةً بعدم كفاية الأدلة.'
+            : 'Evidence gate: provide a traceable source + evidence level, or explicitly acknowledge insufficient evidence.'
+      );
+      return;
+    }
+    setGateError(null);
     const matchedChapter = ACCP_2026_CHAPTERS.find(c => c.sourceUrl === selectedRefUrl);
     const newItem = buildClinicalIntervention(
       {
-        patientId: pt?.id || "pt-1",
-        patientName: pt ? (lang === 'ar' ? pt.name : pt.nameEn) : "Inpatient",
-        mrn: pt?.mrn || "MRN-000",
-        ward: pt?.ward || "ICU",
+        patientId: pt!.id,
+        patientName: lang === 'ar' ? pt!.name : pt!.nameEn,
+        mrn: pt!.mrn,
+        ward: pt!.ward,
         date: new Date().toISOString().split('T')[0],
         drpType,
         medicationInvolved,
@@ -136,13 +178,15 @@ export function DocumentationPanel({
         proposedRecommendation,
         rationale,
         severity,
-        physician: pt?.attendingPhysician || "Attending Physician",
+        physician: pt!.attendingPhysician || "Attending Physician",
         status: "pending",
         costImpactEstimatedSAR: costImpact,
         referenceTitle: matchedChapter
           ? `${matchedChapter.title} (${matchedChapter.pages})`
-          : "DiPiro 13th Ed & ACCP 2026 Local DB",
-        referenceSourceUrl: selectedRefUrl,
+          : undefined,
+        referenceSourceUrl: selectedRefUrl || undefined,
+        evidenceLevel: evidenceLevel || undefined,
+        sourceVerified,
       },
       clinician
     );
@@ -155,11 +199,19 @@ export function DocumentationPanel({
       `Documented a new clinical pharmacy intervention for patient (ID: ${newItem.patientId}) — ${newItem.drpType} / ${newItem.medicationInvolved}.`
     );
     setAuthError(null);
+    setGateError(null);
     setIsModalOpen(false);
     setMedicationInvolved("");
     setClinicalIssue("");
     setProposedRecommendation("");
     setRationale("");
+    // H6: the evidence inputs reset with the form — the next intervention
+    // starts with no pre-selected patient, reference or verification.
+    setSelectedPatientId("");
+    setSelectedRefUrl("");
+    setEvidenceLevel("");
+    setSourceVerified(false);
+    setInsufficientEvidenceAcknowledged(false);
   };
 
   // H1: status changes are attributed clinical actions too. The change is
@@ -284,6 +336,9 @@ export function DocumentationPanel({
                     onChange={(e) => setSelectedPatientId(e.target.value)}
                     className="w-full px-3.5 py-2.5 min-h-[44px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white"
                   >
+                    <option value="">
+                      {lang === 'ar' ? '— اختر المريض —' : '— Select a patient —'}
+                    </option>
                     {patients.map(pt => (
                       <option key={pt.id} value={pt.id}>
                         {lang === 'ar' ? pt.name : pt.nameEn} ({pt.ward})
@@ -390,6 +445,9 @@ export function DocumentationPanel({
                     className="w-full px-3.5 py-2.5 min-h-[44px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white"
                     dir="ltr"
                   >
+                    <option value="">
+                      {lang === 'ar' ? '— اختر المرجع —' : '— Select a reference —'}
+                    </option>
                     {ACCP_2026_CHAPTERS.map(ch => (
                       <option key={ch.id} value={ch.sourceUrl}>
                         {ch.title} ({ch.pages}) — {ch.sourceUrl}
@@ -397,6 +455,64 @@ export function DocumentationPanel({
                     ))}
                   </select>
                 </div>
+              </div>
+
+              {/* H6 (D5 tightened): evidence gate inputs — the save is refused
+                  without a traceable source + evidence level (or, for
+                  non-high-severity work, an explicit "insufficient evidence"
+                  acknowledgement), and for high-severity work the pharmacist
+                  must confirm they verified the original source. */}
+              <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                    {lang === 'ar' ? 'مستوى الدليل (Evidence Level)' : 'Evidence Level'}
+                  </label>
+                  <select
+                    value={evidenceLevel}
+                    onChange={e => setEvidenceLevel(e.target.value)}
+                    className="w-full px-3.5 py-2.5 min-h-[44px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white"
+                  >
+                    <option value="">
+                      {lang === 'ar' ? '— اختر مستوى الدليل —' : '— Select an evidence level —'}
+                    </option>
+                    {EVIDENCE_LEVELS.map(level => (
+                      <option key={level} value={level}>
+                        {level}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <label className="flex items-start gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={sourceVerified}
+                    onChange={e => setSourceVerified(e.target.checked)}
+                    className="mt-0.5 size-4 accent-teal-600"
+                  />
+                  <span>
+                    {lang === 'ar'
+                      ? 'تحققت من المصدر الأصلي لهذه التوصية (مطلوب للتوصيات عالية الخطورة)'
+                      : 'I verified the original source for this recommendation (required for high-severity recommendations)'}
+                  </span>
+                </label>
+                <label className="flex items-start gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={insufficientEvidenceAcknowledged}
+                    onChange={e => setInsufficientEvidenceAcknowledged(e.target.checked)}
+                    className="mt-0.5 size-4 accent-amber-600"
+                  />
+                  <span>
+                    {lang === 'ar'
+                      ? 'أقرّ بأن الأدلة غير كافية لهذه التوصية (لا يكفي وحده لتوصية عالية الخطورة)'
+                      : 'I acknowledge the evidence is insufficient for this recommendation (not sufficient on its own for high-severity work)'}
+                  </span>
+                </label>
+                {gateError && (
+                  <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+                    {gateError}
+                  </div>
+                )}
               </div>
 
               <div className="pt-2 flex justify-end gap-2 shrink-0 pb-safe">

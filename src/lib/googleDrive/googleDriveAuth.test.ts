@@ -7,8 +7,10 @@ import { createApp } from '../../../server';
 import { DriveOAuthBridgeView } from '../../App';
 import {
   AUTHORIZED_BRIDGE_ORIGIN,
+  AUTHORIZED_DEV_BRIDGE_ORIGIN,
   buildAuthorizedBridgeUrl,
   generateOAuthStateNonce,
+  getAuthorizedBridgeOrigins,
   handleBridgeWindowMessage,
   isAllowedBridgeProviderOrigin,
   isAuthorizedFirebaseDomain,
@@ -79,24 +81,36 @@ describe('Google Drive OAuth Bridge & Express Routing Verification Suite', () =>
   });
 
   // Test 5: اختبار أن مسارات API غير المعروفة تعيد استجابة JSON مناسبة، دون تحويلها إلى صفحة HTML
+  // H3: auth now runs on every /api route before the 404 handler, so the
+  // probe must authenticate (a token is set for this test only). The
+  // assertion itself is unchanged: unknown /api routes answer JSON 404,
+  // never HTML.
   it('3. returns HTTP 404 JSON (never HTML) for unknown /api/* routes', async () => {
-    await startTestServer();
+    process.env.CLINPHARM_API_TOKEN = 'google-drive-auth-test-token';
+    const authHeaders = { 'X-ClinPharm-Api-Key': 'google-drive-auth-test-token' };
+    try {
+      await startTestServer();
 
-    const getRes = await fetch(`${baseUrl}/api/non-existent-route`);
-    expect(getRes.status).toBe(404);
-    expect(getRes.headers.get('content-type')).toContain('application/json');
-    const getJson = await getRes.json();
-    expect(getJson).toEqual({ error: 'API endpoint not found' });
+      const getRes = await fetch(`${baseUrl}/api/non-existent-route`, {
+        headers: authHeaders,
+      });
+      expect(getRes.status).toBe(404);
+      expect(getRes.headers.get('content-type')).toContain('application/json');
+      const getJson = await getRes.json();
+      expect(getJson).toEqual({ error: 'API endpoint not found' });
 
-    const postRes = await fetch(`${baseUrl}/api/oauth/unknown`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ test: true }),
-    });
-    expect(postRes.status).toBe(404);
-    expect(postRes.headers.get('content-type')).toContain('application/json');
-    const postJson = await postRes.json();
-    expect(postJson).toEqual({ error: 'API endpoint not found' });
+      const postRes = await fetch(`${baseUrl}/api/oauth/unknown`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders },
+        body: JSON.stringify({ test: true }),
+      });
+      expect(postRes.status).toBe(404);
+      expect(postRes.headers.get('content-type')).toContain('application/json');
+      const postJson = await postRes.json();
+      expect(postJson).toEqual({ error: 'API endpoint not found' });
+    } finally {
+      delete process.env.CLINPHARM_API_TOKEN;
+    }
   });
 
   // Test 6: اختبار تدفق الرسائل بين النافذة الأصلية والنافذة الوسيطة، بما في ذلك رفض الأصول غير المصرح بها
@@ -236,16 +250,66 @@ describe('Google Drive OAuth Bridge & Express Routing Verification Suite', () =>
     expect(allLoggedArgs).not.toContain(sensitiveToken);
   });
 
-  it('6. recognizes authorized Firebase domains (*.run.app, *.firebaseapp.com, *.web.app) to avoid GIS origin_mismatch (Error 400)', () => {
+  it('6. recognizes authorized Firebase domains (*.firebaseapp.com, *.web.app) to avoid GIS origin_mismatch (Error 400)', () => {
+    // Review fix (PR #12): *.run.app is NO LONGER accepted by wildcard —
+    // any third party can deploy a Cloud Run service, so a run.app origin
+    // is trusted only when it is explicitly listed in the bridge
+    // allow-list (see test 7). Firebase's own domains stay accepted.
     expect(
       isAuthorizedFirebaseDomain('ais-dev-sr6y5mqqoromsgvakmmu26-177021215798.europe-west2.run.app')
-    ).toBe(true);
+    ).toBe(false);
     expect(
       isAuthorizedFirebaseDomain('ais-pre-sr6y5mqqoromsgvakmmu26-177021215798.europe-west2.run.app')
-    ).toBe(true);
+    ).toBe(false);
+    expect(
+      isAuthorizedFirebaseDomain('attacker-service-123.europe-west2.run.app')
+    ).toBe(false);
     expect(isAuthorizedFirebaseDomain('gen-lang-client-0487905478.firebaseapp.com')).toBe(true);
     expect(isAuthorizedFirebaseDomain('gen-lang-client-0487905478.web.app')).toBe(true);
     expect(isAuthorizedFirebaseDomain('localhost')).toBe(false);
     expect(isAuthorizedFirebaseDomain('khaledalshormani357-ctrl.github.io')).toBe(false);
+  });
+
+  it('7. trusts a *.run.app origin only when it is on the explicit bridge allow-list (PR #12 review fix 3)', () => {
+    // The defaults keep the two deployed bridge origins working.
+    expect(getAuthorizedBridgeOrigins()).toContain(AUTHORIZED_BRIDGE_ORIGIN);
+    expect(getAuthorizedBridgeOrigins()).toContain(AUTHORIZED_DEV_BRIDGE_ORIGIN);
+
+    // Listed origins are accepted everywhere they were before.
+    expect(validateBridgeCallerOrigin(AUTHORIZED_BRIDGE_ORIGIN)).toBe(AUTHORIZED_BRIDGE_ORIGIN);
+    expect(validateBridgeCallerOrigin(AUTHORIZED_DEV_BRIDGE_ORIGIN)).toBe(
+      AUTHORIZED_DEV_BRIDGE_ORIGIN
+    );
+    expect(isAllowedBridgeProviderOrigin(AUTHORIZED_BRIDGE_ORIGIN)).toBe(true);
+    expect(isAllowedBridgeProviderOrigin(AUTHORIZED_DEV_BRIDGE_ORIGIN)).toBe(true);
+
+    // A non-listed *.run.app origin — any third party's Cloud Run service —
+    // is rejected by every check, and a postMessage from it is refused.
+    const attackerRunApp = 'https://attacker-service-123.europe-west2.run.app';
+    expect(isAuthorizedFirebaseDomain('attacker-service-123.europe-west2.run.app')).toBe(false);
+    expect(validateBridgeCallerOrigin(attackerRunApp)).toBeNull();
+    expect(isAllowedBridgeProviderOrigin(attackerRunApp)).toBe(false);
+    const state = generateOAuthStateNonce();
+    const onSuccess = vi.fn();
+    const onError = vi.fn();
+    expect(
+      handleBridgeWindowMessage(
+        {
+          origin: attackerRunApp,
+          data: {
+            type: 'CLINPHARM_DRIVE_OAUTH_SUCCESS',
+            accessToken: 'ya29.forged_token',
+            state,
+          },
+        },
+        { expectedState: state, onSuccess, onError }
+      )
+    ).toBe(false);
+    expect(onSuccess).not.toHaveBeenCalled();
+
+    // Firebase's own domains are still accepted as caller origins.
+    expect(
+      validateBridgeCallerOrigin('https://gen-lang-client-0487905478.firebaseapp.com')
+    ).toBe('https://gen-lang-client-0487905478.firebaseapp.com');
   });
 });

@@ -7,7 +7,6 @@ import path from 'path';
 import zlib from 'zlib';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
-import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { createExtractorFromData } from 'node-unrar-js';
 import {
   detectPageHeading,
@@ -85,22 +84,6 @@ async function extractPdfFromRarBuffer(
   return null;
 }
 
-interface ChatHistoryTurn {
-  role: 'user' | 'assistant';
-  text: string;
-}
-
-interface CopilotChatRequestBody {
-  query: string;
-  lang?: 'ar' | 'en';
-  history?: ChatHistoryTurn[];
-  patientContext?: string;
-  referenceContext?: string;
-  verbatimLibraryContext?: string;
-  preferredModel?: 'gemini-4-argon' | 'gemini-3.8-flash' | 'gemini-3.1-flash-lite';
-  rolePersona?: 'general_clinical' | 'icu_critical_care' | 'ddi_pk_specialist';
-}
-
 async function readLimitedBuffer(
   response: Response,
   options: { maxBytes?: number; timeoutMs?: number } = {}
@@ -163,18 +146,196 @@ function extractForwardCookies(headers: Headers): string {
     .join('; ');
 }
 
+// ---------------------------------------------------------------------------
+// H3 — API security (owner decision D2, 2026-12-10: the Gemini key strategy
+// is cancelled; there is no AI provider key anywhere in this app).
+//
+// * CORS: allow-list only, never `*`. Non-browser clients (no Origin) are
+//   unaffected by CORS; the bearer token below is the real gate for them.
+// * Auth: every /api route except the public liveness probe
+//   (`/api/copilot/health`) requires a bearer token configured via
+//   CLINPHARM_API_TOKEN. The token is accepted as
+//   `Authorization: Bearer <token>` or `X-ClinPharm-Api-Key: <token>` —
+//   the Drive proxy keeps `Authorization` for the caller's Google token,
+//   so the server token has a second header. When no token is configured
+//   the API fails closed (503) instead of serving unauthenticated.
+// * Rate limiting: in-memory per-IP buckets, env-tunable for tests.
+//   Order matters (review fix, PR #12): auth runs BEFORE the global
+//   limiter, so an unauthenticated caller can never exhaust the shared
+//   bucket — auth answers 401 first. The public health probe is the only
+//   route that is limited before auth, with its own stricter pre-auth
+//   bucket (CLINPHARM_PRE_AUTH_RATE_LIMIT_MAX, default 60/15min). The
+//   per-IP key comes from req.ip, which trusts X-Forwarded-For only for
+//   the configured number of proxy hops (CLINPHARM_TRUST_PROXY, default
+//   0 = direct; set 1 behind Cloud Run / a single proxy). The buckets
+//   live in process memory only: they do not work across multiple server
+//   instances — a multi-instance deployment needs a shared store.
+// ---------------------------------------------------------------------------
+
+const DEFAULT_CORS_ORIGINS = [
+  'http://localhost:3000',
+  'http://localhost:5173',
+  'http://127.0.0.1:3000',
+  'http://127.0.0.1:5173',
+  'http://localhost',
+  'https://localhost',
+  'capacitor://localhost'
+];
+
+function getConfiguredCorsOrigins(): string[] {
+  const raw = (process.env.CLINPHARM_CORS_ORIGINS || '').trim();
+  if (!raw) return DEFAULT_CORS_ORIGINS;
+  return raw
+    .split(',')
+    .map(o => o.trim())
+    .filter(Boolean);
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function getServerApiTokenFromRequest(
+  req: express.Request
+): string | null {
+  const authHeader = req.headers.authorization;
+  if (authHeader?.startsWith('Bearer ')) {
+    return authHeader.slice('Bearer '.length).trim() || null;
+  }
+  const apiKeyHeader = req.headers['x-clinpharm-api-key'];
+  if (typeof apiKeyHeader === 'string' && apiKeyHeader.trim()) {
+    return apiKeyHeader.trim();
+  }
+  return null;
+}
+
+function requireApiAuth(
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction
+): void {
+  const configuredToken = (process.env.CLINPHARM_API_TOKEN || '').trim();
+  if (!configuredToken) {
+    // Fail closed: without a configured token the API serves nothing.
+    res.status(503).json({
+      error:
+        'Server API auth is not configured (CLINPHARM_API_TOKEN is unset); the API refuses all requests until the operator configures a token.',
+      code: 'API_AUTH_NOT_CONFIGURED'
+    });
+    return;
+  }
+  const presented = getServerApiTokenFromRequest(req);
+  if (!presented || !constantTimeEqual(presented, configuredToken)) {
+    res.status(401).json({
+      error: 'Unauthorized: a valid server API token is required.',
+      code: 'UNAUTHORIZED'
+    });
+    return;
+  }
+  next();
+}
+
+function createRateLimiter(options: {
+  max: number;
+  windowMs: number;
+}): express.RequestHandler {
+  const buckets = new Map<string, { count: number; resetAt: number }>();
+  return (req, res, next) => {
+    const now = Date.now();
+    if (buckets.size > 1000) {
+      for (const [key, bucket] of buckets) {
+        if (bucket.resetAt <= now) buckets.delete(key);
+      }
+    }
+    const key = req.ip || 'unknown';
+    let bucket = buckets.get(key);
+    if (!bucket || bucket.resetAt <= now) {
+      bucket = { count: 0, resetAt: now + options.windowMs };
+      buckets.set(key, bucket);
+    }
+    bucket.count += 1;
+    if (bucket.count > options.max) {
+      const retryAfterSeconds = Math.max(
+        1,
+        Math.ceil((bucket.resetAt - now) / 1000)
+      );
+      res.setHeader('Retry-After', String(retryAfterSeconds));
+      res.status(429).json({
+        error: 'Too many requests: API rate limit exceeded.',
+        code: 'RATE_LIMITED',
+        retryAfterSeconds
+      });
+      return;
+    }
+    next();
+  };
+}
+
+function apiRateLimitWindowMs(): number {
+  const raw = Number(process.env.CLINPHARM_RATE_LIMIT_WINDOW_MS || 0);
+  return raw > 0 ? raw : 15 * 60 * 1000;
+}
+
+function apiRateLimitMax(): number {
+  const raw = Number(process.env.CLINPHARM_RATE_LIMIT_MAX || 0);
+  return raw > 0 ? raw : 300;
+}
+
+function driveRateLimitMax(): number {
+  const raw = Number(process.env.CLINPHARM_DRIVE_RATE_LIMIT_MAX || 0);
+  return raw > 0 ? raw : 20;
+}
+
+// Review fix (PR #12): the public surface (the health probe) carries its
+// OWN stricter pre-auth limiter instead of sharing the global one. The
+// global limiter used to run before auth, so any unauthenticated caller
+// could exhaust the shared bucket and block everyone; now auth runs first
+// and the global limiter only ever sees authenticated traffic.
+function preAuthRateLimitMax(): number {
+  const raw = Number(process.env.CLINPHARM_PRE_AUTH_RATE_LIMIT_MAX || 0);
+  return raw > 0 ? raw : 60;
+}
+
+// Review fix (PR #12): how many proxy hops Express trusts when deriving
+// req.ip from X-Forwarded-For. Default 0 (direct connection; the header
+// is ignored). Behind a single proxy (e.g. Cloud Run) the operator sets
+// CLINPHARM_TRUST_PROXY=1 so per-IP buckets are per real client instead
+// of one shared bucket keyed on the proxy's address. Set it to the actual
+// number of trusted hops — never higher, or a client can spoof its IP.
+function trustProxyHops(): number {
+  const raw = Number(process.env.CLINPHARM_TRUST_PROXY || 0);
+  return Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : 0;
+}
+
 export async function createApp(options?: { serveDistOnly?: boolean }) {
   const app = express();
 
-  // Enable CORS on all API routes so GitHub Pages and Android APK clients can connect seamlessly
+  // Review fix (PR #12): how many proxy hops to trust for req.ip (see
+  // trustProxyHops()). Must be set before any rate limiter reads req.ip.
+  app.set('trust proxy', trustProxyHops());
+
+  // CORS allow-list only (H3): the previous `*` let any website call the
+  // API from a browser. Same-origin clients send no cross-origin Origin;
+  // the allow-list covers local dev, the Capacitor WebView origin, and any
+  // operator-configured origins via CLINPHARM_CORS_ORIGINS.
   app.use('/api', (req, res, next) => {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-    res.setHeader(
-      'Access-Control-Expose-Headers',
-      'X-Drive-Filename, X-File-Sha256, Content-Length'
-    );
+    const origin = req.headers.origin;
+    if (origin && getConfiguredCorsOrigins().includes(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader(
+        'Access-Control-Allow-Headers',
+        'Content-Type, Authorization, X-ClinPharm-Api-Key'
+      );
+      res.setHeader(
+        'Access-Control-Expose-Headers',
+        'X-Drive-Filename, X-File-Sha256, Content-Length'
+      );
+    }
     if (req.method === 'OPTIONS') {
       res.status(204).end();
       return;
@@ -184,309 +345,64 @@ export async function createApp(options?: { serveDistOnly?: boolean }) {
 
   app.use(express.json({ limit: '12mb' }));
 
-  app.get('/api/copilot/health', (_req, res) => {
-    const hasKey = Boolean(process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY);
-    res.json({
-      ok: true,
-      liveAiReady: true,
-      hasApiKey: hasKey,
-      model: 'gemini-3-flash-preview',
-      mode: 'NotebookLM Strict Reference Grounding',
-      libraryBooksCount: 7,
-      libraryChaptersCount: 47
-    });
-  });
-
-  function extractGroundedSourceSynthesis(
-    query: string,
-    lang: 'ar' | 'en',
-    patientContext: string,
-    referenceContext: string,
-    verbatimLibraryContext: string
-  ): string {
-    const sourceBlocks = verbatimLibraryContext
-      ? verbatimLibraryContext
-          .split(/\n*========================================\n*/)
-          .map(b => b.trim())
-          .filter(Boolean)
-          .slice(0, 4)
-      : [];
-
-    if (lang === 'ar') {
-      const parts: string[] = [
-        `### 📚 الإجابة المرجعية الموثّقة (NotebookLM Verbatim Reference Extraction)`,
-        `> **الاستفسار السريري:** ${query}`,
-        ''
-      ];
-      if (referenceContext && referenceContext.trim()) {
-        parts.push(`#### ⚠️ مطابقة قاعدة بيانات التداخلات الدوائية (Stockley’s Drug Interactions):`);
-        parts.push(referenceContext.trim());
-        parts.push('');
-      }
-      if (sourceBlocks.length > 0) {
-        parts.push(`#### 📖 المقتطفات الحرفية المباشرة من المراجع المعتمدة:`);
-        parts.push(sourceBlocks.join('\n\n---\n\n'));
-      } else if (patientContext) {
-        parts.push(`#### 🩺 معطيات المريض النشط:\n${patientContext}`);
-      }
-      return parts.join('\n');
-    }
-
-    const parts: string[] = [
-      `### 📚 NotebookLM Verbatim Reference Extraction`,
-      `> **Clinical Query:** ${query}`,
-      ''
-    ];
-    if (referenceContext && referenceContext.trim()) {
-      parts.push(`#### ⚠️ Matched Stockley’s Drug Interactions Monographs:`);
-      parts.push(referenceContext.trim());
-      parts.push('');
-    }
-    if (sourceBlocks.length > 0) {
-      parts.push(`#### 📖 Verbatim Evidence from Accredited Textbooks:`);
-      parts.push(sourceBlocks.join('\n\n---\n\n'));
-    } else if (patientContext) {
-      parts.push(`#### 🩺 Active Patient Context:\n${patientContext}`);
-    }
-    return parts.join('\n');
-  }
-
-  app.post('/api/copilot/chat', async (req, res) => {
-    try {
-      const {
-        query,
-        lang = 'ar',
-        history = [],
-        patientContext = '',
-        referenceContext = '',
-        verbatimLibraryContext = '',
-        preferredModel = 'gemini-3.8-flash',
-        rolePersona = 'general_clinical'
-      } = (req.body || {}) as CopilotChatRequestBody;
-
-      if (!query || !query.trim()) {
-        res.status(400).json({ error: 'Query is required' });
-        return;
-      }
-
-      const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
-      if (!apiKey) {
-        const synthesized = extractGroundedSourceSynthesis(
-          query.trim(),
-          lang,
-          patientContext,
-          referenceContext,
-          verbatimLibraryContext
-        );
-        res.json({
-          text: synthesized,
-          model: 'NotebookLM Verbatim Engine',
-          liveAi: false
-        });
-        return;
-      }
-
-      const ai = new GoogleGenAI({
-        apiKey,
-        httpOptions: {
-          headers: {
-            'User-Agent': 'aistudio-build'
-          }
-        }
-      });
-
-      const roleDirectives: Record<string, string> = {
-        general_clinical:
-          'ROLE PERSONA: Board-Certified Pharmacotherapy Specialist (BCPS) & Internal Medicine Clinical Pharmacist. Provide comprehensive organ-system assessment, guideline-directed therapy (GDMT), and renal/hepatic dose adjustments.',
-        icu_critical_care:
-          'ROLE PERSONA: Critical Care & Emergency Medicine Clinical Pharmacist (BCCCP). Prioritize hemodynamic stability, vasoactive infusion ceilings, high-alert IV electrolyte limits, sepsis resuscitation, and CRRT/IHD antimicrobial dosing.',
-        ddi_pk_specialist:
-          'ROLE PERSONA: Clinical Pharmacokinetics (TDM) & Stockley’s Drug Interaction Specialist. Focus on CYP450/P-gp/OATP mechanisms, washout intervals, QTc/serotonin toxicity risk, therapeutic drug monitoring (AUC24/MIC, Winter-Tozer), and actionable DDI management.'
-      };
-
-      const selectedRoleDirective =
-        roleDirectives[rolePersona] || roleDirectives.general_clinical;
-
-      const systemInstruction = `You are "ClinPharm NotebookLM AI", a strict Source-Grounded Clinical Pharmacy Reference Analyst (modeled after Google NotebookLM) for board-certified hospital pharmacists (PharmD, BCPS, BCCCP, BCCP).
-${selectedRoleDirective}
-
-CRITICAL NOTEBOOK-AI GROUNDING RULES (ZERO HALLUCINATION POLICY):
-1. STRICT SOURCE GROUNDING ONLY: You MUST answer strictly and exclusively from the provided NUMBERED ACCREDITED REFERENCE SOURCES ([SOURCE 1], [SOURCE 2], ...), the MATCHED STOCKLEY'S DRUG INTERACTIONS MONOGRAPHS, and the ACTIVE INPATIENT CHART below. Do NOT invent, guess, or fabricate any drug doses, mechanisms, or references from outside the provided sources.
-2. MANDATORY INLINE NUMBERED CITATIONS: Every clinical statement, dose, renal/hepatic cutoff, pharmacokinetic formula, or drug interaction mechanism in your answer MUST include an inline citation marker in brackets pointing to the exact source, e.g., [1], [2], [Stockley's DDI, Sec. 1.1], [DiPiro 13th Ed, Ch. 15].
-3. EXACT NUMERICAL PRECISION: Quote the exact numerical doses, infusion rate ceilings (e.g., KCl peripheral max 10 mEq/h), washout periods (e.g., 36-hour washout from ACEi to Sacubitril/Valsartan), Cockcroft-Gault CrCl cutoffs, Stockley's Action Ratings (Contraindicated / Severe / Major), and TDM targets (e.g., Vancomycin AUC24/MIC 400–600 mg·h/L) directly from the provided verbatim text and tables.
-4. PATIENT-SPECIFIC APPLICATION: When the question asks about the active patient (or when the cited drugs/conditions apply to the active patient), apply the cited reference rules directly to the patient's exact CrCl, K+, Na+, INR, custom laboratory tests, allergies, and active medication list.
-5. END-OF-ANSWER CITED SOURCES LIST: Conclude your response with a clear section titled "${
-        lang === 'ar' ? 'المراجع الموثّقة المقتبسة (Cited Reference Sources):' : 'Cited Reference Sources:'
-      }" listing each numbered source [1], [2], ... with its exact Book Title, Chapter/Section, and Page Range.
-6. LANGUAGE & CLINICAL STYLE: ${
-        lang === 'ar'
-          ? 'Respond in clear, structured, professional "Medical Mix" (authoritative Arabic clinical prose while keeping drug names, enzyme/transporter names like CYP2C9/CYP3A4/P-gp, clinical trials, equations, and medical abbreviations in English).'
-          : 'Respond in clear, structured, authoritative clinical English.'
-      }
-
-========================================
-ACTIVE INPATIENT CHART & LABS:
-${patientContext || 'No specific inpatient selected.'}
-
-========================================
-MATCHED STOCKLEY'S DRUG INTERACTIONS & CLINICAL DATABASE:
-${referenceContext || 'See numbered verbatim sources below.'}
-
-========================================
-NUMBERED VERBATIM TEXTBOOK SOURCES ([SOURCE 1] .. [SOURCE N]):
-${verbatimLibraryContext || 'All 7 reference books indexed.'}`;
-
-      const contents = [
-        ...history.slice(-12).map(turn => ({
-          role: turn.role === 'assistant' ? 'model' : 'user',
-          parts: [{ text: turn.text }]
-        })),
-        {
-          role: 'user',
-          parts: [{ text: query.trim() }]
-        }
-      ];
-
-      const orderedModels = Array.from(
-        new Set([
-          preferredModel,
-          'gemini-3.8-flash',
-          'gemini-3.1-flash-lite',
-          'gemini-3-flash-preview',
-          'gemini-flash-latest'
-        ])
-      );
-
-      let replyText = '';
-      let usedModel = orderedModels[0];
-
-      for (const modelName of orderedModels) {
-        try {
-          const isGemini3Or4 =
-            modelName.startsWith('gemini-3') || modelName.startsWith('gemini-4');
-          const response = await ai.models.generateContent({
-            model: modelName,
-            contents,
-            config: {
-              systemInstruction,
-              ...(isGemini3Or4
-                ? {
-                    thinkingConfig: {
-                      thinkingLevel:
-                        modelName === 'gemini-4-argon'
-                          ? ThinkingLevel.MEDIUM
-                          : ThinkingLevel.LOW
-                    }
-                  }
-                : {})
-            }
-          });
-          const text = response.text?.trim() || '';
-          if (text) {
-            replyText = text;
-            usedModel = modelName;
-            break;
-          }
-        } catch (err) {
-          console.warn(
-            `Model ${modelName} attempt failed, trying next:`,
-            err instanceof Error ? err.message : err
-          );
-        }
-      }
-
-      if (!replyText) {
-        replyText = extractGroundedSourceSynthesis(
-          query.trim(),
-          lang,
-          patientContext,
-          referenceContext,
-          verbatimLibraryContext
-        );
-        usedModel = 'NotebookLM Verbatim Extractor';
-      }
-
-      res.json({
-        text: replyText,
-        model: usedModel,
-        liveAi: true
-      });
-    } catch (error: unknown) {
-      const errMessage = error instanceof Error ? error.message : 'Unknown Gemini API error';
-      console.error('Error in /api/copilot/chat:', errMessage);
-      res.status(500).json({
-        error: errMessage
-      });
-    }
-  });
-
-  // Authorized OCR endpoint for scanned PDF pages (only returns OCR text when Gemini Vision OCR succeeds)
-  app.post('/api/books/ocr-page', async (req, res) => {
-    try {
-      const { imageBase64, mimeType = 'image/png', pageNumber = 1 } = (req.body || {}) as {
-        imageBase64?: string;
-        mimeType?: string;
-        pageNumber?: number;
-      };
-
-      if (!imageBase64 || typeof imageBase64 !== 'string') {
-        res.status(400).json({ ok: false, error: 'imageBase64 is required for page OCR.' });
-        return;
-      }
-
-      const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
-      if (!apiKey) {
-        res.status(503).json({
-          ok: false,
-          code: 'OCR_PROVIDER_NOT_CONFIGURED',
-          error: 'No server OCR credentials configured; page remains marked as needs_ocr.'
-        });
-        return;
-      }
-
-      const ai = new GoogleGenAI({
-        apiKey,
-        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
-      });
-
-      const cleanBase64 = imageBase64.replace(/^data:[^;]+;base64,/, '');
-      const response = await ai.models.generateContent({
-        model: 'gemini-3-flash-preview',
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              {
-                inlineData: {
-                  mimeType,
-                  data: cleanBase64
-                }
-              },
-              {
-                text: `Perform strict verbatim OCR on this medical reference book page (Page ${pageNumber}). Preserve exact reading order, all clinical numbers, dosing units, symbols (≥, ≤, μg, mEq, α, β), Arabic and English text, and table rows separated by triple spaces. Do NOT summarize or invent any text. If the page is completely blank, return an empty string.`
-              }
-            ]
-          }
-        ],
-        config: {
-          temperature: 0
-        }
-      });
-
-      const ocrText = (response.text || '').trim();
+  // Public liveness probe — deliberately NOT behind auth: it reveals no
+  // data and no key material, and clients + the Drive bridge use it to
+  // detect whether this server is reachable. It reports the real state
+  // honestly (H3): live AI is gone (owner decision D2), so liveAiReady
+  // is false and hasApiKey is false.
+  //
+  // Review fix (PR #12): the probe carries its own stricter pre-auth
+  // limiter (default 60/15min) instead of the global one.
+  app.get(
+    '/api/copilot/health',
+    createRateLimiter({ max: preAuthRateLimitMax(), windowMs: apiRateLimitWindowMs() }),
+    (_req, res) => {
       res.json({
         ok: true,
-        ocrText,
-        confidence: ocrText.length > 0 ? 0.92 : 0,
-        method: 'gemini_vision_ocr'
-      });
-    } catch (error: unknown) {
-      res.status(500).json({
-        ok: false,
-        code: 'OCR_EXECUTION_ERROR',
-        error: error instanceof Error ? error.message : 'OCR execution failed'
+        liveAiReady: false,
+        aiAvailable: false,
+        hasApiKey: false,
+        aiProvider: 'none',
+        mode: 'Local reference only — live AI disabled by owner decision (D2)',
+        libraryBooksCount: 7,
+        libraryChaptersCount: 47
       });
     }
+  );
+
+  // Auth on every remaining /api route (H3). Registered after the health
+  // probe so the probe stays public, and BEFORE the global rate limiter
+  // (review fix, PR #12): an unauthenticated caller must get 401 from
+  // auth — a cheap constant-time compare — and can never exhaust the
+  // shared rate-limit bucket. Everything below inherits auth, including
+  // the /api 404 handler.
+  app.use('/api', requireApiAuth);
+
+  // Global per-IP rate limit on every authenticated /api route.
+  app.use(
+    '/api',
+    createRateLimiter({ max: apiRateLimitMax(), windowMs: apiRateLimitWindowMs() })
+  );
+
+  // Copilot chat (H3 + owner decision D2): the live Gemini backend is
+  // removed entirely — there is no AI provider key in this app. The
+  // endpoint fails honestly (503) instead of faking a live answer; the
+  // client falls back to its in-app local reference synthesis, and the
+  // offline bot is a separate future item. Auth + rate limiting above
+  // still apply, so an unauthenticated or over-limit call is rejected
+  // before this handler runs.
+  app.post('/api/copilot/chat', (req, res) => {
+    const { query } = (req.body || {}) as { query?: string };
+    if (!query || !query.trim()) {
+      res.status(400).json({ error: 'Query is required' });
+      return;
+    }
+    res.status(503).json({
+      error:
+        'Live AI is unavailable: the Gemini service was removed by owner decision (D2). Use the in-app local reference synthesis instead; a fully offline bot is planned as a separate item.',
+      code: 'AI_UNAVAILABLE',
+      liveAi: false
+    });
   });
 
   // Serve list of pre-indexed full medical textbooks stored in the server vault (/tmp/clinpharm-books-vault or public/books-vault)
@@ -607,11 +523,22 @@ ${verbatimLibraryContext || 'All 7 reference books indexed.'}`;
     }
   });
 
-  // Direct Google Drive Authorized / Shared Link PDF Proxy with cookie-preserving confirmation, RAR extraction & size limits
-  app.get('/api/drive/fetch-pdf', async (req, res) => {
+  // Direct Google Drive Authorized / Shared Link PDF Proxy with cookie-preserving confirmation, RAR extraction & size limits.
+  // H3: behind auth (above) plus a stricter per-IP rate limit — a proxy
+  // fetch downloads up to 250 MB from upstream, so it is capped separately.
+  app.get(
+    '/api/drive/fetch-pdf',
+    createRateLimiter({ max: driveRateLimitMax(), windowMs: apiRateLimitWindowMs() }),
+    async (req, res) => {
     try {
       const fileId = String(req.query.fileId || '').trim();
-      const targetBookId = String(req.query.bookId || '').trim();
+      // Review fix (PR #12): sanitize exactly like the sibling
+      // /api/books/server-vault/:bookId route — the raw query value used
+      // to flow into path.join() below, letting an authenticated caller
+      // read any *.pdf on the server via `bookId=../../...` (path
+      // traversal). Stripping to [a-zA-Z0-9_-] makes the joined path stay
+      // inside VAULT_PDFS_DIR.
+      const targetBookId = String(req.query.bookId || '').replace(/[^a-zA-Z0-9_-]/g, '');
       if (!fileId || !/^[a-zA-Z0-9_-]{8,}$/.test(fileId)) {
         res.status(400).json({ error: 'Valid Google Drive fileId is required.' });
         return;
@@ -1657,8 +1584,20 @@ export async function ensureServerVaultSeeded(): Promise<void> {
 
 async function startServer() {
   const app = await createApp();
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server listening on http://0.0.0.0:${PORT}`);
+  // H3: bind loopback by default — the server is a local/dev server and
+  // must not listen on every interface unless the operator explicitly
+  // opts in with HOST. Auth (CLINPHARM_API_TOKEN) is still required.
+  const host = process.env.HOST || '127.0.0.1';
+  if (!process.env.CLINPHARM_API_TOKEN) {
+    console.warn(
+      'WARNING: CLINPHARM_API_TOKEN is not set — /api routes (except the public health probe) will return 503 until the operator configures a token.'
+    );
+  }
+  console.log(
+    `Trust proxy hops: ${trustProxyHops()} (CLINPHARM_TRUST_PROXY; set 1 behind Cloud Run / a single proxy, 0 for a direct connection).`
+  );
+  app.listen(PORT, host, () => {
+    console.log(`Server listening on http://${host}:${PORT}`);
     void ensureServerVaultSeeded();
   });
 }
