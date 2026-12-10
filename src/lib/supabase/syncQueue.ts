@@ -196,13 +196,18 @@ export const syncQueue = {
    *  - update + delete -> delete
    *  - create + create (same entity) -> create (merged payload, idempotent)
    *
-   * Phase 2 (H1, Model A): every queued item is stamped with `authorId`
+   * Phase 2 (H1, Model A): every NEW queued item is stamped with `authorId`
    * from the authenticated session clinician (`getSessionClinician()`).
    * The write is REFUSED (throws) when there is no session — never fall
    * back to a hardcoded name or to "system admin", and never invent an
    * author. Exception: `restoreArchive()` re-enqueues with
    * `{ preserveAuthor: true }`, which keeps the item's ORIGINAL authorId
    * (late-synced under the original author; see `EnqueueOptions`).
+   *
+   * Review item 8: when a later operation MERGES into an already-queued
+   * entry, the entry keeps its ORIGINAL `authorId`/`createdAt`. The
+   * editing clinician is recorded in `lastModifiedBy` — a merge never
+   * rewrites authorship.
    */
   enqueue(item: Omit<SyncQueueItem, "createdAt" | "attempts">, options?: EnqueueOptions) {
     const current = readQueue();
@@ -235,6 +240,7 @@ export const syncQueue = {
       const nextItem: SyncQueueItem = {
         ...item,
         authorId,
+        lastModifiedBy: authorId,
         entityId: incomingEntityId,
         id: item.id || `${item.table}-${incomingEntityId}`,
         attempts: 0,
@@ -255,12 +261,15 @@ export const syncQueue = {
         writeQueue(next);
         return next;
       }
-      // Existing was update or delete -> convert to delete
+      // Existing was update or delete -> convert to delete.
+      // Review item 8: the merge keeps the ORIGINAL authorId/createdAt —
+      // the delete is recorded under the deleting clinician via
+      // `lastModifiedBy`, never by rewriting authorship.
       const next = current.map((entry, idx) =>
         idx === existingIndex
           ? {
               ...entry,
-              authorId,
+              lastModifiedBy: authorId,
               operation: "delete" as const,
               payload: item.payload,
               attempts: 0,
@@ -273,11 +282,15 @@ export const syncQueue = {
     }
 
     // If new operation is create or update:
+    // Review item 8: the merge keeps the ORIGINAL authorId/createdAt —
+    // a later edit is a correction recorded under the editing clinician
+    // via `lastModifiedBy`, never by rewriting the authorship of the
+    // originally queued operation.
     const next = current.map((entry, idx) =>
       idx === existingIndex
         ? {
             ...entry,
-            authorId,
+            lastModifiedBy: authorId,
             entityId: incomingEntityId,
             operation: entry.operation === "create" ? ("create" as const) : item.operation,
             payload: { ...entry.payload, ...item.payload },
@@ -303,6 +316,28 @@ export const syncQueue = {
         ? {
             ...item,
             attempts: item.attempts + 1,
+            lastError: error,
+          }
+        : item
+    );
+    writeQueue(next);
+    return next;
+  },
+
+  /**
+   * Review item 7: records a failed sync attempt WITHOUT consuming the
+   * retry budget (`attempts` is untouched). Used for failures that are
+   * not a real sync retry — e.g. the sign-out probe, where no live sync
+   * executor exists yet: the outcome is recorded honestly (`lastError`,
+   * `syncSucceeded: false` at sign-out) but must not burn attempts
+   * toward MAX_SYNC_ATTEMPTS. Real executor failures still go through
+   * `fail()` and count.
+   */
+  noteFailure(id: string, error: string) {
+    const next = readQueue().map((item) =>
+      item.id === id
+        ? {
+            ...item,
             lastError: error,
           }
         : item
@@ -436,15 +471,31 @@ export const syncQueue = {
    * H1: the executor receives each item with its ORIGINAL `authorId`
    * (late-synced archived items included) — the sync layer must send that
    * author id to the server and must NOT substitute the current session user.
+   *
+   * Review item 7: `options.countAttempts` (default true) controls
+   * whether a failed execution consumes the retry budget. Pass
+   * `{ countAttempts: false }` only for attempts that are not real sync
+   * retries — the sign-out probe with the known-absent executor — so a
+   * sign-out never burns attempts toward MAX_SYNC_ATTEMPTS. The failure
+   * is still recorded on each item (`lastError`) via `noteFailure()`.
    */
-  async flush(executor: (item: SyncQueueItem) => Promise<void>) {
+  async flush(
+    executor: (item: SyncQueueItem) => Promise<void>,
+    options?: { countAttempts?: boolean }
+  ) {
+    const countAttempts = options?.countAttempts ?? true;
     for (const item of readQueue()) {
       if (item.attempts >= MAX_SYNC_ATTEMPTS) continue;
       try {
         await executor(item);
         this.remove(item.id);
       } catch (error) {
-        this.fail(item.id, error instanceof Error ? error.message : "Sync failed");
+        const message = error instanceof Error ? error.message : "Sync failed";
+        if (countAttempts) {
+          this.fail(item.id, message);
+        } else {
+          this.noteFailure(item.id, message);
+        }
       }
     }
     return readQueue();

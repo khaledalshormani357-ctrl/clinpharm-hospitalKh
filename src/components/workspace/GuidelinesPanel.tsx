@@ -366,8 +366,11 @@ export function GuidelinesPanel({
 
     onAddIntervention(newInt);
     auditClinicalAction(
-      `توثيق تدخل صيدلاني إكلينيكي (من المحاكي) للمريض ${newInt.patientName} (${newInt.mrn}) — ${newInt.drpType} / ${newInt.medicationInvolved}.`,
-      `Documented a clinical pharmacy intervention (from the simulator) for patient ${newInt.patientName} (${newInt.mrn}) — ${newInt.drpType} / ${newInt.medicationInvolved}.`
+      // Audit by patient ID only (H1 review — audit names): the audit log
+      // survives sign-out in localStorage, so a patient NAME or MRN in
+      // this text would be readable by the next user on a shared device.
+      `توثيق تدخل صيدلاني إكلينيكي (من المحاكي) للمريض (ID: ${newInt.patientId}) — ${newInt.drpType} / ${newInt.medicationInvolved}.`,
+      `Documented a clinical pharmacy intervention (from the simulator) for patient (ID: ${newInt.patientId}) — ${newInt.drpType} / ${newInt.medicationInvolved}.`
     );
     setSimAuthError(null);
     setLoggedActionIndex(idx);

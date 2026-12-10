@@ -22,6 +22,14 @@ export interface SyncQueueItem {
    * when the sync finally runs.
    */
   authorId?: string;
+  /**
+   * Phase 2 (H1 review item 8) — the clinician who made the LATEST edit
+   * merged into this pending operation. Authorship (`authorId`) always
+   * stays with the clinician who created the queued operation; a later
+   * edit by another clinician is recorded here, never by rewriting
+   * `authorId`. On a fresh enqueue this equals `authorId`.
+   */
+  lastModifiedBy?: string;
 }
 
 export interface ConflictRecord<T = Record<string, any>> {

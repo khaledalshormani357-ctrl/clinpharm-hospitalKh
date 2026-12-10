@@ -175,3 +175,142 @@ describe("Supabase sync conflict policy & P0/P1 Data Integrity Audit Tests", () 
     expect(syncQueue.conflicts.list()).toHaveLength(0);
   });
 });
+
+describe("H1 review items 7–8 — sync attempts and queue authorship", () => {
+  beforeEach(async () => {
+    if (typeof localStorage.clear === "function") localStorage.clear();
+    syncQueue.clear();
+    syncQueue.conflicts.clear();
+    // Sign in as the admin (see the main describe's beforeEach).
+    signOutLocal();
+    const adminId = "user-admin-khaled-shormani";
+    if (!hasPin(adminId)) await createPin(adminId, "123456");
+    const res = await signInWithPin(adminId, "123456");
+    expect(res.ok).toBe(true);
+  });
+
+  const throwingExecutor = async () => {
+    throw new Error("No live sync executor configured — sync unavailable");
+  };
+
+  it("item 8: converting an update to delete keeps the ORIGINAL author and records the deleter", async () => {
+    // Give the second clinician a PIN so the session can switch
+    // (idempotent — the PIN survives across tests in this file).
+    if (!hasPin("user-pharm-sarah")) {
+      await createPin("user-pharm-sarah", "654321");
+    }
+
+    syncQueue.enqueue({
+      id: "case-del-1",
+      entityId: "del-1",
+      operation: "update",
+      table: "clinical_cases",
+      payload: { id: "del-1", title: "v1" },
+    });
+    const before = syncQueue.list()[0];
+    expect(before.authorId).toBe("user-admin-khaled-shormani");
+
+    const sarah = await signInWithPin("user-pharm-sarah", "654321");
+    expect(sarah.ok).toBe(true);
+    const merged = syncQueue.enqueue({
+      id: "case-del-1-b",
+      entityId: "del-1",
+      operation: "delete",
+      table: "clinical_cases",
+      payload: { id: "del-1" },
+    });
+    expect(merged).toHaveLength(1);
+    expect(merged[0].operation).toBe("delete");
+    expect(merged[0].authorId).toBe("user-admin-khaled-shormani");
+    expect(merged[0].lastModifiedBy).toBe("user-pharm-sarah");
+    expect(merged[0].createdAt).toBe(before.createdAt);
+  });
+
+  it("item 8: a restore-merge never re-attributes the existing entry", async () => {
+    if (!hasPin("user-pharm-sarah")) {
+      await createPin("user-pharm-sarah", "654321");
+    }
+
+    // Admin queues a create, signs out (archive), Sarah signs in and
+    // queues an update for the same entity, then the admin archive is
+    // restored into the non-empty queue.
+    syncQueue.enqueue({
+      id: "case-merge-1",
+      entityId: "merge-1",
+      operation: "create",
+      table: "clinical_cases",
+      payload: { id: "merge-1", title: "admin v1" },
+    });
+    syncQueue.archiveAndClear("user-admin-khaled-shormani");
+    expect(syncQueue.list()).toHaveLength(0);
+
+    const sarah = await signInWithPin("user-pharm-sarah", "654321");
+    expect(sarah.ok).toBe(true);
+    syncQueue.enqueue({
+      id: "case-merge-1-b",
+      entityId: "merge-1",
+      operation: "update",
+      table: "clinical_cases",
+      payload: { title: "sarah v2" },
+    });
+
+    const restored = syncQueue.restoreArchive("user-admin-khaled-shormani");
+    expect(restored).toHaveLength(1);
+    // The existing (Sarah's) entry keeps its author; the restored
+    // (admin's) operation is recorded as the latest edit, not as a
+    // re-attribution of the entry.
+    expect(restored[0].authorId).toBe("user-pharm-sarah");
+    expect(restored[0].lastModifiedBy).toBe("user-admin-khaled-shormani");
+    expect(restored[0].payload.title).toBe("admin v1");
+  });
+
+  it("item 7: a flush with countAttempts:false records the failure without burning attempts", async () => {
+    syncQueue.enqueue({
+      id: "case-probe-1",
+      entityId: "probe-1",
+      operation: "create",
+      table: "clinical_cases",
+      payload: { id: "probe-1", title: "probe" },
+    });
+    for (let i = 0; i < 6; i++) {
+      await syncQueue.flush(throwingExecutor, { countAttempts: false });
+    }
+    const item = syncQueue.list()[0];
+    expect(item.attempts).toBe(0);
+    expect(item.lastError).toMatch(/No live sync executor/);
+    expect(syncQueue.hasPendingSync()).toBe(true);
+    expect(syncQueue.list()).toHaveLength(1);
+  });
+
+  it("item 7: the default flush still counts failed attempts toward the cap", async () => {
+    syncQueue.enqueue({
+      id: "case-counted-1",
+      entityId: "counted-1",
+      operation: "create",
+      table: "clinical_cases",
+      payload: { id: "counted-1", title: "counted" },
+    });
+    for (let i = 0; i < 5; i++) {
+      await syncQueue.flush(throwingExecutor);
+    }
+    expect(syncQueue.list()[0].attempts).toBe(5);
+    expect(syncQueue.hasPendingSync()).toBe(false);
+    // A 6th flush skips the exhausted item without counting further.
+    await syncQueue.flush(throwingExecutor);
+    expect(syncQueue.list()[0].attempts).toBe(5);
+  });
+
+  it("item 7: noteFailure records the error without touching attempts", () => {
+    syncQueue.enqueue({
+      id: "case-note-1",
+      entityId: "note-1",
+      operation: "create",
+      table: "clinical_cases",
+      payload: { id: "note-1", title: "note" },
+    });
+    syncQueue.noteFailure("case-note-1", "probe failed");
+    const item = syncQueue.list()[0];
+    expect(item.attempts).toBe(0);
+    expect(item.lastError).toBe("probe failed");
+  });
+});

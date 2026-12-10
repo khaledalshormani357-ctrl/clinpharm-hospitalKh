@@ -102,15 +102,23 @@ export const authService = {
 
     // (b) Attempt sync first — honestly. No live sync executor exists
     // today, so a flush with a throwing executor leaves every item queued
-    // (attempts incremented) for the archive step below.
+    // for the archive step below. Review item 7: this is a pre-archive
+    // probe with a KNOWN-ABSENT executor, not a real sync retry, so its
+    // failure must NOT burn attempts toward MAX_SYNC_ATTEMPTS
+    // (`{ countAttempts: false }` records the failure in `lastError`
+    // without incrementing `attempts`). The outcome is still reported
+    // honestly below (`syncSucceeded: false`).
     let syncAttempted = false;
     let syncSucceeded = false;
     let syncSkippedOffline = false;
     if (supabase && syncQueue.list().length > 0) {
       syncAttempted = true;
-      const remaining = await syncQueue.flush(async () => {
-        throw new Error("No live sync executor configured — sync unavailable");
-      });
+      const remaining = await syncQueue.flush(
+        async () => {
+          throw new Error("No live sync executor configured — sync unavailable");
+        },
+        { countAttempts: false }
+      );
       syncSucceeded = remaining.length === 0;
     } else if (!supabase) {
       syncSkippedOffline = true;
