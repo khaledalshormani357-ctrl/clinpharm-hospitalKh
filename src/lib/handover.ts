@@ -23,8 +23,10 @@
 import { getSessionClinician } from "./localAuth";
 import {
   appendSystemAuditLog,
+  getActiveHospitalUser,
   type SystemAuditLogEntry,
 } from "./usersManager";
+import type { Ward } from "../types/clinical";
 
 export const HANDOVER_STORAGE_KEY = "clinpharm-handovers-v1";
 
@@ -44,8 +46,23 @@ export type HandoverStatus = "open" | "acknowledged";
  */
 export interface HandoverItem {
   id: string;
-  patientId: string;
+  /**
+   * Review item 4: nullable. A handover survives the deletion of its
+   * patient (the server FK is `on delete set null`) — the artefact is
+   * append-only history. New handovers ALWAYS require a patient
+   * (`createHandover` throws on an empty/null id); `null` only arises
+   * for a handover whose patient was deleted afterwards. Readers must
+   * tolerate it (they do: a null id simply matches no patient query).
+   */
+  patientId: string | null;
   patientName: string;
+  /**
+   * Review item 6: the patient's ward at handover time — the ward scope
+   * for reads. `null` = legacy handover created before ward scoping;
+   * legacy items stay readable to any signed-in clinician (see
+   * `isHandoverVisibleTo`). New handovers always carry a ward.
+   */
+  ward: Ward | null;
   severity: HandoverSeverity;
   summary: string;
   actionList: string[];
@@ -62,8 +79,8 @@ export interface HandoverItem {
 
 export type NewHandoverInput = Omit<
   HandoverItem,
-  "id" | "fromUserId" | "fromUserName" | "createdAt" | "status" | "acknowledgedAt" | "acknowledgedByUserId" | "acknowledgedByName"
-> & { id?: string };
+  "id" | "fromUserId" | "fromUserName" | "createdAt" | "status" | "acknowledgedAt" | "acknowledgedByUserId" | "acknowledgedByName" | "ward"
+> & { id?: string; ward?: Ward | null };
 
 // ---------------------------------------------------------------------------
 // Audit helpers (H1). `appendSystemAuditLog` takes the actor from the session
@@ -130,9 +147,17 @@ function writeHandovers(items: HandoverItem[]) {
 /**
  * Creates a handover item stamped with the session clinician as author.
  *
+ * Ward (review item 6): the caller's `ward` (the patient's ward) wins;
+ * otherwise the author's ward is used when the author covers exactly
+ * one ward; otherwise the handover carries `ward: null` (legacy-visible).
+ * The panel always passes the patient's ward.
+ *
  * @throws when there is no authenticated session (the write MUST be
  * refused — never fall back to a hardcoded name or to "system admin", and
- * never invent an author name), or when `patientId` / `summary` are empty.
+ * never invent an author name), when `patientId` / `summary` are empty,
+ * or when the author names THEMSELVES as the receiver (review item 5:
+ * the author must never be able to acknowledge their own handover, so
+ * they cannot be their own designated receiver either).
  */
 export function createHandover(input: NewHandoverInput): HandoverItem {
   const clinician = getSessionClinician();
@@ -144,8 +169,17 @@ export function createHandover(input: NewHandoverInput): HandoverItem {
   if (!input.patientId || !input.summary.trim()) {
     throw new Error("A handover requires a patient and a non-empty summary (I-PASS).");
   }
+  if (input.toUserId !== null && input.toUserId === clinician.userId) {
+    throw new Error(
+      "The author cannot name themselves as the receiver of their own handover (review item 5: the author must never acknowledge their own handover)."
+    );
+  }
+  const authorWards = getActiveHospitalUser()?.wards ?? [];
+  const ward =
+    input.ward ?? (authorWards.length === 1 ? authorWards[0] : null);
   const item: HandoverItem = {
     ...input,
+    ward,
     id: input.id || `ho-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     summary: input.summary.trim(),
     actionList: input.actionList.map((a) => a.trim()).filter(Boolean),
@@ -156,9 +190,12 @@ export function createHandover(input: NewHandoverInput): HandoverItem {
     status: "open",
   };
   writeHandovers([item, ...readHandovers()]);
+  // Audit by patient ID only (audit-names follow-up): the audit log
+  // survives sign-out in localStorage, so a patient NAME in this text
+  // would be readable by the next user on a shared device.
   auditHandoverAction(
-    `تسليم مناوبة لمريض ${item.patientName} (خطورة: ${item.severity}) إلى ${item.toUserId ? "طبيب/صيدلي محدد" : "أي مناوب قادم"}.`,
-    `Handed over patient ${item.patientName} (severity: ${item.severity}) to ${item.toUserId ? "a named clinician" : "any on-duty clinician"}.`
+    `تسليم مناوبة للمريض (ID: ${item.patientId}) (خطورة: ${item.severity}) إلى ${item.toUserId ? "طبيب/صيدلي محدد" : "أي مناوب قادم"}.`,
+    `Handed over patient (ID: ${item.patientId}) (severity: ${item.severity}) to ${item.toUserId ? "a named clinician" : "any on-duty clinician"}.`
   );
   return item;
 }
@@ -168,10 +205,21 @@ export function createHandover(input: NewHandoverInput): HandoverItem {
  * ("تأكيد الاستلام"). The acknowledgement is stamped with the acknowledging
  * clinician + timestamp, and is itself an audited action.
  *
- * Idempotent: acknowledging an already-acknowledged item returns it
- * unchanged without writing a second audit entry.
+ * Acknowledgement policy (review item 5): only the designated receiver
+ * may acknowledge. The AUTHOR can never acknowledge their own handover,
+ * and no other clinician may acknowledge a handover addressed to a named
+ * receiver. A handover addressed to "any on-duty clinician"
+ * (`toUserId: null`) may be acknowledged by any authenticated clinician
+ * EXCEPT its author.
  *
- * @throws when there is no authenticated session, or when the id is unknown.
+ * Idempotent: acknowledging an already-acknowledged item returns it
+ * unchanged without writing a second audit entry. The idempotency check
+ * runs BEFORE the policy checks, so re-acknowledging an already-received
+ * handover never throws.
+ *
+ * @throws when there is no authenticated session, when the id is unknown,
+ * when the author tries to acknowledge their own handover, or when a
+ * clinician who is not the designated receiver tries to acknowledge.
  */
 export function acknowledgeHandover(id: string): HandoverItem {
   const clinician = getSessionClinician();
@@ -189,6 +237,16 @@ export function acknowledgeHandover(id: string): HandoverItem {
   if (existing.status === "acknowledged") {
     return existing;
   }
+  if (clinician.userId === existing.fromUserId) {
+    throw new Error(
+      "The author cannot acknowledge their own handover (review item 5)."
+    );
+  }
+  if (existing.toUserId !== null && clinician.userId !== existing.toUserId) {
+    throw new Error(
+      "Only the designated receiver may acknowledge this handover (review item 5)."
+    );
+  }
   const updated: HandoverItem = {
     ...existing,
     status: "acknowledged",
@@ -198,27 +256,81 @@ export function acknowledgeHandover(id: string): HandoverItem {
   };
   const next = items.map((h, i) => (i === idx ? updated : h));
   writeHandovers(next);
+  // Audit by patient ID only (audit-names follow-up): the audit log
+  // survives sign-out in localStorage, so a patient NAME in this text
+  // would be readable by the next user on a shared device.
   auditHandoverAction(
-    `تأكيد استلام تسليم المناوبة لمريض ${updated.patientName} (من ${updated.fromUserName}).`,
-    `Acknowledged receipt of the handover for patient ${updated.patientName} (from ${updated.fromUserName}).`
+    `تأكيد استلام تسليم المناوبة للمريض (ID: ${updated.patientId}) (من ${updated.fromUserName}).`,
+    `Acknowledged receipt of the handover for patient (ID: ${updated.patientId}) (from ${updated.fromUserName}).`
   );
   return updated;
 }
 
-/** Open (unacknowledged) handovers, newest first. */
+// ---------------------------------------------------------------------------
+// Ward-scoped reads (review item 6).
+//
+// Rule — a handover is visible to the session clinician when ANY of these
+// holds:
+//   1. it carries no ward (legacy, created before ward scoping — it stays
+//      readable to any signed-in clinician so pre-existing shift
+//      information is never hidden by the upgrade), or
+//   2. the clinician authored it, or
+//   3. the clinician is its designated receiver, or
+//   4. the handover's ward is one of the clinician's `wards`.
+// A clinician whose user record carries no `wards` (stored before the
+// field existed) has no ward coverage — fail-closed — but still sees
+// their own authored and designated-receiver handovers. With no session
+// nothing is visible. The server-side mirror of this rule (RLS) is still
+// a D3 follow-up; the local store is the enforcement here.
+// ---------------------------------------------------------------------------
+export interface HandoverViewer {
+  userId: string;
+  wards: Ward[];
+}
+
+export function isHandoverVisibleTo(
+  handover: HandoverItem,
+  viewer: HandoverViewer | null
+): boolean {
+  if (!viewer) return false;
+  if (handover.ward == null) return true;
+  if (handover.fromUserId === viewer.userId) return true;
+  if (handover.toUserId !== null && handover.toUserId === viewer.userId) {
+    return true;
+  }
+  return viewer.wards.includes(handover.ward);
+}
+
+function getSessionViewer(): HandoverViewer | null {
+  const clinician = getSessionClinician();
+  if (!clinician) return null;
+  return {
+    userId: clinician.userId,
+    wards: getActiveHospitalUser()?.wards ?? [],
+  };
+}
+
+/** Open (unacknowledged) handovers visible to the session clinician, newest first. */
 export function listOpenHandovers(): HandoverItem[] {
-  return readHandovers().filter((h) => h.status === "open");
+  const viewer = getSessionViewer();
+  return readHandovers().filter(
+    (h) => h.status === "open" && isHandoverVisibleTo(h, viewer)
+  );
 }
 
-/** All handovers for one patient, newest first (open + acknowledged). */
+/** All handovers for one patient visible to the session clinician, newest first (open + acknowledged). */
 export function listHandoversForPatient(patientId: string): HandoverItem[] {
-  return readHandovers().filter((h) => h.patientId === patientId);
+  const viewer = getSessionViewer();
+  return readHandovers().filter(
+    (h) => h.patientId === patientId && isHandoverVisibleTo(h, viewer)
+  );
 }
 
-/** All handovers, newest first. Read-only snapshots — mutating a returned
+/** All handovers visible to the session clinician, newest first. Read-only snapshots — mutating a returned
  * object never touches the store (entries are re-read from storage). */
 export function listAllHandovers(): HandoverItem[] {
-  return readHandovers();
+  const viewer = getSessionViewer();
+  return readHandovers().filter((h) => isHandoverVisibleTo(h, viewer));
 }
 
 // NOTE (deliberate omission): there is NO update/edit function for handover

@@ -4,6 +4,7 @@
  */
 
 import { getSessionClinician } from './localAuth';
+import type { Ward } from '../types/clinical';
 
 export type HospitalUserRole =
   | 'system_admin'
@@ -31,6 +32,18 @@ export interface HospitalUser {
   phone: string;
   role: HospitalUserRole;
   departmentWard: string;
+  /**
+   * Phase 2 (H1 review item 6) — the wards this clinician covers, in the
+   * same `Ward` value space as `Patient.ward`. This is the structured
+   * counterpart of the free-text `departmentWard` display string, and the
+   * ward-scoped handover reads (`src/lib/handover.ts`) match against it.
+   * Seeded from each user's `departmentWard` text below. Users stored
+   * before this field existed carry no `wards` — they have NO ward
+   * coverage (fail-closed: they see only handovers they authored or are
+   * the designated receiver of) until an admin sets their wards. There
+   * is deliberately no ward-assignment UI in this batch.
+   */
+  wards?: Ward[];
   licenseBadge: string;
   status: 'active' | 'on_duty' | 'suspended';
   isPrimarySystemAdmin?: boolean;
@@ -201,6 +214,8 @@ export const DEFAULT_HOSPITAL_USERS: HospitalUser[] = [
     phone: '+967-777-000-357',
     role: 'system_admin',
     departmentWard: 'الإدارة العامة للنظام + العناية المركزة والقلب (All Wards / ICU / CCU)',
+    // Review item 6: "All Wards" — the system admin covers every ward.
+    wards: ['ICU', 'CCU', 'InternalMedicine', 'Surgery', 'Oncology', 'Pediatrics', 'Nephrology'],
     licenseBadge: 'SYS-ADMIN-001 • BCPS',
     status: 'on_duty',
     isPrimarySystemAdmin: true,
@@ -218,6 +233,8 @@ export const DEFAULT_HOSPITAL_USERS: HospitalUser[] = [
     phone: '+967-771-240-112',
     role: 'clinical_pharmacist',
     departmentWard: 'العناية المركزة (ICU) & قسم الطوارئ',
+    // Review item 6: ICU only — Emergency has no `Ward` value.
+    wards: ['ICU'],
     licenseBadge: 'PHARM-ICU-104 • BCCCP',
     status: 'on_duty',
     permissions: [...ROLE_DEFAULT_PERMISSIONS.clinical_pharmacist],
@@ -234,6 +251,8 @@ export const DEFAULT_HOSPITAL_USERS: HospitalUser[] = [
     phone: '+967-773-890-445',
     role: 'clinical_pharmacist',
     departmentWard: 'عناية القلب (CCU) & الباطنية',
+    // Review item 6: CCU + Internal Medicine (الباطنية).
+    wards: ['CCU', 'InternalMedicine'],
     licenseBadge: 'PHARM-CCU-208 • BCCP',
     status: 'active',
     permissions: [...ROLE_DEFAULT_PERMISSIONS.clinical_pharmacist],
@@ -250,6 +269,8 @@ export const DEFAULT_HOSPITAL_USERS: HospitalUser[] = [
     phone: '+967-770-512-908',
     role: 'clinical_pharmacist',
     departmentWard: 'قسم الأطفال وحديثي الولادة (Pediatrics & NICU)',
+    // Review item 6: Pediatrics only (NICU has no `Ward` value).
+    wards: ['Pediatrics'],
     licenseBadge: 'PHARM-PEDS-312 • BCPPS',
     status: 'on_duty',
     permissions: [...ROLE_DEFAULT_PERMISSIONS.clinical_pharmacist],
@@ -266,6 +287,8 @@ export const DEFAULT_HOSPITAL_USERS: HospitalUser[] = [
     phone: '+967-777-611-209',
     role: 'attending_physician',
     departmentWard: 'العناية المركزة (ICU) & الباطنية (Internal Medicine)',
+    // Review item 6: ICU + Internal Medicine.
+    wards: ['ICU', 'InternalMedicine'],
     licenseBadge: 'MD-CONS-401 • ICU',
     status: 'active',
     permissions: [...ROLE_DEFAULT_PERMISSIONS.attending_physician],
@@ -282,6 +305,8 @@ export const DEFAULT_HOSPITAL_USERS: HospitalUser[] = [
     phone: '+967-735-901-882',
     role: 'resident_intern',
     departmentWard: 'الأجنحة الداخلية والمطابقة الدوائية (MedRec & Internal Med)',
+    // Review item 6: Internal Medicine.
+    wards: ['InternalMedicine'],
     licenseBadge: 'PGY1-RES-509',
     status: 'active',
     permissions: [...ROLE_DEFAULT_PERMISSIONS.resident_intern],

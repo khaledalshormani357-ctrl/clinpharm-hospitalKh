@@ -173,8 +173,11 @@ export function PatientDetailsModal({
     );
     onAddIntervention(newInt);
     auditClinicalAction(
-      `توثيق تدخل صيدلاني إكلينيكي (من مرجع الحالة) للمريض ${newInt.patientName} (${newInt.mrn}) — ${newInt.drpType} / ${newInt.medicationInvolved}.`,
-      `Documented a clinical pharmacy intervention (from the case reference) for patient ${newInt.patientName} (${newInt.mrn}) — ${newInt.drpType} / ${newInt.medicationInvolved}.`
+      // Audit by patient ID only (H1 review — audit names): the audit log
+      // survives sign-out in localStorage, so a patient NAME or MRN in
+      // this text would be readable by the next user on a shared device.
+      `توثيق تدخل صيدلاني إكلينيكي (من مرجع الحالة) للمريض (ID: ${newInt.patientId}) — ${newInt.drpType} / ${newInt.medicationInvolved}.`,
+      `Documented a clinical pharmacy intervention (from the case reference) for patient (ID: ${newInt.patientId}) — ${newInt.drpType} / ${newInt.medicationInvolved}.`
     );
     setLogAuthError(null);
     setLoggedIdx(idx);

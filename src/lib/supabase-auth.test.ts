@@ -161,4 +161,39 @@ describe("Supabase auth flow helpers & Safe Sign-Out Safeguards", () => {
     expect(syncQueue.list()[0].payload.title).toBe("Local-identity archive round-trip");
     expect(syncQueue.list()[0].authorId).toBe("user-admin-khaled-shormani");
   });
+
+  it("sign-out probe does not burn sync attempts (review item 7)", async () => {
+    syncQueue.enqueue({
+      id: "case-7777",
+      entityId: "7777",
+      operation: "create",
+      table: "clinical_cases",
+      payload: { id: "7777", title: "Sign-out probe must not burn attempts" },
+    });
+
+    // Forced signOut with default archivePending=true. The Supabase
+    // client is mocked (truthy), so signOut attempts a flush with the
+    // known-absent executor before archiving.
+    const result = await authService.signOut({ force: true, archivePending: true });
+
+    // The sign-out result is a union over its branches; the probe
+    // outcome fields only exist on the completed-sign-out branch.
+    const probe = result as unknown as {
+      syncAttempted?: boolean;
+      syncSucceeded?: boolean;
+    };
+    expect(probe.syncAttempted).toBe(true);
+    expect(probe.syncSucceeded).toBe(false);
+    expect(syncQueue.list()).toHaveLength(0);
+
+    // The archived item still has 0 attempts — the failed probe recorded
+    // its error honestly (lastError) without consuming the retry budget.
+    const archived = JSON.parse(
+      localStorage.getItem("clinpharm-unsynced-archive-user-admin-khaled-shormani") ||
+        "[]"
+    ) as { attempts?: number; lastError?: string }[];
+    expect(archived).toHaveLength(1);
+    expect(archived[0].attempts).toBe(0);
+    expect(archived[0].lastError).toMatch(/No live sync executor/);
+  });
 });

@@ -148,8 +148,11 @@ export function DocumentationPanel({
     );
     onAddIntervention(newItem);
     auditClinicalAction(
-      `توثيق تدخل صيدلاني إكلينيكي جديد للمريض ${newItem.patientName} (${newItem.mrn}) — ${newItem.drpType} / ${newItem.medicationInvolved}.`,
-      `Documented a new clinical pharmacy intervention for patient ${newItem.patientName} (${newItem.mrn}) — ${newItem.drpType} / ${newItem.medicationInvolved}.`
+      // Audit by patient ID only (H1 review — audit names): the audit log
+      // survives sign-out in localStorage, so a patient NAME or MRN in
+      // this text would be readable by the next user on a shared device.
+      `توثيق تدخل صيدلاني إكلينيكي جديد للمريض (ID: ${newItem.patientId}) — ${newItem.drpType} / ${newItem.medicationInvolved}.`,
+      `Documented a new clinical pharmacy intervention for patient (ID: ${newItem.patientId}) — ${newItem.drpType} / ${newItem.medicationInvolved}.`
     );
     setAuthError(null);
     setIsModalOpen(false);
@@ -177,8 +180,11 @@ export function DocumentationPanel({
     const item = interventions.find(i => i.id === id);
     onUpdateStatus(id, status, feedback);
     auditClinicalAction(
-      `تغيير حالة التدخل السريري للمريض ${item?.patientName ?? id} (${item?.mrn ?? ''}) إلى ${status}.`,
-      `Changed the clinical intervention status for patient ${item?.patientName ?? id} (${item?.mrn ?? ''}) to ${status}.`
+      // Audit by patient ID only (H1 review — audit names): the audit log
+      // survives sign-out in localStorage, so a patient NAME or MRN in
+      // this text would be readable by the next user on a shared device.
+      `تغيير حالة التدخل السريري للمريض (ID: ${item?.patientId ?? id}) إلى ${status}.`,
+      `Changed the clinical intervention status for patient (ID: ${item?.patientId ?? id}) to ${status}.`
     );
   };
 

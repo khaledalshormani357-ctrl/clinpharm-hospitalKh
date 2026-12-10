@@ -5,7 +5,22 @@ vi.mock("./localAuth", () => ({
   isAuthenticated: vi.fn(() => false),
 }));
 
+// The audit log's persistence is window-gated in usersManager and the
+// vitest environment is node, so audit entries never reach localStorage
+// here. Wrap the real appendSystemAuditLog so the audit TEXT can still
+// be asserted from the recorded calls; every other usersManager export
+// stays real (the ward tests need the real users directory).
+vi.mock("./usersManager", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("./usersManager")>();
+  const wrapped = vi.fn((...args: Parameters<typeof actual.appendSystemAuditLog>) =>
+    actual.appendSystemAuditLog(...args)
+  );
+  return { ...actual, appendSystemAuditLog: wrapped };
+});
+
 import { getSessionClinician } from "./localAuth";
+import { appendSystemAuditLog } from "./usersManager";
 import {
   buildClinicalIntervention,
   normalizeAuthor,
@@ -65,6 +80,7 @@ beforeEach(() => {
     new MemoryStorage();
   mockSession.mockReset();
   mockSession.mockReturnValue(CLINICIAN_A);
+  vi.mocked(appendSystemAuditLog).mockClear();
 });
 
 const baseInterventionInput = {
@@ -156,7 +172,7 @@ describe("H1 (b) — per-author outbox: archived items keep their original autho
     expect(localStorage.getItem(archiveKey)).toBeNull();
   });
 
-  it("a coalesced update by a later clinician re-stamps the pending op to the latest writer", () => {
+  it("a coalesced update by a later clinician keeps the ORIGINAL author (review item 8) and records the editor in lastModifiedBy", () => {
     mockSession.mockReturnValue(CLINICIAN_A);
     syncQueue.enqueue({
       id: "case-pt-9",
@@ -165,6 +181,7 @@ describe("H1 (b) — per-author outbox: archived items keep their original autho
       table: "clinical_cases",
       payload: { id: "pt-9", title: "v1" },
     });
+    const before = syncQueue.list()[0];
     mockSession.mockReturnValue(CLINICIAN_B);
     const merged = syncQueue.enqueue({
       id: "case-pt-9",
@@ -174,7 +191,12 @@ describe("H1 (b) — per-author outbox: archived items keep their original autho
       payload: { title: "v2" },
     });
     expect(merged).toHaveLength(1);
-    expect(merged[0].authorId).toBe("user-b");
+    // The merge must NOT re-attribute the originally queued operation.
+    expect(merged[0].authorId).toBe("user-a");
+    expect(merged[0].lastModifiedBy).toBe("user-b");
+    expect(merged[0].createdAt).toBe(before.createdAt);
+    expect(merged[0].payload.title).toBe("v2");
+    expect(merged[0].version).toBe(2);
   });
 });
 
@@ -246,6 +268,192 @@ describe("H1 (c) — handover create → acknowledge flow", () => {
 
   it("acknowledging an unknown id throws", () => {
     expect(() => acknowledgeHandover("ho-does-not-exist")).toThrow(/not found/);
+  });
+});
+
+describe("H1 review items 4–8 + audit names", () => {
+  const handoverInput = {
+    patientId: "pt-1",
+    patientName: "Test Patient",
+    severity: "watcher" as const,
+    summary: "Stable overnight, watch SCr.",
+    actionList: ["Recheck SCr in the morning"],
+    contingency: "If SCr rises above 2.0 then hold the next dose.",
+    toUserId: null,
+  };
+
+  // Seeded users (src/lib/usersManager.ts DEFAULT_HOSPITAL_USERS):
+  // Sarah covers ICU only, Ahmed covers CCU + InternalMedicine.
+  const CLINICIAN_SARAH = {
+    userId: "user-pharm-sarah",
+    nameAr: "د. سارة المنصوري",
+    nameEn: "Dr. Sarah Al-Mansouri",
+    role: "clinical_pharmacist",
+  };
+  const CLINICIAN_AHMED = {
+    userId: "user-pharm-ahmed",
+    nameAr: "د. أحمد الكحلاني",
+    nameEn: "Dr. Ahmed Al-Kahlani",
+    role: "clinical_pharmacist",
+  };
+  const CLINICIAN_REEM = {
+    userId: "user-pharm-reem",
+    nameAr: "د. ريم الحمادي",
+    nameEn: "Dr. Reem Al-Hammadi",
+    role: "clinical_pharmacist",
+  };
+  const CLINICIAN_TARIQ = {
+    userId: "user-phys-tariq",
+    nameAr: "د. طارق السامعي",
+    nameEn: "Dr. Tariq Al-Samei",
+    role: "attending_physician",
+  };
+
+  describe("item 5 — acknowledgement is receiver-only", () => {
+    it("rejects acknowledgement by the author of their own handover", () => {
+      const created = createHandover(handoverInput);
+      expect(() => acknowledgeHandover(created.id)).toThrow(
+        /author cannot acknowledge their own handover/
+      );
+      expect(listOpenHandovers()).toHaveLength(1);
+    });
+
+    it("rejects acknowledgement by a clinician who is not the designated receiver", () => {
+      const created = createHandover({ ...handoverInput, toUserId: "user-b" });
+      mockSession.mockReturnValue(CLINICIAN_TARIQ);
+      expect(() => acknowledgeHandover(created.id)).toThrow(
+        /Only the designated receiver/
+      );
+      expect(listOpenHandovers()).toHaveLength(1);
+    });
+
+    it("accepts acknowledgement by the designated receiver", () => {
+      const created = createHandover({ ...handoverInput, toUserId: "user-b" });
+      mockSession.mockReturnValue(CLINICIAN_B);
+      const acked = acknowledgeHandover(created.id);
+      expect(acked.status).toBe("acknowledged");
+      expect(acked.acknowledgedByUserId).toBe("user-b");
+    });
+
+    it("accepts acknowledgement by any clinician except the author when no receiver is named", () => {
+      const created = createHandover(handoverInput);
+      mockSession.mockReturnValue(CLINICIAN_TARIQ);
+      const acked = acknowledgeHandover(created.id);
+      expect(acked.status).toBe("acknowledged");
+      expect(acked.acknowledgedByUserId).toBe("user-phys-tariq");
+    });
+
+    it("refuses to create a handover whose receiver is the author themselves", () => {
+      expect(() =>
+        createHandover({ ...handoverInput, toUserId: "user-a" })
+      ).toThrow(/cannot name themselves as the receiver/);
+      expect(listAllHandovers()).toHaveLength(0);
+    });
+  });
+
+  describe("item 6 — ward-scoped reads", () => {
+    it("stamps the patient's ward at creation and shows it only to the same ward", () => {
+      mockSession.mockReturnValue(CLINICIAN_SARAH);
+      const created = createHandover({ ...handoverInput, ward: "ICU" });
+      expect(created.ward).toBe("ICU");
+      expect(listAllHandovers()).toHaveLength(1);
+
+      // Ahmed covers CCU + InternalMedicine — an ICU handover is hidden.
+      mockSession.mockReturnValue(CLINICIAN_AHMED);
+      expect(listAllHandovers()).toHaveLength(0);
+      expect(listOpenHandovers()).toHaveLength(0);
+      expect(listHandoversForPatient("pt-1")).toHaveLength(0);
+
+      // Tariq covers ICU — visible again.
+      mockSession.mockReturnValue(CLINICIAN_TARIQ);
+      expect(listAllHandovers()).toHaveLength(1);
+    });
+
+    it("the author still sees their own handover in another ward", () => {
+      mockSession.mockReturnValue(CLINICIAN_SARAH);
+      createHandover({ ...handoverInput, ward: "CCU" });
+      expect(listAllHandovers()).toHaveLength(1);
+    });
+
+    it("the designated receiver still sees a handover in another ward", () => {
+      mockSession.mockReturnValue(CLINICIAN_SARAH);
+      createHandover({
+        ...handoverInput,
+        ward: "ICU",
+        toUserId: "user-pharm-reem",
+      });
+      // Reem covers Pediatrics only — but she is the named receiver.
+      mockSession.mockReturnValue(CLINICIAN_REEM);
+      expect(listAllHandovers()).toHaveLength(1);
+    });
+
+    it("a legacy handover with no ward stays visible to any signed-in clinician", () => {
+      // user-a has no wards in the directory: no ward passed, no
+      // single-ward fallback, so the handover carries ward null.
+      const created = createHandover(handoverInput);
+      expect(created.ward).toBeNull();
+      mockSession.mockReturnValue(CLINICIAN_AHMED);
+      expect(listAllHandovers()).toHaveLength(1);
+    });
+
+    it("falls back to the author's single ward when no ward is passed", () => {
+      mockSession.mockReturnValue(CLINICIAN_SARAH);
+      const created = createHandover(handoverInput);
+      expect(created.ward).toBe("ICU");
+
+      // Ahmed covers two wards — no single ward to fall back to.
+      mockSession.mockReturnValue(CLINICIAN_AHMED);
+      const second = createHandover({ ...handoverInput, patientId: "pt-2" });
+      expect(second.ward).toBeNull();
+    });
+
+    it("shows nothing with no session", () => {
+      createHandover(handoverInput);
+      mockSession.mockReturnValue(null);
+      expect(listAllHandovers()).toHaveLength(0);
+      expect(listOpenHandovers()).toHaveLength(0);
+      expect(listHandoversForPatient("pt-1")).toHaveLength(0);
+    });
+  });
+
+  describe("item 4 — a handover survives its patient's deletion (null patient_id)", () => {
+    it("create still requires a patient", () => {
+      expect(() => createHandover({ ...handoverInput, patientId: null })).toThrow(
+        /requires a patient/
+      );
+    });
+
+    it("a stored handover with a null patient id is listed and never crashes a patient query", () => {
+      const created = createHandover(handoverInput);
+      const stored = JSON.parse(
+        localStorage.getItem(HANDOVER_STORAGE_KEY) || "[]"
+      ) as { patientId: string | null }[];
+      stored[0].patientId = null;
+      localStorage.setItem(HANDOVER_STORAGE_KEY, JSON.stringify(stored));
+
+      expect(listAllHandovers()).toHaveLength(1);
+      expect(listAllHandovers()[0].id).toBe(created.id);
+      expect(listAllHandovers()[0].patientId).toBeNull();
+      expect(listHandoversForPatient("pt-1")).toHaveLength(0);
+    });
+  });
+
+  describe("audit names — audit text carries the patient ID, never the name", () => {
+    it("handover create + acknowledge audit entries contain the patient ID and no patient name", () => {
+      const created = createHandover(handoverInput);
+      mockSession.mockReturnValue(CLINICIAN_B);
+      acknowledgeHandover(created.id);
+
+      const auditSpy = vi.mocked(appendSystemAuditLog);
+      const handoverCalls = auditSpy.mock.calls.filter(
+        (call) => call[2] === "HANDOVER"
+      );
+      expect(handoverCalls.length).toBeGreaterThanOrEqual(2);
+      for (const [actionAr, actionEn] of handoverCalls) {
+        expect(`${actionAr} ${actionEn}`).toContain("ID: pt-1");
+        expect(`${actionAr} ${actionEn}`).not.toContain("Test Patient");
+      }
+    });
   });
 });
 

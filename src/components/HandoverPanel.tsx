@@ -96,6 +96,8 @@ export function HandoverPanel({ patients, lang }: HandoverPanelProps) {
       const created = createHandover({
         patientId: pt.id,
         patientName: lang === "ar" ? pt.name : pt.nameEn,
+        // Review item 6: the handover is scoped to the patient's ward.
+        ward: pt.ward,
         severity,
         summary,
         actionList: actionsText.split("\n").map((a) => a.trim()).filter(Boolean),
