@@ -208,9 +208,12 @@ describe("H3 server security (live loopback)", () => {
   });
 
   it("rate limit answers 429 with Retry-After past the limit", async () => {
-    // A second app with a tiny limit so the test stays fast; its buckets
+    // The health probe carries its OWN stricter pre-auth limiter (review
+    // fix, PR #12) — it is the only route limited before auth — so this
+    // test sets CLINPHARM_PRE_AUTH_RATE_LIMIT_MAX, not the global max. A
+    // second app with a tiny limit so the test stays fast; its buckets
     // are independent of the main app's.
-    process.env.CLINPHARM_RATE_LIMIT_MAX = "3";
+    process.env.CLINPHARM_PRE_AUTH_RATE_LIMIT_MAX = "3";
     process.env.CLINPHARM_RATE_LIMIT_WINDOW_MS = "60000";
     const app = await createApp({ serveDistOnly: true });
     const started = await listenOnLoopback(app);
@@ -229,9 +232,137 @@ describe("H3 server security (live loopback)", () => {
       }
       expect(statuses).toEqual([200, 200, 200, 429]);
     } finally {
+      delete process.env.CLINPHARM_PRE_AUTH_RATE_LIMIT_MAX;
+      delete process.env.CLINPHARM_RATE_LIMIT_WINDOW_MS;
+      await closeServer(started.server);
+    }
+  });
+
+  it("auth runs before the global limiter: unauthenticated requests still get 401 after the authenticated bucket is exhausted (PR #12 review fix 2)", async () => {
+    // Before the fix the global limiter ran before auth, so any
+    // unauthenticated caller could exhaust the shared bucket and block
+    // everyone. Now the bucket only ever sees authenticated traffic.
+    process.env.CLINPHARM_RATE_LIMIT_MAX = "2";
+    process.env.CLINPHARM_RATE_LIMIT_WINDOW_MS = "60000";
+    const app = await createApp({ serveDistOnly: true });
+    const started = await listenOnLoopback(app);
+    try {
+      const chat = (headers: Record<string, string>) =>
+        fetch(`${started.baseUrl}/api/copilot/chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...headers },
+          body: JSON.stringify({ query: "renal dose" }),
+        });
+      // Two authenticated calls fill the bucket (503 AI_UNAVAILABLE is
+      // the honest answer, and it still counts toward the limit).
+      expect((await chat(authHeaders)).status).toBe(503);
+      expect((await chat(authHeaders)).status).toBe(503);
+      // Third authenticated call is rate-limited.
+      expect((await chat(authHeaders)).status).toBe(429);
+      // But an unauthenticated call is still answered 401 by auth first —
+      // never 429 — even though the bucket is exhausted.
+      const unauth = await chat({});
+      expect(unauth.status).toBe(401);
+      expect((await unauth.json()).code).toBe("UNAUTHORIZED");
+    } finally {
       delete process.env.CLINPHARM_RATE_LIMIT_MAX;
       delete process.env.CLINPHARM_RATE_LIMIT_WINDOW_MS;
       await closeServer(started.server);
+    }
+  });
+
+  it("trust proxy separates per-IP buckets from X-Forwarded-For, and without it the header is ignored (PR #12 review fix 2)", async () => {
+    const chat = (base: string, xff: string) =>
+      fetch(`${base}/api/copilot/chat`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Forwarded-For": xff,
+          ...authHeaders,
+        },
+        body: JSON.stringify({ query: "renal dose" }),
+      });
+
+    // With CLINPHARM_TRUST_PROXY=1, different X-Forwarded-For values are
+    // different buckets: two calls from 10.0.0.1 fill its bucket, a third
+    // is 429, but 10.0.0.2 still gets through.
+    process.env.CLINPHARM_TRUST_PROXY = "1";
+    process.env.CLINPHARM_RATE_LIMIT_MAX = "2";
+    process.env.CLINPHARM_RATE_LIMIT_WINDOW_MS = "60000";
+    const trustedApp = await createApp({ serveDistOnly: true });
+    const trusted = await listenOnLoopback(trustedApp);
+    try {
+      expect((await chat(trusted.baseUrl, "10.0.0.1")).status).toBe(503);
+      expect((await chat(trusted.baseUrl, "10.0.0.1")).status).toBe(503);
+      expect((await chat(trusted.baseUrl, "10.0.0.1")).status).toBe(429);
+      expect((await chat(trusted.baseUrl, "10.0.0.2")).status).toBe(503);
+    } finally {
+      await closeServer(trusted.server);
+    }
+
+    // Without trust proxy the header is ignored: all callers share the
+    // loopback bucket, so the third call is 429 whatever X-Forwarded-For
+    // it claims.
+    delete process.env.CLINPHARM_TRUST_PROXY;
+    const directApp = await createApp({ serveDistOnly: true });
+    const direct = await listenOnLoopback(directApp);
+    try {
+      expect((await chat(direct.baseUrl, "10.0.0.1")).status).toBe(503);
+      expect((await chat(direct.baseUrl, "10.0.0.2")).status).toBe(503);
+      expect((await chat(direct.baseUrl, "10.0.0.3")).status).toBe(429);
+    } finally {
+      delete process.env.CLINPHARM_RATE_LIMIT_MAX;
+      delete process.env.CLINPHARM_RATE_LIMIT_WINDOW_MS;
+      await closeServer(direct.server);
+    }
+  });
+
+  it("fetch-pdf sanitizes bookId: a traversal cannot read a PDF outside the vault (PR #12 review fix 1)", async () => {
+    // The vault dir (/tmp/clinpharm-books-vault/pdfs) does not exist in a
+    // test checkout, so create it with a decoy: a legit PDF inside the
+    // vault and a SECRET PDF one level up, outside it. The unsanitized
+    // code would have served the secret file for bookId=../secret.
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const vaultDir = "/tmp/clinpharm-books-vault";
+    const pdfsDir = path.join(vaultDir, "pdfs");
+    fs.mkdirSync(pdfsDir, { recursive: true });
+    fs.writeFileSync(path.join(pdfsDir, "legit.pdf"), "%PDF-1.4 legit-test");
+    fs.writeFileSync(path.join(vaultDir, "secret.pdf"), "%PDF-1.4 SECRET-MARKER");
+
+    // Any upstream Drive fetch must fail fast instead of touching the
+    // network; loopback calls to the test server still go through.
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = ((url: unknown, init?: unknown) => {
+      const u = String(url);
+      if (u.includes("127.0.0.1") || u.includes("localhost")) {
+        return (realFetch as typeof fetch)(u as never, init as never);
+      }
+      return Promise.reject(new Error("network disabled in test"));
+    }) as typeof fetch;
+
+    try {
+      const unknownFileId = "ZZZZZZZZ"; // valid format, not in the vault map
+      const legit = await fetch(
+        `${baseUrl}/api/drive/fetch-pdf?fileId=${unknownFileId}&bookId=legit`,
+        { headers: authHeaders }
+      );
+      expect(legit.status).toBe(200);
+      expect(legit.headers.get("content-type")).toContain("application/pdf");
+      expect(await legit.text()).toContain("legit-test");
+
+      for (const traversal of ["../secret", "..%2Fsecret", "..%2F..%2Fsecret"]) {
+        const res = await fetch(
+          `${baseUrl}/api/drive/fetch-pdf?fileId=${unknownFileId}&bookId=${traversal}`,
+          { headers: authHeaders }
+        );
+        expect(res.status).not.toBe(200);
+        expect(res.headers.get("content-type")).not.toContain("application/pdf");
+        expect(await res.text()).not.toContain("SECRET-MARKER");
+      }
+    } finally {
+      globalThis.fetch = realFetch;
+      fs.rmSync(vaultDir, { recursive: true, force: true });
     }
   });
 });

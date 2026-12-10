@@ -25,10 +25,38 @@ import {
   buildNotebookLmGrounding,
   synthesizeGroundedNotebookAnswer,
   GroundedNotebookSource,
-  MatchedLocalSeedDdi
+  MatchedLocalSeedDdi,
+  NotebookLmGroundingBundle
 } from '../lib/notebookLmEngine';
 import { serverApiHeaders } from '../lib/serverApi';
 import { hydrateSyncedFullBooks } from '../lib/googleDrive/fullBookIdb';
+
+// Review fix (PR #12): the chat request payload, built as a pure function
+// so its shape is unit-testable. Patient data is NEVER sent to the server:
+// the server chat endpoint answers 503 by design (owner decision D2 —
+// the Gemini backend is gone), and the local synthesis below uses the
+// grounding bundle in-app. Only the query, history, role, and
+// book/reference context travel — `patientContext` (name, MRN, diagnoses,
+// allergies, labs, MAR, home meds) stays on the device.
+export function buildCopilotChatPayload(args: {
+  query: string;
+  lang: Language;
+  history: { role: string; text: string }[];
+  rolePersona: string;
+  groundingBundle: Pick<
+    NotebookLmGroundingBundle,
+    'referenceContext' | 'notebookSourcesContext'
+  >;
+}): Record<string, unknown> {
+  return {
+    query: args.query,
+    lang: args.lang,
+    history: args.history,
+    rolePersona: args.rolePersona,
+    referenceContext: args.groundingBundle.referenceContext,
+    verbatimLibraryContext: args.groundingBundle.notebookSourcesContext
+  };
+}
 
 interface Message {
   id: string;
@@ -202,15 +230,13 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
       // 1. Run NotebookLM Deep Multi-Token Bilingual Reference Retrieval across all 7 books & local seed-table DDI DB
       const groundingBundle = buildNotebookLmGrounding(currentInput, lang, currentPatient);
 
-      const requestPayload = {
+      const requestPayload = buildCopilotChatPayload({
         query: currentInput,
         lang,
         history: historyForApi,
         rolePersona,
-        patientContext: groundingBundle.patientContext,
-        referenceContext: groundingBundle.referenceContext,
-        verbatimLibraryContext: groundingBundle.notebookSourcesContext
-      };
+        groundingBundle
+      });
 
       // H3 + owner decision D2: only the same-origin local server is
       // called. The external Gemini-backed hosts were removed, and the

@@ -160,6 +160,16 @@ function extractForwardCookies(headers: Headers): string {
 //   so the server token has a second header. When no token is configured
 //   the API fails closed (503) instead of serving unauthenticated.
 // * Rate limiting: in-memory per-IP buckets, env-tunable for tests.
+//   Order matters (review fix, PR #12): auth runs BEFORE the global
+//   limiter, so an unauthenticated caller can never exhaust the shared
+//   bucket — auth answers 401 first. The public health probe is the only
+//   route that is limited before auth, with its own stricter pre-auth
+//   bucket (CLINPHARM_PRE_AUTH_RATE_LIMIT_MAX, default 60/15min). The
+//   per-IP key comes from req.ip, which trusts X-Forwarded-For only for
+//   the configured number of proxy hops (CLINPHARM_TRUST_PROXY, default
+//   0 = direct; set 1 behind Cloud Run / a single proxy). The buckets
+//   live in process memory only: they do not work across multiple server
+//   instances — a multi-instance deployment needs a shared store.
 // ---------------------------------------------------------------------------
 
 const DEFAULT_CORS_ORIGINS = [
@@ -279,8 +289,33 @@ function driveRateLimitMax(): number {
   return raw > 0 ? raw : 20;
 }
 
+// Review fix (PR #12): the public surface (the health probe) carries its
+// OWN stricter pre-auth limiter instead of sharing the global one. The
+// global limiter used to run before auth, so any unauthenticated caller
+// could exhaust the shared bucket and block everyone; now auth runs first
+// and the global limiter only ever sees authenticated traffic.
+function preAuthRateLimitMax(): number {
+  const raw = Number(process.env.CLINPHARM_PRE_AUTH_RATE_LIMIT_MAX || 0);
+  return raw > 0 ? raw : 60;
+}
+
+// Review fix (PR #12): how many proxy hops Express trusts when deriving
+// req.ip from X-Forwarded-For. Default 0 (direct connection; the header
+// is ignored). Behind a single proxy (e.g. Cloud Run) the operator sets
+// CLINPHARM_TRUST_PROXY=1 so per-IP buckets are per real client instead
+// of one shared bucket keyed on the proxy's address. Set it to the actual
+// number of trusted hops — never higher, or a client can spoof its IP.
+function trustProxyHops(): number {
+  const raw = Number(process.env.CLINPHARM_TRUST_PROXY || 0);
+  return Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : 0;
+}
+
 export async function createApp(options?: { serveDistOnly?: boolean }) {
   const app = express();
+
+  // Review fix (PR #12): how many proxy hops to trust for req.ip (see
+  // trustProxyHops()). Must be set before any rate limiter reads req.ip.
+  app.set('trust proxy', trustProxyHops());
 
   // CORS allow-list only (H3): the previous `*` let any website call the
   // API from a browser. Same-origin clients send no cross-origin Origin;
@@ -310,35 +345,44 @@ export async function createApp(options?: { serveDistOnly?: boolean }) {
 
   app.use(express.json({ limit: '12mb' }));
 
-  // Global per-IP rate limit on every /api route (including the public
-  // health probe, which is cheap but still a DoS surface).
-  app.use(
-    '/api',
-    createRateLimiter({ max: apiRateLimitMax(), windowMs: apiRateLimitWindowMs() })
-  );
-
   // Public liveness probe — deliberately NOT behind auth: it reveals no
   // data and no key material, and clients + the Drive bridge use it to
   // detect whether this server is reachable. It reports the real state
   // honestly (H3): live AI is gone (owner decision D2), so liveAiReady
   // is false and hasApiKey is false.
-  app.get('/api/copilot/health', (_req, res) => {
-    res.json({
-      ok: true,
-      liveAiReady: false,
-      aiAvailable: false,
-      hasApiKey: false,
-      aiProvider: 'none',
-      mode: 'Local reference only — live AI disabled by owner decision (D2)',
-      libraryBooksCount: 7,
-      libraryChaptersCount: 47
-    });
-  });
+  //
+  // Review fix (PR #12): the probe carries its own stricter pre-auth
+  // limiter (default 60/15min) instead of the global one.
+  app.get(
+    '/api/copilot/health',
+    createRateLimiter({ max: preAuthRateLimitMax(), windowMs: apiRateLimitWindowMs() }),
+    (_req, res) => {
+      res.json({
+        ok: true,
+        liveAiReady: false,
+        aiAvailable: false,
+        hasApiKey: false,
+        aiProvider: 'none',
+        mode: 'Local reference only — live AI disabled by owner decision (D2)',
+        libraryBooksCount: 7,
+        libraryChaptersCount: 47
+      });
+    }
+  );
 
   // Auth on every remaining /api route (H3). Registered after the health
-  // probe so the probe stays public; everything below inherits it,
-  // including the /api 404 handler.
+  // probe so the probe stays public, and BEFORE the global rate limiter
+  // (review fix, PR #12): an unauthenticated caller must get 401 from
+  // auth — a cheap constant-time compare — and can never exhaust the
+  // shared rate-limit bucket. Everything below inherits auth, including
+  // the /api 404 handler.
   app.use('/api', requireApiAuth);
+
+  // Global per-IP rate limit on every authenticated /api route.
+  app.use(
+    '/api',
+    createRateLimiter({ max: apiRateLimitMax(), windowMs: apiRateLimitWindowMs() })
+  );
 
   // Copilot chat (H3 + owner decision D2): the live Gemini backend is
   // removed entirely — there is no AI provider key in this app. The
@@ -488,7 +532,13 @@ export async function createApp(options?: { serveDistOnly?: boolean }) {
     async (req, res) => {
     try {
       const fileId = String(req.query.fileId || '').trim();
-      const targetBookId = String(req.query.bookId || '').trim();
+      // Review fix (PR #12): sanitize exactly like the sibling
+      // /api/books/server-vault/:bookId route — the raw query value used
+      // to flow into path.join() below, letting an authenticated caller
+      // read any *.pdf on the server via `bookId=../../...` (path
+      // traversal). Stripping to [a-zA-Z0-9_-] makes the joined path stay
+      // inside VAULT_PDFS_DIR.
+      const targetBookId = String(req.query.bookId || '').replace(/[^a-zA-Z0-9_-]/g, '');
       if (!fileId || !/^[a-zA-Z0-9_-]{8,}$/.test(fileId)) {
         res.status(400).json({ error: 'Valid Google Drive fileId is required.' });
         return;
@@ -1543,6 +1593,9 @@ async function startServer() {
       'WARNING: CLINPHARM_API_TOKEN is not set — /api routes (except the public health probe) will return 503 until the operator configures a token.'
     );
   }
+  console.log(
+    `Trust proxy hops: ${trustProxyHops()} (CLINPHARM_TRUST_PROXY; set 1 behind Cloud Run / a single proxy, 0 for a direct connection).`
+  );
   app.listen(PORT, host, () => {
     console.log(`Server listening on http://${host}:${PORT}`);
     void ensureServerVaultSeeded();
