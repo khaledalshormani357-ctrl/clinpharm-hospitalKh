@@ -45,6 +45,14 @@ export type DrugRelatedProblem = {
 export const VERIFY_NOTE =
   "Verify in a licensed drug reference and the local protocol before acting.";
 
+/**
+ * Shown whenever CrCl is null, so that "no renal dose adjustments" is never
+ * silently read as "renal dosing is safe". Bilingual: the English phrase
+ * and the Arabic phrase are both part of the warning string.
+ */
+export const RENAL_NOT_ASSESSED_WARNING =
+  "⚠️ renal doses not assessed — CrCl could not be calculated (check age, weight, height and serum creatinine). لم تُقيَّم الجرعات الكلوية — تعذّر حساب CrCl. Check renal function before prescribing or continuing renally cleared drugs.";
+
 // ---------------------------------------------------------------- name helpers
 export function normalizeDrugName(name: string): string {
   return name
@@ -633,6 +641,15 @@ export interface PatientSafetyReport {
   renalAdjustments: { drug: string; currentDose: string; recommendedAdjustment: string }[];
   highAlertDrugs: string[];
   allergyWarnings: string[];
+  /**
+   * True when CrCl could not be calculated (e.g. patient under 18 or
+   * implausible data). In that case `renalAdjustments` is empty because
+   * nothing was assessed — NOT because renal dosing is safe — and
+   * `warnings` carries RENAL_NOT_ASSESSED_WARNING. Renderers must show
+   * the warning wherever renal dosing output would have appeared instead
+   * of the "no adjustment needed" message.
+   */
+  renalNotAssessed: boolean;
 }
 
 /**
@@ -671,11 +688,23 @@ export function calculateDosingWeight(
 }
 
 /**
- * Cockcroft–Gault creatinine clearance (mL/min) with dosing-weight selection.
- * Validated via `clinical.ts` (adults 18–120 y, weight <= 400 kg, SCr <= 30
- * mg/dL, sex mandatory); returns `null` for any implausible input instead of
- * a number that could be mistaken for a result (previously: SCr 0 → CrCl 0,
- * age 150 → CrCl −4.5).
+ * Cockcroft–Gault creatinine clearance (mL/min).
+ *
+ * Single source of truth for the CrCl VALUE: the validated
+ * `calculateCrCl` in `clinical.ts` (actual body weight, integer-rounded).
+ * The engine used to recompute CrCl itself from the dosing weight
+ * (IBW/adjusted weight) rounded to 1 decimal, so the calculator and the
+ * renal/vancomycin alerts could show two different numbers for the same
+ * patient (e.g. 68 y, 78 kg, SCr 2.4: validated 33 vs engine 32.5; obese
+ * 60 y, 120 kg, SCr 1.0: validated 133 vs engine 97.3). The dosing
+ * weight is NO LONGER an input to CrCl — `dosingWeightUsed`/`weightType`
+ * now report the actual weight that CrCl was computed from, and `ibw` is
+ * returned alongside it for display only.
+ *
+ * Validation is the validated function's (adults 18–120 y, weight
+ * <= 400 kg, SCr <= 30 mg/dL, sex mandatory); an implausible height
+ * still yields `null`, because this function also returns the IBW and
+ * must never return a partial result for invalid input.
  */
 export function calculateCrCl(
   age: number,
@@ -684,17 +713,15 @@ export function calculateCrCl(
   gender: "male" | "female",
   serumCr: number
 ): { crcl: number; dosingWeightUsed: number; weightType: string; ibw: number } | null {
-  if (validatedCalculateCrCl(age, weightKg, serumCr, gender) === null) return null;
+  const validated = validatedCalculateCrCl(age, weightKg, serumCr, gender);
+  if (validated === null) return null;
   const dosing = calculateDosingWeight(weightKg, heightCm, gender);
   if (dosing === null) return null;
-  const { weightUsed, type, ibw } = dosing;
-  let crcl = ((140 - age) * weightUsed) / (72 * serumCr);
-  if (gender === "female") crcl *= 0.85;
   return {
-    crcl: Math.round(crcl * 10) / 10,
-    dosingWeightUsed: Math.round(weightUsed * 10) / 10,
-    weightType: type,
-    ibw: Math.round(ibw * 10) / 10,
+    crcl: validated,
+    dosingWeightUsed: Math.round(weightKg * 10) / 10,
+    weightType: "Actual",
+    ibw: Math.round(dosing.ibw * 10) / 10,
   };
 }
 
@@ -866,6 +893,14 @@ export function analyzePatientSafety(patient: Patient): PatientSafetyReport {
     patient.labs.serumCreatinine
   );
   const crcl = crclResult === null ? null : crclResult.crcl;
+  // CrCl null means renal dosing was NOT assessed (not "no adjustment
+  // needed"): say so explicitly, so the empty renalAdjustments list below
+  // is never read as safety. This also covers the metformin
+  // contraindication check, which is skipped when CrCl is unknown.
+  const renalNotAssessed = crcl === null;
+  if (renalNotAssessed) {
+    warnings.push(RENAL_NOT_ASSESSED_WARNING);
+  }
 
   patient.allergies.forEach((allergy) => {
     const lowerAllergy = allergy.toLowerCase();
@@ -996,5 +1031,6 @@ export function analyzePatientSafety(patient: Patient): PatientSafetyReport {
     renalAdjustments,
     highAlertDrugs,
     allergyWarnings,
+    renalNotAssessed,
   };
 }
