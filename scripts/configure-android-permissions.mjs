@@ -100,6 +100,10 @@ const FULL_MANIFEST_TEMPLATE = `<?xml version="1.0" encoding="utf-8"?>
     xmlns:tools="http://schemas.android.com/tools">
 ${ANDROID_PERMISSIONS_XML}
 ${ANDROID_QUERIES_XML}
+    <!-- Manifest-merger fix: the generated :capacitor-cordova-android-plugins
+         library manifest declares android:usesCleartextTraffic="true"; without
+         tools:replace the merger fails (:app:processDebugMainManifest) and the
+         APK build breaks. This keeps the app's "false" as the winning value. -->
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -107,6 +111,7 @@ ${ANDROID_QUERIES_XML}
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:usesCleartextTraffic="false"
+        tools:replace="android:usesCleartextTraffic"
         android:hardwareAccelerated="true"
         android:largeHeap="true"
         android:networkSecurityConfig="@xml/network_security_config"
