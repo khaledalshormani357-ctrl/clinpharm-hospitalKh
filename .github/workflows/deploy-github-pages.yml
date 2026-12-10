@@ -32,7 +32,6 @@ jobs:
       - name: Build Production PWA Frontend
         env:
           GITHUB_PAGES: "true"
-          VITE_GEMINI_API_KEY: ${{ secrets.VITE_GEMINI_API_KEY }}
         run: |
           npm run build
           cp dist/index.html dist/404.html

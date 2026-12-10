@@ -7,10 +7,13 @@ import {
   canFinalizeRecommendation,
   childPugh,
   copilotProgress,
+  enforceRecommendationGate,
+  gateRefusalReason,
   gfrCategory,
   idealBodyWeightKg,
   isValidEvidenceReference,
   umolToMgDl,
+  validateInterventionSave,
 } from "./clinical";
 import {
   ACCP_2026_CHAPTERS,
@@ -136,7 +139,7 @@ describe("evidence & finalization gate", () => {
     expect(isValidEvidenceReference("https://kdigo.org/x", "")).toBe(false);
   });
 
-  it("blocks unverified recommendations and allows explicit 'insufficient evidence'", () => {
+  it("blocks unverified recommendations and allows explicit 'insufficient evidence' (non-high-risk only)", () => {
     const base = { isHighRisk: true, originalSourceVerified: false };
     expect(canFinalizeRecommendation({ ...base })).toBe(false);
     expect(
@@ -154,12 +157,16 @@ describe("evidence & finalization gate", () => {
         originalSourceVerified: true,
       })
     ).toBe(true);
+    // D5 (tightened 2026-12-10): high-risk + acknowledged insufficient
+    // evidence + no source must NOT finalize — the acknowledgement escape
+    // hatch is closed for high-risk work. This assertion previously
+    // expected true; that was the design flaw D5 closes.
     expect(
       canFinalizeRecommendation({
         ...base,
         insufficientEvidenceAcknowledged: true,
       })
-    ).toBe(true);
+    ).toBe(false);
     expect(
       canFinalizeRecommendation({
         isHighRisk: false,
@@ -168,6 +175,131 @@ describe("evidence & finalization gate", () => {
         evidenceLevel: "Guideline",
       })
     ).toBe(true);
+    // Non-high-risk keeps the acknowledgement escape hatch.
+    expect(
+      canFinalizeRecommendation({
+        isHighRisk: false,
+        originalSourceVerified: false,
+        insufficientEvidenceAcknowledged: true,
+      })
+    ).toBe(true);
+  });
+
+  it("D5: high-risk needs a valid source AND original-source verification", () => {
+    const source = {
+      sourceUrl: "https://kdigo.org/x",
+      evidenceLevel: "Guideline",
+    };
+    // Valid source but unverified → refused.
+    expect(
+      canFinalizeRecommendation({
+        ...source,
+        isHighRisk: true,
+        originalSourceVerified: false,
+      })
+    ).toBe(false);
+    // Valid source + verified → allowed.
+    expect(
+      canFinalizeRecommendation({
+        ...source,
+        isHighRisk: true,
+        originalSourceVerified: true,
+      })
+    ).toBe(true);
+    // Verified but no valid source (placeholder URL) → refused.
+    expect(
+      canFinalizeRecommendation({
+        sourceUrl: "https://example.org/source",
+        evidenceLevel: "Guideline",
+        isHighRisk: true,
+        originalSourceVerified: true,
+      })
+    ).toBe(false);
+    // Acknowledgement + valid source + verified → allowed (ack is harmless
+    // once a verified source exists).
+    expect(
+      canFinalizeRecommendation({
+        ...source,
+        isHighRisk: true,
+        originalSourceVerified: true,
+        insufficientEvidenceAcknowledged: true,
+      })
+    ).toBe(true);
+  });
+
+  it("gate refusal reasons and the throwing enforcer match the gate", () => {
+    const highRiskNoSource = {
+      isHighRisk: true,
+      originalSourceVerified: false,
+    };
+    expect(gateRefusalReason(highRiskNoSource)).toBe(
+      'high-risk-needs-verified-source'
+    );
+    expect(() =>
+      enforceRecommendationGate(highRiskNoSource)
+    ).toThrow(/high-risk recommendation requires a valid traceable source/);
+    expect(
+      gateRefusalReason({
+        isHighRisk: false,
+        originalSourceVerified: false,
+      })
+    ).toBe('needs-source-or-acknowledgement');
+    expect(() =>
+      enforceRecommendationGate({
+        isHighRisk: false,
+        originalSourceVerified: false,
+      })
+    ).toThrow(/provide a traceable source/);
+    expect(
+      gateRefusalReason({
+        isHighRisk: true,
+        originalSourceVerified: true,
+        sourceUrl: "https://kdigo.org/x",
+        evidenceLevel: "Guideline",
+      })
+    ).toBeNull();
+    expect(() =>
+      enforceRecommendationGate({
+        isHighRisk: true,
+        originalSourceVerified: true,
+        sourceUrl: "https://kdigo.org/x",
+        evidenceLevel: "Guideline",
+      })
+    ).not.toThrow();
+  });
+
+  it("validateInterventionSave refuses a missing patient and a refused gate", () => {
+    expect(
+      validateInterventionSave({
+        patientSelected: false,
+        severity: "low",
+      })
+    ).toBe('missing-patient');
+    expect(
+      validateInterventionSave({
+        patientSelected: true,
+        severity: "high",
+        sourceUrl: "https://kdigo.org/x",
+        evidenceLevel: "Guideline",
+        originalSourceVerified: false,
+      })
+    ).toBe('gate-refused');
+    expect(
+      validateInterventionSave({
+        patientSelected: true,
+        severity: "high",
+        sourceUrl: "https://kdigo.org/x",
+        evidenceLevel: "Guideline",
+        originalSourceVerified: true,
+      })
+    ).toBeNull();
+    expect(
+      validateInterventionSave({
+        patientSelected: true,
+        severity: "low",
+        insufficientEvidenceAcknowledged: true,
+      })
+    ).toBeNull();
   });
 
   it("validates all 7 accredited reference sources (including Casebook Guide & Stockley's DDI) and executes case simulation & test cases", () => {

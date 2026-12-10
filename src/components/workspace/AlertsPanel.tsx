@@ -427,6 +427,13 @@ export function AlertsPanel({
 
         {interactionResult && (
           <div className="mt-5 space-y-3">
+            {/* H6: educational-draft disclaimer — these are preliminary
+                reference results, not a clinical decision. */}
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+              {lang === 'ar'
+                ? 'محتوى تعليمي أولي — تحقق من المرجع المرخّص قبل الاعتماد السريري.'
+                : 'Preliminary educational content — verify in a licensed reference before clinical use.'}
+            </p>
             {interactionResult.map((res, idx) => (
               <div
                 key={idx}

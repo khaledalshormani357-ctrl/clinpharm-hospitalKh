@@ -27,6 +27,7 @@ import {
   saveSyncedFullBook
 } from './fullBookIdb';
 import { computeSha256Hex } from './sha256';
+import { serverApiHeaders } from '../serverApi';
 export { computeSha256Hex } from './sha256';
 
 export interface DriveFileItem {
@@ -1822,7 +1823,9 @@ export async function fetchServerPreindexedBook(
   let record: SyncedFullBookRecord | null = null;
   for (const url of candidateUrls) {
     try {
-      const res = await fetch(url);
+      // H3: /api calls carry the server token when the operator configured
+      // one; static sources (books-vault / GitHub raw) ignore the header.
+      const res = await fetch(url, { headers: serverApiHeaders() });
       if (!res.ok) continue;
       const decoded = await decodeVaultRecordResponse(res);
       if (decoded && decoded.bookId === bookId) {
@@ -1875,7 +1878,8 @@ export async function syncAllServerPreindexedBooks(
 
       for (const url of indexUrls) {
         try {
-          const listRes = await fetch(url);
+          // H3: /api calls carry the server token when configured (see above).
+          const listRes = await fetch(url, { headers: serverApiHeaders() });
           if (!listRes.ok) continue;
           const contentType = (listRes.headers.get('content-type') || '').toLowerCase();
           if (contentType.includes('text/html')) continue;
@@ -1947,21 +1951,19 @@ export async function fetchPublicDrivePdfViaProxy(
   const maxBytesQuery = limits?.maxFileSizeBytes ? `&maxBytes=${limits.maxFileSizeBytes}` : '';
   const timeoutQuery = limits?.timeoutMs ? `&timeoutMs=${limits.timeoutMs}` : '';
   const bookIdQuery = targetBookId ? `&bookId=${encodeURIComponent(targetBookId)}` : '';
+  // H3 + owner decision D2: only the same-origin local server is called.
+  // The external Gemini-backed hosts were removed as fallbacks.
   const proxyEndpoints = [
-    `/api/drive/fetch-pdf?fileId=${encodeURIComponent(cleanDriveId)}${bookIdQuery}${maxBytesQuery}${timeoutQuery}`,
-    `https://ais-pre-sr6y5mqqoromsgvakmmu26-177021215798.europe-west2.run.app/api/drive/fetch-pdf?fileId=${encodeURIComponent(
-      cleanDriveId
-    )}${bookIdQuery}${maxBytesQuery}${timeoutQuery}`,
-    `https://ais-dev-sr6y5mqqoromsgvakmmu26-177021215798.europe-west2.run.app/api/drive/fetch-pdf?fileId=${encodeURIComponent(
-      cleanDriveId
-    )}${bookIdQuery}${maxBytesQuery}${timeoutQuery}`
+    `/api/drive/fetch-pdf?fileId=${encodeURIComponent(cleanDriveId)}${bookIdQuery}${maxBytesQuery}${timeoutQuery}`
   ];
 
   let lastError = 'Could not download PDF from Google Drive link.';
 
   for (const endpoint of proxyEndpoints) {
     try {
-      const headers: Record<string, string> = {};
+      // H3: the server token travels on X-ClinPharm-Api-Key so that
+      // `Authorization` stays free for the caller's Google Drive token.
+      const headers: Record<string, string> = serverApiHeaders();
       if (accessToken) {
         headers.Authorization = `Bearer ${accessToken}`;
       }

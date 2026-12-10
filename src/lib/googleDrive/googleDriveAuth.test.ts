@@ -79,24 +79,36 @@ describe('Google Drive OAuth Bridge & Express Routing Verification Suite', () =>
   });
 
   // Test 5: اختبار أن مسارات API غير المعروفة تعيد استجابة JSON مناسبة، دون تحويلها إلى صفحة HTML
+  // H3: auth now runs on every /api route before the 404 handler, so the
+  // probe must authenticate (a token is set for this test only). The
+  // assertion itself is unchanged: unknown /api routes answer JSON 404,
+  // never HTML.
   it('3. returns HTTP 404 JSON (never HTML) for unknown /api/* routes', async () => {
-    await startTestServer();
+    process.env.CLINPHARM_API_TOKEN = 'google-drive-auth-test-token';
+    const authHeaders = { 'X-ClinPharm-Api-Key': 'google-drive-auth-test-token' };
+    try {
+      await startTestServer();
 
-    const getRes = await fetch(`${baseUrl}/api/non-existent-route`);
-    expect(getRes.status).toBe(404);
-    expect(getRes.headers.get('content-type')).toContain('application/json');
-    const getJson = await getRes.json();
-    expect(getJson).toEqual({ error: 'API endpoint not found' });
+      const getRes = await fetch(`${baseUrl}/api/non-existent-route`, {
+        headers: authHeaders,
+      });
+      expect(getRes.status).toBe(404);
+      expect(getRes.headers.get('content-type')).toContain('application/json');
+      const getJson = await getRes.json();
+      expect(getJson).toEqual({ error: 'API endpoint not found' });
 
-    const postRes = await fetch(`${baseUrl}/api/oauth/unknown`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ test: true }),
-    });
-    expect(postRes.status).toBe(404);
-    expect(postRes.headers.get('content-type')).toContain('application/json');
-    const postJson = await postRes.json();
-    expect(postJson).toEqual({ error: 'API endpoint not found' });
+      const postRes = await fetch(`${baseUrl}/api/oauth/unknown`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders },
+        body: JSON.stringify({ test: true }),
+      });
+      expect(postRes.status).toBe(404);
+      expect(postRes.headers.get('content-type')).toContain('application/json');
+      const postJson = await postRes.json();
+      expect(postJson).toEqual({ error: 'API endpoint not found' });
+    } finally {
+      delete process.env.CLINPHARM_API_TOKEN;
+    }
   });
 
   // Test 6: اختبار تدفق الرسائل بين النافذة الأصلية والنافذة الوسيطة، بما في ذلك رفض الأصول غير المصرح بها

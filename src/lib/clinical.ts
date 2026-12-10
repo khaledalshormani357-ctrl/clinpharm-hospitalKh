@@ -138,13 +138,80 @@ export type RecommendationGateInput = {
  *  - there is a traceable source + evidence level, OR the pharmacist explicitly
  *    records "insufficient evidence"; and
  *  - for high-risk decisions, the pharmacist confirmed they verified the ORIGINAL
- *    source (not required when the outcome is "insufficient evidence").
+ *    source.
+ *
+ * D5 (owner decision 2026-12-10, TIGHTENED): for high-risk recommendations
+ * the "insufficient evidence" acknowledgement NEVER finalizes — a valid
+ * traceable source AND verification of the original source are both
+ * required. The previous behaviour (high-risk + acknowledged + no source
+ * → true) was the design flaw this decision closes.
  */
 export function canFinalizeRecommendation(input: RecommendationGateInput): boolean {
   const hasEvidence = isValidEvidenceReference(input.sourceUrl, input.evidenceLevel);
+  if (input.isHighRisk) {
+    return hasEvidence && input.originalSourceVerified;
+  }
   if (!hasEvidence && !input.insufficientEvidenceAcknowledged) return false;
-  if (input.isHighRisk && hasEvidence && !input.originalSourceVerified) return false;
   return true;
+}
+
+/**
+ * Pure refusal reason for the evidence gate, shared by every save path
+ * (DocumentationPanel, the simulator log, the cloud hook). Returns null
+ * when the recommendation may be finalized.
+ */
+export function gateRefusalReason(
+  input: RecommendationGateInput
+): 'high-risk-needs-verified-source' | 'needs-source-or-acknowledgement' | null {
+  if (canFinalizeRecommendation(input)) return null;
+  if (input.isHighRisk) return 'high-risk-needs-verified-source';
+  return 'needs-source-or-acknowledgement';
+}
+
+/**
+ * Throws when the evidence gate refuses a recommendation. Call sites that
+ * save recommendations (local panel, cloud hook) call this before writing.
+ */
+export function enforceRecommendationGate(input: RecommendationGateInput): void {
+  const reason = gateRefusalReason(input);
+  if (!reason) return;
+  if (reason === 'high-risk-needs-verified-source') {
+    throw new Error(
+      'Evidence gate refused: a high-risk recommendation requires a valid traceable source and verification of the original source (owner decision D5). Acknowledging insufficient evidence does not finalize high-risk work.'
+    );
+  }
+  throw new Error(
+    'Evidence gate refused: provide a traceable source + evidence level, or explicitly acknowledge insufficient evidence.'
+  );
+}
+
+export type InterventionSaveCheck = {
+  patientSelected: boolean;
+  sourceUrl?: string;
+  evidenceLevel?: string;
+  severity: 'high' | 'medium' | 'low';
+  insufficientEvidenceAcknowledged?: boolean;
+  originalSourceVerified?: boolean;
+};
+
+export type InterventionSaveRefusal = 'missing-patient' | 'gate-refused';
+
+/**
+ * Pure validation for an intervention save (used by DocumentationPanel).
+ * Returns null when the save may proceed, otherwise the refusal kind.
+ */
+export function validateInterventionSave(
+  input: InterventionSaveCheck
+): InterventionSaveRefusal | null {
+  if (!input.patientSelected) return 'missing-patient';
+  const refused = !canFinalizeRecommendation({
+    sourceUrl: input.sourceUrl,
+    evidenceLevel: input.evidenceLevel,
+    insufficientEvidenceAcknowledged: input.insufficientEvidenceAcknowledged,
+    isHighRisk: input.severity === 'high',
+    originalSourceVerified: input.originalSourceVerified ?? false
+  });
+  return refused ? 'gate-refused' : null;
 }
 
 const PLACEHOLDER_HOSTS = [

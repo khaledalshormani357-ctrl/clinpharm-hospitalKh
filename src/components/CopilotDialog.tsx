@@ -27,6 +27,7 @@ import {
   GroundedNotebookSource,
   MatchedLocalSeedDdi
 } from '../lib/notebookLmEngine';
+import { serverApiHeaders } from '../lib/serverApi';
 import { hydrateSyncedFullBooks } from '../lib/googleDrive/fullBookIdb';
 
 interface Message {
@@ -114,10 +115,11 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
 
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [liveAiStatus, setLiveAiStatus] = useState<'checking' | 'connected' | 'error'>('connected');
-  const [preferredModel, setPreferredModel] = useState<
-    'gemini-3.8-flash' | 'gemini-3.1-flash-lite' | 'gemini-4-argon'
-  >('gemini-3.8-flash');
+  // H3: the badge follows the health probe only — it reports whether the
+  // local server is reachable. It never claims a live AI: live AI was
+  // removed by owner decision D2, so there is no "live" state to show.
+  // (A distinct local/offline badge state is H9+H11 work.)
+  const [liveAiStatus, setLiveAiStatus] = useState<'checking' | 'connected' | 'error'>('checking');
   const [rolePersona, setRolePersona] = useState<
     'general_clinical' | 'icu_critical_care' | 'ddi_pk_specialist'
   >('general_clinical');
@@ -146,10 +148,12 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
           }
         }
       } catch {
-        // Ignore and keep grounded mode active
+        // Unreachable server: fall through to the error state below.
       }
+      // H3: previously every path — including a failed probe — forced
+      // 'connected'. An unreachable server must show as unreachable.
       if (!cancelled) {
-        setLiveAiStatus('connected');
+        setLiveAiStatus('error');
       }
     };
 
@@ -202,32 +206,33 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
         query: currentInput,
         lang,
         history: historyForApi,
-        preferredModel,
         rolePersona,
         patientContext: groundingBundle.patientContext,
         referenceContext: groundingBundle.referenceContext,
         verbatimLibraryContext: groundingBundle.notebookSourcesContext
       };
 
-      const candidateEndpoints = [
-        '/api/copilot/chat',
-        'https://ais-pre-sr6y5mqqoromsgvakmmu26-177021215798.europe-west2.run.app/api/copilot/chat',
-        'https://ais-dev-sr6y5mqqoromsgvakmmu26-177021215798.europe-west2.run.app/api/copilot/chat'
-      ];
+      // H3 + owner decision D2: only the same-origin local server is
+      // called. The external Gemini-backed hosts were removed, and the
+      // server chat endpoint now answers 503 (AI unavailable by design);
+      // the local reference synthesis below is the working offline path.
+      const candidateEndpoints = ['/api/copilot/chat'];
 
       let replyText = '';
       let usedModelBadge = `NotebookLM Grounded AI • ${groundingBundle.numberedSources.length} Sources Cited`;
 
-      // 2. Try Server Endpoints (All @google/genai SDK calls execute strictly on the server)
+      // 2. Try the local server endpoint (auth token via serverApiHeaders;
+      // without a configured token the server answers 401/503 and we fall
+      // through to local synthesis below — never a fake live answer).
       for (const endpoint of candidateEndpoints) {
         try {
           const ctrl = new AbortController();
           const timeoutId = setTimeout(() => ctrl.abort(), 16000);
           const response = await fetch(endpoint, {
             method: 'POST',
-            headers: {
+            headers: serverApiHeaders({
               'Content-Type': 'application/json'
-            },
+            }),
             body: JSON.stringify(requestPayload),
             signal: ctrl.signal
           });
@@ -253,6 +258,9 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
       }
 
       // 3. Offline local reference synthesis when no remote response is available.
+      // H3: the badge is NOT forced to 'connected' here — it follows the
+      // health probe (see above). A 503 from the chat endpoint means live
+      // AI is unavailable by design, not that the server is down.
       if (!replyText) {
         replyText = synthesizeGroundedNotebookAnswer(
           currentInput,
@@ -262,8 +270,6 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
         );
         usedModelBadge = `Local reference synthesis • ${groundingBundle.numberedSources.length} sources`;
       }
-
-      setLiveAiStatus('connected');
 
       const sourceCitations = groundingBundle.numberedSources.map(src => ({
         title: `[${src.sourceIndex}] ${lang === 'ar' ? src.bookBadgeAr : src.bookBadge}: Ch.${src.chapterNumber} (${src.sectionNumber})`,
@@ -377,7 +383,7 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
             </div>
           </div>
 
-          {/* Multi-Turn Clinical Role & Gemini Model Selector Bar */}
+          {/* Multi-Turn Clinical Role Selector Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10 text-[11px]">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="text-teal-200/80 font-bold">
@@ -413,40 +419,6 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
                   {lang === 'ar' ? role.labelAr : role.labelEn}
                 </button>
               ))}
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <span className="text-teal-200/80 font-bold">
-                {lang === 'ar' ? 'النموذج:' : 'Model:'}
-              </span>
-              <select
-                value={preferredModel}
-                onChange={e =>
-                  setPreferredModel(
-                    e.target.value as
-                      | 'gemini-3.8-flash'
-                      | 'gemini-3.1-flash-lite'
-                      | 'gemini-4-argon'
-                  )
-                }
-                className="px-2 py-0.5 rounded-lg bg-slate-900/90 border border-teal-500/40 text-teal-100 font-mono text-[10px] font-bold focus:outline-hidden"
-              >
-                <option value="gemini-3.8-flash">
-                  {lang === 'ar'
-                    ? 'gemini-3.8-flash (المهام السريرية العامة)'
-                    : 'gemini-3.8-flash (General Clinical)'}
-                </option>
-                <option value="gemini-3.1-flash-lite">
-                  {lang === 'ar'
-                    ? 'gemini-3.1-flash-lite (فائق السرعة)'
-                    : 'gemini-3.1-flash-lite (Fast Response)'}
-                </option>
-                <option value="gemini-4-argon">
-                  {lang === 'ar'
-                    ? 'gemini-4-argon (استدلال معقد متقدم)'
-                    : 'gemini-4-argon (Complex Reasoning)'}
-                </option>
-              </select>
             </div>
           </div>
         </div>
