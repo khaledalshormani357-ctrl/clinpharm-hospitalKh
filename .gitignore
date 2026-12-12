@@ -8,3 +8,6 @@ coverage/
 .env*
 !.env.example
 .books-vault/
+
+# Design fonts are fetched + hash-verified at build time (scripts/fetch-fonts.mjs)
+public/fonts/*.woff2

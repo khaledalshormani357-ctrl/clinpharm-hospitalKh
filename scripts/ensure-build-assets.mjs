@@ -104,8 +104,12 @@ const icons = [
 
 for (const { file, size } of icons) {
   const target = path.join(publicDir, file);
-  if (!isValidPng(target)) {
-    fs.writeFileSync(target, generateSolidBluePng(size));
+  // Always regenerate: the icons are deterministic build assets (merged
+  // B+C blue #2456A6), so a stale icon from an older design must never
+  // survive a build just because it is a valid PNG.
+  const png = generateSolidBluePng(size);
+  if (!isValidPng(target) || !fs.readFileSync(target).equals(png)) {
+    fs.writeFileSync(target, png);
     console.log(`[ensure-build-assets] Generated valid binary PNG: public/${file}`);
   }
 }
