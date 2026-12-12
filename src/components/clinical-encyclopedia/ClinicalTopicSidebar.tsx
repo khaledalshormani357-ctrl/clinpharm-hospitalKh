@@ -132,7 +132,7 @@ export function ClinicalTopicSidebar({
           type="button"
           onClick={() => { onSelectTopic(topic.id); onCloseMobile(); }}
           aria-current={active ? 'page' : undefined}
-          className={`min-h-11 min-w-0 flex-1 px-2.5 py-2 text-start text-sm leading-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-clinical-focus ${active ? 'font-semibold text-clinical-teal' : 'text-clinical-text'}`}
+          className={`min-h-11 min-w-0 flex-1 px-2.5 py-2 text-start text-sm leading-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-clinical-focus ${active ? 'font-semibold text-clinical-blue' : 'text-clinical-text'}`}
         >
           <span className="block truncate">{topicTitle(topic, lang)}</span>
           <span className="mt-0.5 block truncate text-[11px] text-clinical-muted">{isArabic ? topic.specialtyAr : topic.specialty}</span>
@@ -196,7 +196,7 @@ export function ClinicalTopicSidebar({
       <div className="min-h-0 flex-1 overflow-y-auto p-2" data-testid="topic-list">
         {searchQuery.trim() || filter !== 'all' || sortMode === 'alphabetical' || selectedSpecialtyId ? (
           <div className="space-y-1">
-            {selectedSpecialtyId && <button type="button" onClick={() => onSpecialtySelect(null)} className="mb-2 min-h-9 w-full rounded-clinical px-2 text-start text-xs font-semibold text-clinical-teal hover:bg-clinical-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-focus">{isArabic ? 'عرض كل الفئات' : 'Show all categories'}</button>}
+            {selectedSpecialtyId && <button type="button" onClick={() => onSpecialtySelect(null)} className="mb-2 min-h-9 w-full rounded-clinical px-2 text-start text-xs font-semibold text-clinical-blue hover:bg-clinical-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-focus">{isArabic ? 'عرض كل الفئات' : 'Show all categories'}</button>}
             {filteredTopics.map(renderTopic)}
             {!filteredTopics.length && (
               <ClinicalEmptyState
@@ -216,7 +216,7 @@ export function ClinicalTopicSidebar({
                     type="button"
                     aria-expanded={expanded}
                     onClick={() => { toggleGroup(group.id); onSpecialtySelect(null); }}
-                    className={`flex min-h-11 w-full items-center gap-2 rounded-clinical px-2.5 text-start text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-focus ${selectedSpecialtyId === group.id ? 'bg-clinical-info-soft font-semibold text-clinical-teal' : 'text-clinical-text hover:bg-clinical-surface-subtle'}`}
+                    className={`flex min-h-11 w-full items-center gap-2 rounded-clinical px-2.5 text-start text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-focus ${selectedSpecialtyId === group.id ? 'bg-clinical-info-soft font-semibold text-clinical-blue' : 'text-clinical-text hover:bg-clinical-surface-subtle'}`}
                   >
                     {expanded ? <ChevronDown aria-hidden="true" className="size-4 shrink-0" /> : <ChevronRight aria-hidden="true" className="size-4 shrink-0" />}
                     <span className="min-w-0 flex-1">

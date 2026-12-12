@@ -23,7 +23,7 @@ function makeChunk(type, data) {
   return Buffer.concat([len, typeBuf, data, crcBuf]);
 }
 
-function generateSolidTealPng(size) {
+function generateSolidBluePng(size) {
   const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(size, 0);
@@ -58,14 +58,14 @@ function generateSolidTealPng(size) {
         x <= size - pad;
 
       if (inVert || inHoriz) {
-        raw[px] = 240;
-        raw[px + 1] = 253;
-        raw[px + 2] = 250;
+        raw[px] = 239;
+        raw[px + 1] = 246;
+        raw[px + 2] = 255;
         raw[px + 3] = 255;
       } else {
-        raw[px] = 15;
-        raw[px + 1] = 118;
-        raw[px + 2] = 110;
+        raw[px] = 36;
+        raw[px + 1] = 86;
+        raw[px + 2] = 166;
         raw[px + 3] = 255;
       }
     }
@@ -104,8 +104,12 @@ const icons = [
 
 for (const { file, size } of icons) {
   const target = path.join(publicDir, file);
-  if (!isValidPng(target)) {
-    fs.writeFileSync(target, generateSolidTealPng(size));
+  // Always regenerate: the icons are deterministic build assets (merged
+  // B+C blue #2456A6), so a stale icon from an older design must never
+  // survive a build just because it is a valid PNG.
+  const png = generateSolidBluePng(size);
+  if (!isValidPng(target) || !fs.readFileSync(target).equals(png)) {
+    fs.writeFileSync(target, png);
     console.log(`[ensure-build-assets] Generated valid binary PNG: public/${file}`);
   }
 }

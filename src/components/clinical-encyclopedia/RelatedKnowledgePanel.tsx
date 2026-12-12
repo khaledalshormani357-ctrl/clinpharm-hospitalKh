@@ -4,6 +4,7 @@ import { useSourceProvenance } from '../../hooks/useClinicalKnowledgeGraph';
 import { ClinicalAlert, ClinicalEmptyState, ClinicalPanel, ContentProvenanceBadge, SourceLayerBadge } from '../ui/clinical';
 import { ArrowUpRight, Network } from 'lucide-react';
 import { unavailableValue } from '../../lib/knowledgeGraph/provenance';
+import { BidiText } from '../../lib/bidiText';
 
 interface Props {
   relationships: TopicRelationship[];
@@ -43,7 +44,7 @@ function RelationshipCard({ relationship, lang, canResolveUri, onOpenTarget, onO
       <div className="space-y-1.5">
         <p className="text-xs font-semibold text-clinical-muted">{relationship.relationshipType.replaceAll('_', ' ')} · {relationship.targetTopicType.replaceAll('_', ' ')}</p>
         <h3 className="font-semibold text-clinical-text">{targetTitle}</h3>
-        <p className="text-sm leading-6 text-clinical-muted">{isArabic ? relationship.relationshipDescriptionAr : relationship.relationshipDescriptionEn}</p>
+        <p className="text-sm leading-6 text-clinical-muted"><BidiText text={isArabic ? relationship.relationshipDescriptionAr : relationship.relationshipDescriptionEn} /></p>
       </div>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-clinical-border pt-3">
         <span className="text-xs text-clinical-muted">{isArabic ? 'الصفحات' : 'Pages'}: {unavailableValue(relationship.pageRange, lang)} · {unavailableValue(relationship.chapterReference, lang)}</span>

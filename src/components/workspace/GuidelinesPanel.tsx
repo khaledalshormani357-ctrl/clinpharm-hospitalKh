@@ -45,6 +45,7 @@ import {
   BookMarked
 } from 'lucide-react';
 import { ClinicalLibraryViewer } from './ClinicalLibraryViewer';
+import { Stepper, StepperNav } from '../ui/stepper';
 
 interface Props {
   lang: Language;
@@ -65,6 +66,11 @@ export function GuidelinesPanel({
 }: Props) {
   // Primary Mode Switcher: in-app references vs. case simulation vs. the book/chapter/table explorer.
   const [viewMode, setViewMode] = useState<'library' | 'simulator' | 'explorer'>('library');
+  // Redesign: the simulator is a stepped flow (one task per screen).
+  // Step 0: patient + scenario. Step 1: adjust parameters (sliders /
+  // flags / what-if). Step 2: tailored results. All simulator state,
+  // equations and logging are unchanged — only the presentation is stepped.
+  const [simStep, setSimStep] = useState(0);
   const [libraryChapterId, setLibraryChapterId] = useState<string | undefined>(undefined);
 
   // Simulator State (aligned with CaseSimulatorParams in clinicalReferences.ts)
@@ -517,12 +523,12 @@ export function GuidelinesPanel({
   };
 
   return (
-    <div className="space-y-5 sm:space-y-6">
+    <div className="space-y-8">
       {/* Top Banner */}
-      <div className="bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 text-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xl border border-emerald-500/30">
+      <div className="bg-[var(--clinical-navy,#173b57)] text-white rounded-[var(--clinical-radius-card,16px)] sm:rounded-[var(--clinical-radius-card,16px)] p-4 sm:p-6 shadow-xl border border-[var(--clinical-blue,#2456a6)]/30">
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 text-emerald-300 text-[11px] sm:text-xs font-semibold mb-1.5">
+            <div className="inline-flex items-center gap-2 text-[var(--clinical-band-sub,#c8d6e2)] text-[11px] sm:text-xs font-semibold mb-1.5">
               <Shield className="w-3.5 h-3.5 shrink-0" />
               <span>
                 {lang === 'ar'
@@ -530,12 +536,12 @@ export function GuidelinesPanel({
                   : 'Interactive Applied Reference Simulator & In-App Knowledge Hub (5 Accredited Sources)'}
               </span>
             </div>
-            <h2 className="text-lg sm:text-2xl font-extrabold leading-snug">
+            <h2 className="font-[family-name:var(--clinical-font-display,serif)] text-lg sm:text-2xl font-bold leading-snug">
               {lang === 'ar'
                 ? 'المحاكاة الإكلينيكية التطبيقية واستخراج المراجع حسب الحالة (DiPiro 13th • ACCP Cardiology 2026 • ACCP 2026)'
                 : 'Applied Case-Driven Reference Simulator (DiPiro 13th • ACCP Cardiology 2026 • ACCP 2026)'}
             </h2>
-            <p className="text-emerald-100/80 text-xs mt-1 max-w-4xl leading-relaxed">
+            <p className="text-white/80 text-xs mt-1 max-w-4xl leading-relaxed">
               {lang === 'ar'
                 ? 'استخرج الـ Dosing Regimens المخصصة لحالة المريض، والـ Stop/Hold Triggers، ومسارات الـ Clinical Algorithms، والـ Quick Reference Tables مباشرةً من المراجع الخمسة داخل التطبيق دون فتح ملفات PDF خارجية.'
                 : 'Extract patient-tailored dosing, stop/hold triggers, step-by-step clinical algorithms, and quick reference tables directly from all 5 accredited sources inside the app without opening external PDFs.'}
@@ -545,14 +551,14 @@ export function GuidelinesPanel({
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
             <button
               onClick={() => setIsAddNoteOpen(!isAddNoteOpen)}
-              className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 min-h-[42px] bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-md"
+              className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 min-h-[42px] bg-[var(--clinical-icon-box,#eaf0f8)]0 hover:bg-blue-400 text-slate-950 px-3.5 py-2 rounded-[var(--clinical-radius-box,10px)] text-xs font-bold transition shadow-md"
             >
               <Plus className="w-4 h-4" />
               {lang === 'ar' ? '+ فهرسة Clinical Note' : '+ Index Reference Note'}
             </button>
             <button
               onClick={() => window.print()}
-              className="flex items-center justify-center gap-2 min-h-[42px] bg-white/10 hover:bg-white/20 text-white px-3.5 py-2 rounded-xl text-xs font-semibold border border-white/20 transition"
+              className="flex items-center justify-center gap-2 min-h-[42px] bg-[var(--clinical-surface,#ffffff)]/10 hover:bg-[var(--clinical-surface,#ffffff)]/20 text-white px-3.5 py-2 rounded-[var(--clinical-radius-box,10px)] text-xs font-semibold border border-white/20 transition"
             >
               <Printer className="w-4 h-4" />
               <span className="hidden sm:inline">{lang === 'ar' ? 'طباعة الخطة' : 'Print Plan'}</span>
@@ -560,76 +566,36 @@ export function GuidelinesPanel({
           </div>
         </div>
 
-        {/* Mode Switcher Bar inside Banner */}
-        <div className="mt-4 pt-3.5 border-t border-white/15 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-          <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2">
-            <button
-              onClick={() => setViewMode('library')}
-              className={`flex items-center justify-center sm:justify-start gap-2 min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-extrabold transition shadow-xs cursor-pointer ${
-                viewMode === 'library'
-                  ? 'bg-amber-400 text-slate-950 shadow-amber-400/20'
-                  : 'bg-white/10 text-white hover:bg-white/20'
-              }`}
-            >
-              <BookMarked className="w-4 h-4 shrink-0" />
-              <span>
-                {lang === 'ar'
-                  ? '📖 مجموعة المراجع الطبية داخل التطبيق'
-                  : '📖 In-App Medical Reference Collection'}
-              </span>
-            </button>
-
-            <button
-              onClick={() => setViewMode('simulator')}
-              className={`flex items-center justify-center sm:justify-start gap-2 min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-extrabold transition shadow-xs cursor-pointer ${
-                viewMode === 'simulator'
-                  ? 'bg-amber-400 text-slate-950 shadow-amber-400/20'
-                  : 'bg-white/10 text-white hover:bg-white/20'
-              }`}
-            >
-              <Sliders className="w-4 h-4 shrink-0" />
-              <span>
-                {lang === 'ar'
-                  ? '🧬 محاكي الحالات السريرية (Applied Case Simulator)'
-                  : '🧬 Applied Case-Driven Reference Simulator'}
-              </span>
-            </button>
-
-            <button
-              onClick={() => setViewMode('explorer')}
-              className={`flex items-center justify-center sm:justify-start gap-2 min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-extrabold transition shadow-xs cursor-pointer ${
-                viewMode === 'explorer'
-                  ? 'bg-amber-400 text-slate-950 shadow-amber-400/20'
-                  : 'bg-white/10 text-white hover:bg-white/20'
-              }`}
-            >
-              <BookOpen className="w-4 h-4 shrink-0" />
-              <span>
-                {lang === 'ar'
-                  ? `📚 مستكشف الفصول & Quick Tables (${unifiedItems.length} Chapters)`
-                  : `📚 In-App Book & Table Explorer (${unifiedItems.length} Chapters)`}
-              </span>
-            </button>
-          </div>
-
-          <span className="text-[11px] text-emerald-200 font-mono hidden xl:inline">
-            ✓ Zero-PDF-Leave In-App Clinical Extraction Active
-          </span>
+        <div className="mt-4 pt-3 border-t border-white/15 text-[11px] text-[var(--clinical-band-sub,#c8d6e2)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums">
+          ✓ Zero-PDF-Leave In-App Clinical Extraction Active
         </div>
       </div>
+
+      {/* Redesign: stepped flow over the three workspace modes (one task per
+          screen). The mode state itself is unchanged. */}
+      <Stepper
+        steps={[
+          { id: 'library', labelAr: 'مجموعة المراجع الطبية', labelEn: 'Reference collection' },
+          { id: 'simulator', labelAr: 'محاكي الحالات السريرية', labelEn: 'Case simulator' },
+          { id: 'explorer', labelAr: `مستكشف الفصول (${unifiedItems.length})`, labelEn: `Chapter explorer (${unifiedItems.length})` }
+        ]}
+        current={viewMode === 'library' ? 0 : viewMode === 'simulator' ? 1 : 2}
+        onStepChange={idx => setViewMode(idx === 0 ? 'library' : idx === 1 ? 'simulator' : 'explorer')}
+        lang={lang}
+      />
 
       {/* Accredited Reference Sources (Horizontal Snap Carousel on Android Mobile, 3-Col/6-Col Grid on Desktop) */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <Library className="w-4 h-4 text-teal-600 shrink-0" />
+          <h3 className="font-[family-name:var(--clinical-font-display,serif)] text-xs sm:text-sm font-bold text-[var(--clinical-text,#172b3a)] flex items-center gap-2">
+            <Library className="w-4 h-4 text-[var(--clinical-blue,#2456a6)] shrink-0" />
             <span>
               {lang === 'ar'
                 ? 'قاعدة البيانات المرجعية المحلية المدمجة في التطبيق (6 Embedded Clinical Databases — بدون مغادرة لـ Google Drive):'
                 : '6 Embedded In-App Clinical Reference Databases (100% Local Resolution — Zero External Drive Links):'}
             </span>
           </h3>
-          <span className="text-[11px] font-bold text-teal-600 dark:text-teal-400 lg:hidden">
+          <span className="text-[11px] font-bold text-[var(--clinical-blue,#2456a6)] lg:hidden">
             {lang === 'ar' ? 'اسحب أفقياً ⇆' : 'Swipe ⇆'}
           </span>
         </div>
@@ -638,35 +604,35 @@ export function GuidelinesPanel({
           {PRIMARY_CLINICAL_REFERENCES.map(ref => (
             <div
               key={ref.id}
-              className="min-w-[275px] sm:min-w-[300px] lg:min-w-0 snap-start bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between space-y-3 hover:border-teal-500/60 transition"
+              className="min-w-[275px] sm:min-w-[300px] lg:min-w-0 snap-start bg-[var(--clinical-surface,#ffffff)] rounded-[var(--clinical-radius-card,16px)] p-4 border border-[var(--clinical-border,#e3e0d8)] shadow-xs flex flex-col justify-between space-y-3 hover:border-[var(--clinical-blue,#2456a6)]/60 transition"
             >
               <div className="space-y-2">
-                <div className="flex items-center justify-between gap-1 text-[11px] text-teal-700 dark:text-teal-400 font-bold">
+                <div className="flex items-center justify-between gap-1 text-[11px] text-[var(--clinical-blue,#2456a6)] font-bold">
                   <span className="truncate">{lang === 'ar' ? ref.badgeAr : ref.badge}</span>
-                  <span dir="ltr" className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300/50">
+                  <span dir="ltr" className="text-[9px] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums px-1.5 py-0.5 rounded bg-[var(--clinical-icon-box,#eaf0f8)] text-[var(--clinical-blue,#2456a6)] border border-[var(--clinical-border,#e3e0d8)]">
                     LOCAL DB
                   </span>
                 </div>
 
-                <h4 className="font-extrabold text-xs text-slate-900 dark:text-slate-100 leading-snug">
+                <h4 className="font-extrabold text-xs text-[var(--clinical-text,#172b3a)] leading-snug">
                   {lang === 'ar' ? ref.titleAr : ref.title}
                 </h4>
 
-                <p className="text-[11px] text-slate-500 leading-relaxed line-clamp-2">
+                <p className="text-[11px] text-[var(--clinical-muted,#657786)] leading-relaxed line-clamp-2">
                   {lang === 'ar' ? ref.subtitleAr : ref.subtitle}
                 </p>
 
                 <ul className="space-y-1 pt-0.5">
                   {(lang === 'ar' ? ref.highlightsAr : ref.highlights).slice(0, 2).map((h, i) => (
-                    <li key={i} className="text-[11px] text-slate-600 dark:text-slate-300 flex items-start gap-1.5">
-                      <span className="text-teal-600 font-bold">•</span>
+                    <li key={i} className="text-[11px] text-[var(--clinical-muted,#657786)] flex items-start gap-1.5">
+                      <span className="text-[var(--clinical-blue,#2456a6)] font-bold">•</span>
                       <span className="line-clamp-2">{h}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center gap-1.5">
+              <div className="pt-2.5 border-t border-[var(--clinical-divider,#e2e2dc)] flex items-center gap-1.5">
                 <button
                   onClick={() => {
                     const resolved = resolveLocalReference(ref.viewUrl);
@@ -682,7 +648,7 @@ export function GuidelinesPanel({
                     setActiveItemId(resolved.chapter.id);
                     setMobileShowDetail(true);
                   }}
-                  className="flex-1 min-h-[38px] inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-bold transition"
+                  className="flex-1 min-h-[38px] inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-blue,#2456a6)] hover:brightness-95 text-white text-[11px] font-bold transition"
                 >
                   <BookOpen className="w-3 h-3" />
                   <span>{lang === 'ar' ? 'فتح من قاعدة البيانات' : 'Open Local DB'}</span>
@@ -693,7 +659,7 @@ export function GuidelinesPanel({
                     type="button"
                     onClick={() => onOpenLocalReference(ref.viewUrl)}
                     title={lang === 'ar' ? 'معاينة فورية للمرجع المحلي' : 'Quick Local Reader'}
-                    className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-teal-700 dark:text-teal-300 transition"
+                    className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)] hover:bg-[var(--clinical-divider,#e2e2dc)] text-[var(--clinical-blue,#2456a6)] transition"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                   </button>
@@ -703,7 +669,7 @@ export function GuidelinesPanel({
                   type="button"
                   onClick={() => handleExportLocalMonograph(ref.viewUrl)}
                   title={lang === 'ar' ? 'تصدير ملخص المرجع محلياً (.md)' : 'Export Local Monograph (.md)'}
-                  className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-teal-600 transition"
+                  className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)] hover:bg-[var(--clinical-divider,#e2e2dc)] text-[var(--clinical-blue,#2456a6)] transition"
                 >
                   <FileDown className="w-3.5 h-3.5" />
                 </button>
@@ -712,10 +678,10 @@ export function GuidelinesPanel({
                   type="button"
                   onClick={() => handleCopyCitation(ref.id, ref.citationTemplate)}
                   title={lang === 'ar' ? 'نسخ Citation المحلي' : 'Copy Local Citation'}
-                  className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition"
+                  className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] hover:bg-[var(--clinical-surface-subtle,#f8fafb)] text-[var(--clinical-muted,#657786)] transition"
                 >
                   {copiedId === ref.id ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <Check className="w-3.5 h-3.5 text-[var(--clinical-blue,#2456a6)]" />
                   ) : (
                     <Copy className="w-3.5 h-3.5" />
                   )}
@@ -730,16 +696,16 @@ export function GuidelinesPanel({
       {isAddNoteOpen && (
         <form
           onSubmit={handleAddCustomNote}
-          className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border-2 border-teal-500/40 shadow-lg space-y-4 text-xs"
+          className="bg-[var(--clinical-surface,#ffffff)] rounded-[var(--clinical-radius-card,16px)] p-4 sm:p-5 border-2 border-[var(--clinical-blue,#2456a6)]/40 shadow-lg space-y-4 text-xs"
         >
-          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="flex items-center justify-between border-b border-[var(--clinical-divider,#e2e2dc)] pb-3">
             <div>
-              <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100">
+              <h4 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm text-[var(--clinical-text,#172b3a)]">
                 {lang === 'ar'
                   ? 'إضافة وفهرسة Clinical Excerpt من المراجع الخمسة (DiPiro / ACCP / NotebookLM)'
                   : 'Index Clinical Excerpt from Accredited References'}
               </h4>
-              <p className="text-slate-500 mt-0.5">
+              <p className="text-[var(--clinical-muted,#657786)] mt-0.5">
                 {lang === 'ar'
                   ? 'تُحفظ الملاحظات محلياً وتُستخدم تلقائياً كمرجع إضافي لـ Clinical Copilot أثناء الجولات.'
                   : 'Saved notes are indexed locally and automatically used by the AI Copilot and clinical search.'}
@@ -748,7 +714,7 @@ export function GuidelinesPanel({
             <button
               type="button"
               onClick={() => setIsAddNoteOpen(false)}
-              className="text-slate-400 hover:text-slate-600 p-2"
+              className="text-[var(--clinical-muted,#657786)] hover:text-[var(--clinical-text,#172b3a)] p-2"
             >
               ✕
             </button>
@@ -762,7 +728,7 @@ export function GuidelinesPanel({
               <select
                 value={noteSourceId}
                 onChange={e => setNoteSourceId(e.target.value)}
-                className="w-full min-h-[42px] p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold"
+                className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)] border border-[var(--clinical-border,#e3e0d8)] font-semibold"
               >
                 {PRIMARY_CLINICAL_REFERENCES.map(r => (
                   <option key={r.id} value={r.id}>
@@ -782,7 +748,7 @@ export function GuidelinesPanel({
                 value={noteTitle}
                 onChange={e => setNoteTitle(e.target.value)}
                 placeholder="e.g. IV-to-PO Switch Criteria or Hepatic Dosing Table..."
-                className="w-full min-h-[42px] p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)] border border-[var(--clinical-border,#e3e0d8)]"
               />
             </div>
           </div>
@@ -797,7 +763,7 @@ export function GuidelinesPanel({
               value={noteContent}
               onChange={e => setNoteContent(e.target.value)}
               placeholder="Paste clinical recommendations, PK equations, or notes here..."
-              className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+              className="w-full p-2.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)] border border-[var(--clinical-border,#e3e0d8)]"
             />
           </div>
 
@@ -807,19 +773,19 @@ export function GuidelinesPanel({
               value={noteTags}
               onChange={e => setNoteTags(e.target.value)}
               placeholder="Tags (e.g. vancomycin, hfref, dipiro)"
-              className="flex-1 min-h-[42px] p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+              className="flex-1 min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)] border border-[var(--clinical-border,#e3e0d8)]"
             />
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => setIsAddNoteOpen(false)}
-                className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold"
+                className="min-h-[42px] px-4 py-2 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] font-semibold"
               >
                 {lang === 'ar' ? 'إلغاء' : 'Cancel'}
               </button>
               <button
                 type="submit"
-                className="min-h-[42px] px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold"
+                className="min-h-[42px] px-4 py-2 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-blue,#2456a6)] hover:brightness-95 text-white font-bold"
               >
                 {lang === 'ar' ? 'حفظ وفهرسة' : 'Save & Index'}
               </button>
@@ -830,9 +796,9 @@ export function GuidelinesPanel({
 
       {/* Custom Indexed Notes Display */}
       {customNotes.length > 0 && (
-        <div className="bg-teal-50/60 dark:bg-teal-950/30 rounded-2xl p-4 border border-teal-200 dark:border-teal-900/50 space-y-3">
-          <h4 className="text-xs font-extrabold text-teal-900 dark:text-teal-200 flex items-center gap-2">
-            <FileText className="w-4 h-4 text-teal-600" />
+        <div className="bg-[var(--clinical-icon-box,#eaf0f8)]/60 rounded-[var(--clinical-radius-card,16px)] p-4 border border-[var(--clinical-border,#e3e0d8)] space-y-3">
+          <h4 className="text-xs font-extrabold text-[var(--clinical-text,#172b3a)] flex items-center gap-2">
+            <FileText className="w-4 h-4 text-[var(--clinical-blue,#2456a6)]" />
             {lang === 'ar'
               ? `المقتطفات المفهرسة محلياً من المراجع (${customNotes.length}):`
               : `Locally Indexed Excerpts from Reference Sources (${customNotes.length}):`}
@@ -841,20 +807,20 @@ export function GuidelinesPanel({
             {customNotes.map(note => (
               <div
                 key={note.id}
-                className="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs flex justify-between items-start gap-3"
+                className="bg-[var(--clinical-surface,#ffffff)] p-3.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] text-xs flex justify-between items-start gap-3"
               >
                 <div className="space-y-1">
-                  <div className="font-bold text-slate-900 dark:text-slate-100">{note.title}</div>
-                  <p className="text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
+                  <div className="font-bold text-[var(--clinical-text,#172b3a)]">{note.title}</div>
+                  <p className="text-[var(--clinical-muted,#657786)] leading-relaxed whitespace-pre-line">
                     {note.content}
                   </p>
-                  <div className="text-[10px] text-slate-400 pt-1">
+                  <div className="text-[10px] text-[var(--clinical-muted,#657786)] pt-1">
                     {note.sourceId} • {note.addedAt}
                   </div>
                 </div>
                 <button
                   onClick={() => handleDeleteCustomNote(note.id)}
-                  className="text-slate-400 hover:text-rose-600 p-1.5 shrink-0"
+                  className="text-[var(--clinical-muted,#657786)] hover:text-rose-600 p-1.5 shrink-0"
                   title={lang === 'ar' ? 'حذف' : 'Delete'}
                 >
                   <Trash2 className="w-4 h-4" />
@@ -884,15 +850,28 @@ export function GuidelinesPanel({
          ===================================================================== */}
       {viewMode === 'simulator' && (
         <div className="space-y-5 sm:space-y-6">
+          <Stepper
+            steps={[
+              { id: 'scenario', labelAr: 'المريض والسيناريو', labelEn: 'Patient & scenario' },
+              { id: 'params', labelAr: 'تعديل المؤشرات', labelEn: 'Adjust parameters' },
+              { id: 'results', labelAr: 'النتائج المخصصة', labelEn: 'Tailored results' }
+            ]}
+            current={simStep}
+            onStepChange={setSimStep}
+            lang={lang}
+          />
           {/* Control Panel: Patient Picker + Scenario Picker + What-If Triggers */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+          {simStep < 2 && (
+          <div className="bg-[var(--clinical-surface,#ffffff)] rounded-[var(--clinical-radius-card,16px)] sm:rounded-[var(--clinical-radius-card,16px)] p-4 sm:p-6 border border-[var(--clinical-border,#e3e0d8)] shadow-xs space-y-5">
+            {simStep === 0 && (
+            <>
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[var(--clinical-divider,#e2e2dc)] pb-4">
               <div>
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-teal-600 dark:text-teal-400 flex items-center gap-1.5">
+                <span className="text-[11px] font-extrabold  text-[var(--clinical-blue,#2456a6)] flex items-center gap-1.5">
                   <Activity className="w-3.5 h-3.5" />
                   Real-Time Patient-Tailored Reference Extraction
                 </span>
-                <h3 className="text-sm sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 mt-0.5">
+                <h3 className="font-[family-name:var(--clinical-font-display,serif)] text-sm sm:text-lg font-bold text-[var(--clinical-text,#172b3a)] mt-0.5">
                   {lang === 'ar'
                     ? 'اختر مريضاً من الأجنحة أو عدّل مؤشرات (CrCl, K+, SBP, INR) لاستخراج القرارات الدوائية المخصصة:'
                     : 'Select an inpatient or adjust vitals/labs (CrCl, K+, SBP, INR) to synthesize tailored decisions:'}
@@ -902,18 +881,18 @@ export function GuidelinesPanel({
               {/* Active Inpatient Selector */}
               {patients.length > 0 && (
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-                  <span className="text-xs font-bold text-slate-500 flex items-center gap-1 shrink-0">
-                    <UserCheck className="w-4 h-4 text-teal-600" />
+                  <span className="text-xs font-bold text-[var(--clinical-muted,#657786)] flex items-center gap-1 shrink-0">
+                    <UserCheck className="w-4 h-4 text-[var(--clinical-blue,#2456a6)]" />
                     {lang === 'ar' ? 'تطبيق على مريض:' : 'Load Inpatient:'}
                   </span>
                   {patients.map(pt => (
                     <button
                       key={pt.id}
                       onClick={() => handleSelectPatientForSim(pt.id)}
-                      className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition border ${
+                      className={`min-h-[38px] px-3 py-1.5 rounded-[var(--clinical-radius-box,10px)] text-xs font-bold whitespace-nowrap transition border ${
                         selectedPatientId === pt.id
-                          ? 'bg-teal-600 text-white border-teal-600 shadow-xs'
-                          : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
+                          ? 'bg-[var(--clinical-blue,#2456a6)] text-white border-[var(--clinical-blue,#2456a6)] shadow-xs'
+                          : 'bg-[var(--clinical-surface-subtle,#f8fafb)] text-[var(--clinical-text,#172b3a)] border-[var(--clinical-border,#e3e0d8)] hover:bg-[var(--clinical-surface-subtle,#f8fafb)]'
                       }`}
                     >
                       {lang === 'ar' ? pt.name.split(' ').slice(0, 2).join(' ') : pt.nameEn} ({pt.ward})
@@ -925,7 +904,7 @@ export function GuidelinesPanel({
 
             {/* 5 Clinical Pathophysiology Scenarios */}
             <div className="space-y-2">
-              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
+              <label className="block text-xs font-extrabold text-[var(--clinical-text,#172b3a)]">
                 {lang === 'ar'
                   ? '1. المسار الإكلينيكي للحالة (Clinical Pathophysiology Scenario):'
                   : '1. Clinical Pathophysiology Scenario:'}
@@ -968,16 +947,16 @@ export function GuidelinesPanel({
                   <button
                     key={sc.id}
                     onClick={() => handleScenarioChange(sc.id)}
-                    className={`min-w-[235px] sm:min-w-0 snap-start p-3 rounded-2xl border text-right transition flex flex-col justify-between ${
+                    className={`min-w-[235px] sm:min-w-0 snap-start p-3 rounded-[var(--clinical-radius-card,16px)] border text-right transition flex flex-col justify-between ${
                       simParams.scenarioId === sc.id
-                        ? 'bg-teal-50 dark:bg-teal-950/50 border-teal-600 ring-1 ring-teal-500'
-                        : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 hover:border-slate-300'
+                        ? 'bg-[var(--clinical-icon-box,#eaf0f8)] border-[var(--clinical-blue,#2456a6)] ring-1 ring-[var(--clinical-blue,#2456a6)]'
+                        : 'bg-[var(--clinical-surface-subtle,#f8fafb)]/70 border-[var(--clinical-border,#e3e0d8)] hover:border-[var(--clinical-divider,#e2e2dc)]'
                     }`}
                   >
-                    <div className="font-bold text-xs text-slate-900 dark:text-slate-100 leading-snug">
+                    <div className="font-bold text-xs text-[var(--clinical-text,#172b3a)] leading-snug">
                       {lang === 'ar' ? sc.titleAr : sc.titleEn}
                     </div>
-                    <div dir="ltr" className="text-[10px] font-mono text-teal-600 dark:text-teal-400 mt-2">
+                    <div dir="ltr" className="text-[10px] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-[var(--clinical-blue,#2456a6)] mt-2">
                       {sc.books}
                     </div>
                   </button>
@@ -985,16 +964,20 @@ export function GuidelinesPanel({
               </div>
             </div>
 
+            </>
+            )}
+            {simStep === 1 && (
+            <>
             {/* Interactive Sliders & Clinical Toggles */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-1">
               {/* CrCl & SCr */}
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div className="p-3.5 rounded-[var(--clinical-radius-card,16px)] bg-[var(--clinical-surface-subtle,#f8fafb)]/60 border border-[var(--clinical-border,#e3e0d8)] space-y-2">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-700 dark:text-slate-300">CrCl (Cockcroft-Gault):</span>
+                  <span className="font-bold text-[var(--clinical-text,#172b3a)]">CrCl (Cockcroft-Gault):</span>
                   <span
                     dir="ltr"
-                    className={`font-mono font-extrabold text-sm ${
-                      simParams.crcl < 30 ? 'text-rose-600 dark:text-rose-400' : 'text-teal-600 dark:text-teal-400'
+                    className={`font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-extrabold text-sm ${
+                      simParams.crcl < 30 ? 'text-[var(--clinical-danger,#a52a24)]' : 'text-[var(--clinical-blue,#2456a6)]'
                     }`}
                   >
                     {simParams.crcl} mL/min
@@ -1011,9 +994,9 @@ export function GuidelinesPanel({
                     const estScr = Number(Math.max(0.6, 95 / Math.max(crcl, 10)).toFixed(1));
                     setSimParams({ ...simParams, crcl, serumCr: estScr });
                   }}
-                  className="w-full accent-teal-600 h-2"
+                  className="w-full accent-[var(--clinical-blue,#2456a6)] h-2"
                 />
-                <div dir="ltr" className="flex justify-between text-[10px] text-slate-400 font-mono">
+                <div dir="ltr" className="flex justify-between text-[10px] text-[var(--clinical-muted,#657786)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums">
                   <span>ESRD (10)</span>
                   <span>SCr: {simParams.serumCr} mg/dL</span>
                   <span>Normal (120)</span>
@@ -1021,15 +1004,15 @@ export function GuidelinesPanel({
               </div>
 
               {/* Serum Potassium (K+) */}
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div className="p-3.5 rounded-[var(--clinical-radius-card,16px)] bg-[var(--clinical-surface-subtle,#f8fafb)]/60 border border-[var(--clinical-border,#e3e0d8)] space-y-2">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-700 dark:text-slate-300">Serum Potassium (K+):</span>
+                  <span className="font-bold text-[var(--clinical-text,#172b3a)]">Serum Potassium (K+):</span>
                   <span
                     dir="ltr"
-                    className={`font-mono font-extrabold text-sm ${
+                    className={`font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-extrabold text-sm ${
                       simParams.potassium >= 5.5 || simParams.potassium < 3.5
-                        ? 'text-rose-600 dark:text-rose-400'
-                        : 'text-teal-600 dark:text-teal-400'
+                        ? 'text-[var(--clinical-danger,#a52a24)]'
+                        : 'text-[var(--clinical-blue,#2456a6)]'
                     }`}
                   >
                     {simParams.potassium} mEq/L
@@ -1042,9 +1025,9 @@ export function GuidelinesPanel({
                   step={0.1}
                   value={simParams.potassium}
                   onChange={e => setSimParams({ ...simParams, potassium: Number(e.target.value) })}
-                  className="w-full accent-teal-600 h-2"
+                  className="w-full accent-[var(--clinical-blue,#2456a6)] h-2"
                 />
-                <div dir="ltr" className="flex justify-between text-[10px] text-slate-400 font-mono">
+                <div dir="ltr" className="flex justify-between text-[10px] text-[var(--clinical-muted,#657786)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums">
                   <span>Hypo (2.5)</span>
                   <span>Hold MRA &gt;5.0</span>
                   <span>Hyper (6.8)</span>
@@ -1052,13 +1035,13 @@ export function GuidelinesPanel({
               </div>
 
               {/* Systolic BP & LVEF */}
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div className="p-3.5 rounded-[var(--clinical-radius-card,16px)] bg-[var(--clinical-surface-subtle,#f8fafb)]/60 border border-[var(--clinical-border,#e3e0d8)] space-y-2">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-700 dark:text-slate-300">Systolic BP / LVEF:</span>
+                  <span className="font-bold text-[var(--clinical-text,#172b3a)]">Systolic BP / LVEF:</span>
                   <span
                     dir="ltr"
-                    className={`font-mono font-extrabold text-sm ${
-                      simParams.sbp < 90 ? 'text-rose-600 dark:text-rose-400' : 'text-teal-600 dark:text-teal-400'
+                    className={`font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-extrabold text-sm ${
+                      simParams.sbp < 90 ? 'text-[var(--clinical-danger,#a52a24)]' : 'text-[var(--clinical-blue,#2456a6)]'
                     }`}
                   >
                     {simParams.sbp} mmHg • EF {simParams.lvef}%
@@ -1071,9 +1054,9 @@ export function GuidelinesPanel({
                   step={2}
                   value={simParams.sbp}
                   onChange={e => setSimParams({ ...simParams, sbp: Number(e.target.value) })}
-                  className="w-full accent-teal-600 h-2"
+                  className="w-full accent-[var(--clinical-blue,#2456a6)] h-2"
                 />
-                <div dir="ltr" className="flex justify-between text-[10px] text-slate-400 font-mono">
+                <div dir="ltr" className="flex justify-between text-[10px] text-[var(--clinical-muted,#657786)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums">
                   <span>Shock (70)</span>
                   <span>Wt: {simParams.weightKg} kg</span>
                   <span>HTN (160)</span>
@@ -1081,15 +1064,15 @@ export function GuidelinesPanel({
               </div>
 
               {/* Sodium / INR / Child-Pugh */}
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div className="p-3.5 rounded-[var(--clinical-radius-card,16px)] bg-[var(--clinical-surface-subtle,#f8fafb)]/60 border border-[var(--clinical-border,#e3e0d8)] space-y-2">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-700 dark:text-slate-300">Serum Na+ / INR:</span>
+                  <span className="font-bold text-[var(--clinical-text,#172b3a)]">Serum Na+ / INR:</span>
                   <span
                     dir="ltr"
-                    className={`font-mono font-extrabold text-sm ${
+                    className={`font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-extrabold text-sm ${
                       simParams.sodium < 125 || simParams.inr > 3.5
-                        ? 'text-rose-600 dark:text-rose-400'
-                        : 'text-teal-600 dark:text-teal-400'
+                        ? 'text-[var(--clinical-danger,#a52a24)]'
+                        : 'text-[var(--clinical-blue,#2456a6)]'
                     }`}
                   >
                     Na {simParams.sodium} • INR {simParams.inr}
@@ -1097,18 +1080,18 @@ export function GuidelinesPanel({
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <span className="text-[10px] text-slate-400 block">Na+ (mEq/L)</span>
+                    <span className="text-[10px] text-[var(--clinical-muted,#657786)] block">Na+ (mEq/L)</span>
                     <input
                       type="number"
                       min={112}
                       max={155}
                       value={simParams.sodium}
                       onChange={e => setSimParams({ ...simParams, sodium: Number(e.target.value) })}
-                      className="w-full p-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono"
+                      className="w-full p-1.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)] border border-[var(--clinical-border,#e3e0d8)] text-xs font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                     />
                   </div>
                   <div>
-                    <span className="text-[10px] text-slate-400 block">INR</span>
+                    <span className="text-[10px] text-[var(--clinical-muted,#657786)] block">INR</span>
                     <input
                       type="number"
                       step={0.1}
@@ -1116,7 +1099,7 @@ export function GuidelinesPanel({
                       max={9.0}
                       value={simParams.inr}
                       onChange={e => setSimParams({ ...simParams, inr: Number(e.target.value) })}
-                      className="w-full p-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono"
+                      className="w-full p-1.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)] border border-[var(--clinical-border,#e3e0d8)] text-xs font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                     />
                   </div>
                 </div>
@@ -1124,45 +1107,45 @@ export function GuidelinesPanel({
             </div>
 
             {/* Clinical Risk Flags & "What-If" Simulation Buttons */}
-            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 pt-2 border-t border-[var(--clinical-divider,#e2e2dc)]">
               {/* Checkboxes */}
               <div className="flex flex-wrap items-center gap-3 text-xs">
-                <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-slate-700 dark:text-slate-300">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-[var(--clinical-text,#172b3a)]">
                   <input
                     type="checkbox"
                     checked={simParams.hasPenicillinAnaphylaxis}
                     onChange={e => setSimParams({ ...simParams, hasPenicillinAnaphylaxis: e.target.checked })}
-                    className="rounded text-teal-600 w-4 h-4"
+                    className="rounded text-[var(--clinical-blue,#2456a6)] w-4 h-4"
                   />
                   <span>Penicillin IgE Anaphylaxis</span>
                 </label>
 
-                <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-slate-700 dark:text-slate-300">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-[var(--clinical-text,#172b3a)]">
                   <input
                     type="checkbox"
                     checked={simParams.hasAspirinAllergy}
                     onChange={e => setSimParams({ ...simParams, hasAspirinAllergy: e.target.checked })}
-                    className="rounded text-teal-600 w-4 h-4"
+                    className="rounded text-[var(--clinical-blue,#2456a6)] w-4 h-4"
                   />
                   <span>Aspirin Bronchospasm</span>
                 </label>
 
-                <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-slate-700 dark:text-slate-300">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-[var(--clinical-text,#172b3a)]">
                   <input
                     type="checkbox"
                     checked={simParams.onAmiodarone}
                     onChange={e => setSimParams({ ...simParams, onAmiodarone: e.target.checked })}
-                    className="rounded text-teal-600 w-4 h-4"
+                    className="rounded text-[var(--clinical-blue,#2456a6)] w-4 h-4"
                   />
                   <span>On Amiodarone</span>
                 </label>
 
-                <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-rose-700 dark:text-rose-400">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-[var(--clinical-danger,#a52a24)]">
                   <input
                     type="checkbox"
                     checked={simParams.hasActiveBleed}
                     onChange={e => setSimParams({ ...simParams, hasActiveBleed: e.target.checked })}
-                    className="rounded text-rose-600 w-4 h-4"
+                    className="rounded text-[var(--clinical-danger,#a52a24)] w-4 h-4"
                   />
                   <span>Active Major Bleed</span>
                 </label>
@@ -1170,42 +1153,42 @@ export function GuidelinesPanel({
 
               {/* 1-Click "What-If" Simulation Triggers */}
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar w-full lg:w-auto pb-1">
-                <span className="text-[11px] font-extrabold text-amber-600 dark:text-amber-400 flex items-center gap-1 shrink-0">
+                <span className="text-[11px] font-extrabold text-[var(--clinical-warning,#805600)] flex items-center gap-1 shrink-0">
                   <Zap className="w-3.5 h-3.5" />
                   {lang === 'ar' ? 'محاكاة "What-If":' : 'What-If:'}
                 </span>
 
                 <button
                   onClick={() => applyWhatIfPreset('hyperkalemia')}
-                  className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-[11px] font-bold whitespace-nowrap transition"
+                  className="px-2.5 py-1.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-danger-soft,#fff0ef)] hover:brightness-95 text-[var(--clinical-danger,#a52a24)] dark:text-[var(--clinical-danger-soft,#fff0ef)] border border-[var(--clinical-danger,#a52a24)]/30 text-[11px] font-bold whitespace-nowrap transition"
                 >
                   K+ = 5.8 mEq/L
                 </button>
 
                 <button
                   onClick={() => applyWhatIfPreset('cardiogenic-shock')}
-                  className="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-[11px] font-bold whitespace-nowrap transition"
+                  className="px-2.5 py-1.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-warning-soft,#fff5db)] hover:bg-[var(--clinical-warning-soft,#fff5db)] text-[var(--clinical-warning,#805600)] dark:text-[var(--clinical-amber,#d9a441)] border border-[var(--clinical-border,#e3e0d8)] text-[11px] font-bold whitespace-nowrap transition"
                 >
                   SBP = 82 (Cold & Wet)
                 </button>
 
                 <button
                   onClick={() => applyWhatIfPreset('septic-anuria')}
-                  className="px-2.5 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/50 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800 text-[11px] font-bold whitespace-nowrap transition"
+                  className="px-2.5 py-1.5 rounded-[var(--clinical-radius-box,10px)] bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-[11px] font-bold whitespace-nowrap transition"
                 >
                   Septic AKI (CrCl 16)
                 </button>
 
                 <button
                   onClick={() => applyWhatIfPreset('warfarin-supratherapeutic')}
-                  className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-[11px] font-bold whitespace-nowrap transition"
+                  className="px-2.5 py-1.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-danger-soft,#fff0ef)] hover:brightness-95 text-[var(--clinical-danger,#a52a24)] dark:text-[var(--clinical-danger-soft,#fff0ef)] border border-[var(--clinical-danger,#a52a24)]/30 text-[11px] font-bold whitespace-nowrap transition"
                 >
                   INR = 5.4 + Bleed
                 </button>
 
                 <button
                   onClick={() => applyWhatIfPreset('cirrhosis-hyponatremia-hrs')}
-                  className="px-2.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/50 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800 text-[11px] font-bold whitespace-nowrap transition"
+                  className="px-2.5 py-1.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-icon-box,#eaf0f8)] hover:brightness-95 text-[var(--clinical-blue,#2456a6)] dark:text-[var(--clinical-band-sub,#c8d6e2)] border border-[var(--clinical-border,#e3e0d8)] text-[11px] font-bold whitespace-nowrap transition"
                 >
                   HRS-AKI (Na+ 121)
                 </button>
@@ -1214,34 +1197,38 @@ export function GuidelinesPanel({
                   <button
                     onClick={() => handleSelectPatientForSim(patients[0].id)}
                     title={lang === 'ar' ? 'إعادة ضبط' : 'Reset'}
-                    className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-800 shrink-0"
+                    className="p-2 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] text-[var(--clinical-muted,#657786)] hover:text-[var(--clinical-text,#172b3a)] shrink-0"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
             </div>
+            </>
+            )}
           </div>
+          )}
 
           {/* Simulation Results Grid */}
+          {simStep === 2 && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
             {/* Left 7 Cols: Prioritized Clinical Decisions + Active Algorithm Branch */}
             <div className="lg:col-span-7 space-y-5">
               {/* Active Case Summary Banner */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-slate-900 to-teal-950 text-white border border-teal-500/30 space-y-2.5">
+              <div className="p-4 sm:p-5 rounded-[var(--clinical-radius-card,16px)] bg-[var(--clinical-navy,#173b57)] text-white border border-[var(--clinical-blue,#2456a6)]/30 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold text-teal-300 uppercase tracking-wider">
+                  <span className="text-[11px] font-bold text-[var(--clinical-band-sub,#c8d6e2)] ">
                     Active Case Pharmacotherapy & PK Synthesis
                   </span>
-                  <span dir="ltr" className="text-[11px] font-mono bg-teal-500/20 text-teal-200 px-2.5 py-0.5 rounded-full">
+                  <span dir="ltr" className="text-[11px] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums bg-[var(--clinical-blue,#2456a6)]/20 text-[var(--clinical-band-sub,#c8d6e2)] px-2.5 py-0.5 rounded-full">
                     CrCl: {simParams.crcl} mL/min • K+: {simParams.potassium} • SBP: {simParams.sbp}
                   </span>
                 </div>
-                <h4 className="font-extrabold text-sm sm:text-base text-white leading-snug">
+                <h4 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm sm:text-base text-white leading-snug">
                   {lang === 'ar' ? simulationResult.headlineAr : simulationResult.headlineEn}
                 </h4>
-                <div className="text-xs text-teal-100/90 leading-relaxed font-mono bg-white/5 p-3 rounded-xl border border-white/10">
-                  <GitBranch className="w-3.5 h-3.5 inline mr-1 text-amber-400" />
+                <div className="text-xs text-blue-100/90 leading-relaxed font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums bg-[var(--clinical-surface,#ffffff)]/5 p-3 rounded-[var(--clinical-radius-box,10px)] border border-white/10">
+                  <GitBranch className="w-3.5 h-3.5 inline mr-1 text-[var(--clinical-amber,#d9a441)]" />
                   {(lang === 'ar'
                     ? simulationResult.activeAlgorithmBranchAr
                     : simulationResult.activeAlgorithmBranchEn
@@ -1250,9 +1237,9 @@ export function GuidelinesPanel({
               </div>
 
               {/* Prioritized Decisions List */}
-              <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-                <h4 className="font-extrabold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
+              <div className="bg-[var(--clinical-surface,#ffffff)] rounded-[var(--clinical-radius-card,16px)] p-4 sm:p-5 border border-[var(--clinical-border,#e3e0d8)] shadow-xs space-y-4">
+                <h4 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm text-[var(--clinical-text,#172b3a)] flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-[var(--clinical-amber,#d9a441)] shrink-0" />
                   <span>
                     {lang === 'ar'
                       ? `القرارات الدوائية وتعديلات الجرعات المستخرجة للحالة (${simulationResult.immediateActions.length}):`
@@ -1264,17 +1251,17 @@ export function GuidelinesPanel({
                   {simulationResult.immediateActions.map((act, idx) => {
                     const badgeStyle =
                       act.priority === 'STOP_HOLD'
-                        ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200 border-rose-300'
+                        ? 'bg-[var(--clinical-danger-soft,#fff0ef)] text-[var(--clinical-danger,#a52a24)] dark:text-[var(--clinical-danger-soft,#fff0ef)] border-[var(--clinical-danger,#a52a24)]/30'
                         : act.priority === 'DOSE_ADJUST'
-                        ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200 border-amber-300'
+                        ? 'bg-[var(--clinical-warning-soft,#fff5db)] text-[var(--clinical-warning,#805600)] dark:text-[var(--clinical-amber,#d9a441)] border-[var(--clinical-border,#e3e0d8)]'
                         : act.priority === 'START_ESCALATE'
-                        ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200 border-emerald-300'
-                        : 'bg-purple-100 text-purple-900 dark:bg-purple-950 dark:text-purple-200 border-purple-300';
+                        ? 'bg-[var(--clinical-icon-box,#eaf0f8)] text-[var(--clinical-blue,#2456a6)] dark:text-[var(--clinical-band-sub,#c8d6e2)] border-[var(--clinical-border,#e3e0d8)]'
+                        : 'bg-[var(--clinical-icon-box,#eaf0f8)] text-[var(--clinical-blue,#2456a6)] border-[var(--clinical-border,#e3e0d8)]';
 
                     return (
                       <div
                         key={idx}
-                        className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2"
+                        className="p-3.5 sm:p-4 rounded-[var(--clinical-radius-card,16px)] bg-[var(--clinical-surface-subtle,#f8fafb)]/50 border border-[var(--clinical-border,#e3e0d8)] space-y-2"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border ${badgeStyle}`}>
@@ -1288,7 +1275,7 @@ export function GuidelinesPanel({
                                 : handleOpenInAppChapter(act.sourceUrl)
                             }
                             dir="ltr"
-                            className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/70 px-2.5 py-1 rounded-lg border border-teal-300/60 dark:border-teal-800 transition"
+                            className="inline-flex items-center gap-1 text-[11px] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-bold text-[var(--clinical-blue,#2456a6)] bg-[var(--clinical-icon-box,#eaf0f8)] hover:brightness-95 px-2.5 py-1 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)]/60 transition"
                             title={lang === 'ar' ? 'فتح الاستدلال من قاعدة البيانات المحلية' : 'Open Local Reference Chapter'}
                           >
                             <BookOpen className="w-3 h-3 shrink-0" />
@@ -1296,15 +1283,15 @@ export function GuidelinesPanel({
                           </button>
                         </div>
 
-                        <div className="text-xs font-extrabold text-teal-800 dark:text-teal-300" dir="ltr">
+                        <div className="text-xs font-extrabold text-[var(--clinical-blue,#2456a6)] dark:text-[var(--clinical-band-sub,#c8d6e2)]" dir="ltr">
                           Target: {act.drugOrTarget}
                         </div>
 
-                        <div className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-slate-100 leading-snug">
+                        <div className="font-extrabold text-xs sm:text-sm text-[var(--clinical-text,#172b3a)] leading-snug">
                           {lang === 'ar' ? act.actionAr : act.actionEn}
                         </div>
 
-                        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        <p className="text-xs text-[var(--clinical-muted,#657786)] leading-relaxed">
                           {lang === 'ar' ? act.rationaleAr : act.rationaleEn}
                         </p>
 
@@ -1312,16 +1299,16 @@ export function GuidelinesPanel({
                           <button
                             type="button"
                             onClick={() => handleOpenInAppChapter(act.sourceUrl)}
-                            className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-200/80 hover:bg-slate-300/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-[11px] font-bold transition"
+                            className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-divider,#e2e2dc)]/80 hover:bg-[var(--clinical-divider,#e2e2dc)]/80 text-[var(--clinical-text,#172b3a)] text-[11px] font-bold transition"
                           >
-                            <BookOpen className="w-3.5 h-3.5 text-teal-600" />
+                            <BookOpen className="w-3.5 h-3.5 text-[var(--clinical-blue,#2456a6)]" />
                             <span>{lang === 'ar' ? 'فتح الفصل المحلي' : 'Open Local Chapter'}</span>
                           </button>
 
                           {onAddIntervention && (
                             <button
                               onClick={() => handleLogSimulatedIntervention(idx)}
-                              className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-bold transition shadow-xs"
+                              className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-blue,#2456a6)] hover:brightness-95 text-white text-[11px] font-bold transition shadow-xs"
                             >
                               {loggedActionIndex === idx ? (
                                 <>
@@ -1337,7 +1324,7 @@ export function GuidelinesPanel({
                             </button>
                           )}
                           {simAuthError && (
-                            <div role="alert" className="w-full rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+                            <div role="alert" className="w-full rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-danger)]/30 bg-[var(--clinical-danger-soft,#fff0ef)] px-3 py-2 text-[11px] font-semibold text-[var(--clinical-danger,#a52a24)] dark:text-[var(--clinical-danger-soft,#fff0ef)]">
                               {simAuthError}
                             </div>
                           )}
@@ -1349,9 +1336,9 @@ export function GuidelinesPanel({
               </div>
 
               {/* Ready SOAP Note Extracted from Simulation */}
-              <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+              <div className="bg-[var(--clinical-surface,#ffffff)] rounded-[var(--clinical-radius-card,16px)] p-4 sm:p-5 border border-[var(--clinical-border,#e3e0d8)] shadow-xs space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="font-extrabold text-xs uppercase tracking-wider text-teal-700 dark:text-teal-400 flex items-center gap-1.5">
+                  <h4 className="font-extrabold text-xs  text-[var(--clinical-blue,#2456a6)] flex items-center gap-1.5">
                     <FileText className="w-4 h-4" />
                     {lang === 'ar' ? 'ملاحظة SOAP Note الموثقة جاهزة للنسخ:' : 'Ready-to-Copy Grounded SOAP Plan:'}
                   </h4>
@@ -1363,12 +1350,12 @@ export function GuidelinesPanel({
                           lang === 'ar' ? simulationResult.readySoapPlanAr : simulationResult.readySoapPlanEn
                         )
                       }
-                      className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                      className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] text-xs font-bold text-[var(--clinical-text,#172b3a)] hover:bg-[var(--clinical-surface-subtle,#f8fafb)]"
                     >
                       {copiedId === 'soap-sim' ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-emerald-600" />
-                          <span className="text-emerald-600">{lang === 'ar' ? 'تم النسخ' : 'Copied'}</span>
+                          <Check className="w-3.5 h-3.5 text-[var(--clinical-blue,#2456a6)]" />
+                          <span className="text-[var(--clinical-blue,#2456a6)]">{lang === 'ar' ? 'تم النسخ' : 'Copied'}</span>
                         </>
                       ) : (
                         <>
@@ -1387,7 +1374,7 @@ export function GuidelinesPanel({
                               : `Based on this simulated case (${simulationResult.headlineEn}) with CrCl ${simParams.crcl} mL/min and K+ ${simParams.potassium} mEq/L, explain the detailed PK rationale and daily monitoring plan per DiPiro 13th Ed and ACCP 2026.`
                           )
                         }
-                        className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition"
+                        className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-blue,#2456a6)] hover:brightness-95 text-white text-xs font-bold transition"
                       >
                         <Sparkles className="w-3.5 h-3.5" />
                         <span>{lang === 'ar' ? 'مناقشة مع Clinical Copilot' : 'Discuss with Copilot'}</span>
@@ -1395,7 +1382,7 @@ export function GuidelinesPanel({
                     )}
                   </div>
                 </div>
-                <pre className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 whitespace-pre-wrap font-sans leading-relaxed">
+                <pre className="p-3.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)]/70 border border-[var(--clinical-border,#e3e0d8)]/70 text-xs text-[var(--clinical-text,#172b3a)] whitespace-pre-wrap font-sans leading-relaxed">
                   {lang === 'ar' ? simulationResult.readySoapPlanAr : simulationResult.readySoapPlanEn}
                 </pre>
               </div>
@@ -1403,9 +1390,9 @@ export function GuidelinesPanel({
 
             {/* Right 5 Cols: Side-by-Side Reference Synthesis & In-App Quick Dosing Tables */}
             <div className="lg:col-span-5 space-y-5">
-              <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-                <h4 className="font-extrabold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <Library className="w-4 h-4 text-teal-600 shrink-0" />
+              <div className="bg-[var(--clinical-surface,#ffffff)] rounded-[var(--clinical-radius-card,16px)] p-4 sm:p-5 border border-[var(--clinical-border,#e3e0d8)] shadow-xs space-y-4">
+                <h4 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm text-[var(--clinical-text,#172b3a)] flex items-center gap-2">
+                  <Library className="w-4 h-4 text-[var(--clinical-blue,#2456a6)] shrink-0" />
                   <span>
                     {lang === 'ar'
                       ? 'المقتطفات المخصصة لحالة المريض من كل مرجع (Multi-Book Synthesis):'
@@ -1417,39 +1404,39 @@ export function GuidelinesPanel({
                   {simulationResult.referenceExtracts.map((ext, i) => (
                     <div
                       key={i}
-                      className="p-4 rounded-2xl border border-teal-500/30 bg-teal-50/30 dark:bg-teal-950/20 space-y-2"
+                      className="p-4 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-blue,#2456a6)]/30 bg-[var(--clinical-icon-box,#eaf0f8)]/30 space-y-2"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold text-teal-800 dark:text-teal-300">
+                        <span className="text-xs font-extrabold text-[var(--clinical-blue,#2456a6)] dark:text-[var(--clinical-band-sub,#c8d6e2)]">
                           📘 {lang === 'ar' ? ext.sourceBadgeAr : ext.sourceBadge}
                         </span>
                         <span
                           dir="ltr"
-                          className="text-[10px] font-mono bg-white dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-slate-500"
+                          className="text-[10px] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums bg-[var(--clinical-surface,#ffffff)] px-2 py-0.5 rounded border border-[var(--clinical-border,#e3e0d8)] text-[var(--clinical-muted,#657786)]"
                         >
                           {ext.pages}
                         </span>
                       </div>
 
-                      <div className="text-[11px] font-bold text-slate-800 dark:text-slate-200">
+                      <div className="text-[11px] font-bold text-[var(--clinical-text,#172b3a)]">
                         {lang === 'ar' ? ext.chapterTitleAr : ext.chapterTitle}
                       </div>
 
-                      <div className="text-[11px] text-teal-700 dark:text-teal-300 font-semibold">
+                      <div className="text-[11px] text-[var(--clinical-blue,#2456a6)] font-semibold">
                         {lang === 'ar' ? ext.roleInCaseAr : ext.roleInCaseEn}
                       </div>
 
                       <ul className="space-y-1.5 pt-1">
                         {(lang === 'ar' ? ext.tailoredExtractAr : ext.tailoredExtractEn).map((bullet, bIdx) => (
-                          <li key={bIdx} className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed flex items-start gap-1.5">
-                            <span className="text-teal-600 font-bold">•</span>
+                          <li key={bIdx} className="text-xs text-[var(--clinical-text,#172b3a)] leading-relaxed flex items-start gap-1.5">
+                            <span className="text-[var(--clinical-blue,#2456a6)] font-bold">•</span>
                             <span>{bullet}</span>
                           </li>
                         ))}
                       </ul>
 
-                      <div className="pt-2 border-t border-teal-500/20 flex items-center justify-between gap-2">
-                        <span dir="ltr" className="text-[10px] font-mono text-slate-500 truncate">
+                      <div className="pt-2 border-t border-[var(--clinical-blue,#2456a6)]/20 flex items-center justify-between gap-2">
+                        <span dir="ltr" className="text-[10px] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-[var(--clinical-muted,#657786)] truncate">
                           {ext.sourceUrl}
                         </span>
                         <button
@@ -1459,7 +1446,7 @@ export function GuidelinesPanel({
                               ? onOpenLocalReference(ext.sourceUrl)
                               : handleOpenInAppChapter(ext.sourceUrl)
                           }
-                          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-bold transition"
+                          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-blue,#2456a6)] hover:brightness-95 text-white text-[11px] font-bold transition"
                         >
                           <BookOpen className="w-3 h-3" />
                           <span>{lang === 'ar' ? 'فتح الفصل الكامل محلياً' : 'Open Local Chapter'}</span>
@@ -1472,9 +1459,9 @@ export function GuidelinesPanel({
 
               {/* In-App Quick Dosing Tables */}
               {simulationResult.quickDosingTables.length > 0 && (
-                <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-                  <h4 className="font-extrabold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                    <Table className="w-4 h-4 text-teal-600 shrink-0" />
+                <div className="bg-[var(--clinical-surface,#ffffff)] rounded-[var(--clinical-radius-card,16px)] p-4 sm:p-5 border border-[var(--clinical-border,#e3e0d8)] shadow-xs space-y-4">
+                  <h4 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm text-[var(--clinical-text,#172b3a)] flex items-center gap-2">
+                    <Table className="w-4 h-4 text-[var(--clinical-blue,#2456a6)] shrink-0" />
                     <span>
                       {lang === 'ar'
                         ? 'الجداول المرجعية السريعة المستخرجة للحالة (Quick Reference Tables):'
@@ -1484,30 +1471,30 @@ export function GuidelinesPanel({
 
                   {simulationResult.quickDosingTables.map((tbl, tIdx) => (
                     <div key={tIdx} className="space-y-2">
-                      <div className="text-xs font-bold text-teal-700 dark:text-teal-400">
+                      <div className="text-xs font-bold text-[var(--clinical-blue,#2456a6)]">
                         {lang === 'ar' ? tbl.titleAr : tbl.title}
                       </div>
-                      <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                      <div className="overflow-x-auto rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)]">
                         <table className="w-full text-[11px] text-right">
-                          <thead className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold">
+                          <thead className="bg-[var(--clinical-surface-subtle,#f8fafb)] text-[var(--clinical-text,#172b3a)] font-bold">
                             <tr>
                               {(lang === 'ar' ? tbl.headersAr : tbl.headers).map((h, hIdx) => (
-                                <th key={hIdx} className="p-2.5 border-b border-slate-200 dark:border-slate-700 whitespace-nowrap">
+                                <th key={hIdx} className="p-2.5 border-b border-[var(--clinical-border,#e3e0d8)] whitespace-nowrap">
                                   {h}
                                 </th>
                               ))}
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                          <tbody className="divide-y divide-[var(--clinical-divider,#e2e2dc)]">
                             {(lang === 'ar' ? tbl.rowsAr : tbl.rows).map((row, rIdx) => (
                               <tr
                                 key={rIdx}
-                                className="hover:bg-slate-50 dark:hover:bg-slate-800/50 text-slate-700 dark:text-slate-300"
+                                className="hover:bg-[var(--clinical-surface-subtle,#f8fafb)]/50 text-[var(--clinical-text,#172b3a)]"
                               >
                                 {row.map((cell, cIdx) => (
                                   <td
                                     key={cIdx}
-                                    className={`p-2.5 ${cIdx === 0 ? 'font-bold text-slate-900 dark:text-white' : ''}`}
+                                    className={`p-2.5 ${cIdx === 0 ? 'font-bold text-[var(--clinical-text,#172b3a)]' : ''}`}
                                   >
                                     {cell}
                                   </td>
@@ -1523,6 +1510,14 @@ export function GuidelinesPanel({
               )}
             </div>
           </div>
+          )}
+          <StepperNav
+            current={simStep}
+            total={3}
+            onBack={() => setSimStep(step => Math.max(step - 1, 0))}
+            onNext={() => setSimStep(step => Math.min(step + 1, 2))}
+            lang={lang}
+          />
         </div>
       )}
 
@@ -1532,9 +1527,9 @@ export function GuidelinesPanel({
       {viewMode === 'explorer' && (
         <div className="space-y-5">
           {/* Source Filter Tabs + Specialty Filter + Search */}
-          <div className="space-y-3 bg-white dark:bg-slate-900 p-3.5 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+          <div className="space-y-3 bg-[var(--clinical-surface,#ffffff)] p-3.5 sm:p-4 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] shadow-xs">
             <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
-              <div className="flex gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl overflow-x-auto no-scrollbar">
+              <div className="flex gap-1.5 p-1 bg-[var(--clinical-surface-subtle,#f8fafb)] rounded-[var(--clinical-radius-box,10px)] overflow-x-auto no-scrollbar">
                 {(
                   [
                     { id: 'all', labelAr: `كل المراجع (${unifiedItems.length})`, labelEn: `All Books (${unifiedItems.length})` },
@@ -1552,10 +1547,10 @@ export function GuidelinesPanel({
                       setSelectedSourceFilter(tab.id);
                       setMobileShowDetail(false);
                     }}
-                    className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
+                    className={`min-h-[36px] px-3 py-1.5 rounded-[var(--clinical-radius-box,10px)] text-xs font-bold whitespace-nowrap transition ${
                       selectedSourceFilter === tab.id
-                        ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                        ? 'bg-[var(--clinical-surface,#ffffff)] text-[var(--clinical-blue,#2456a6)] shadow-xs'
+                        : 'text-[var(--clinical-muted,#657786)] hover:text-[var(--clinical-text,#172b3a)]'
                     }`}
                   >
                     {lang === 'ar' ? tab.labelAr : tab.labelEn}
@@ -1564,7 +1559,7 @@ export function GuidelinesPanel({
               </div>
 
               <div className="relative w-full lg:w-80">
-                <Search className="w-4 h-4 absolute right-3 top-2.5 text-slate-400" />
+                <Search className="w-4 h-4 absolute right-3 top-2.5 text-[var(--clinical-muted,#657786)]" />
                 <input
                   type="text"
                   placeholder={
@@ -1577,7 +1572,7 @@ export function GuidelinesPanel({
                     setSearchTerm(e.target.value);
                     setMobileShowDetail(false);
                   }}
-                  className="w-full min-h-[40px] text-xs pl-3 pr-9 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  className="w-full min-h-[40px] text-xs pl-3 pr-9 py-2 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)] border border-[var(--clinical-border,#e3e0d8)]"
                 />
               </div>
             </div>
@@ -1590,10 +1585,10 @@ export function GuidelinesPanel({
                     setSelectedCategory(c);
                     setMobileShowDetail(false);
                   }}
-                  className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition border ${
+                  className={`min-h-[36px] px-3 py-1.5 rounded-[var(--clinical-radius-box,10px)] text-xs font-semibold whitespace-nowrap transition border ${
                     selectedCategory === c
-                      ? 'bg-teal-600 text-white border-teal-600'
-                      : 'bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
+                      ? 'bg-[var(--clinical-blue,#2456a6)] text-white border-[var(--clinical-blue,#2456a6)]'
+                      : 'bg-[var(--clinical-surface-subtle,#f8fafb)]/70 text-[var(--clinical-text,#172b3a)] border-[var(--clinical-border,#e3e0d8)] hover:bg-[var(--clinical-surface-subtle,#f8fafb)]'
                   }`}
                 >
                   {c === 'all' ? (lang === 'ar' ? 'جميع التخصصات (All Specialties)' : 'All Clinical Specialties') : c}
@@ -1612,7 +1607,7 @@ export function GuidelinesPanel({
             >
               {/* H6: educational-draft disclaimer — these are preliminary
                   reference summaries, not a clinical decision. */}
-              <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+              <p className="rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-warning-soft,#fff5db)] px-3 py-2 text-[11px] leading-relaxed text-[var(--clinical-warning,#805600)] dark:text-[var(--clinical-amber,#d9a441)]">
                 {lang === 'ar'
                   ? 'محتوى تعليمي أولي — تحقق من المرجع المرخّص قبل الاعتماد السريري.'
                   : 'Preliminary educational content — verify in a licensed reference before clinical use.'}
@@ -1624,26 +1619,26 @@ export function GuidelinesPanel({
                     setActiveItemId(g.id);
                     setMobileShowDetail(true);
                   }}
-                  className={`p-4 rounded-2xl border cursor-pointer transition ${
+                  className={`p-4 rounded-[var(--clinical-radius-card,16px)] border cursor-pointer transition ${
                     activeItem?.id === g.id
-                      ? 'bg-teal-50 dark:bg-teal-950/40 border-teal-500 shadow-xs'
-                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300'
+                      ? 'bg-[var(--clinical-icon-box,#eaf0f8)] border-blue-600 shadow-xs'
+                      : 'bg-[var(--clinical-surface,#ffffff)] border-[var(--clinical-border,#e3e0d8)] hover:border-[var(--clinical-divider,#e2e2dc)]'
                   }`}
                 >
                   <div className="flex justify-between items-start gap-2 mb-1">
-                    <div className="text-[11px] font-bold text-teal-700 dark:text-teal-400">
+                    <div className="text-[11px] font-bold text-[var(--clinical-blue,#2456a6)]">
                       {g.badge} · {lang === 'ar' ? g.categoryAr : g.category}
                     </div>
                     <ChevronRight
-                      className={`w-4 h-4 text-slate-400 shrink-0 transition ${
-                        activeItem?.id === g.id ? 'rotate-90 text-teal-600' : ''
+                      className={`w-4 h-4 text-[var(--clinical-muted,#657786)] shrink-0 transition ${
+                        activeItem?.id === g.id ? 'rotate-90 text-[var(--clinical-blue,#2456a6)]' : ''
                       }`}
                     />
                   </div>
-                  <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100 mt-1 leading-snug">
+                  <h4 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm text-[var(--clinical-text,#172b3a)] mt-1 leading-snug">
                     {lang === 'ar' ? g.titleAr : g.title}
                   </h4>
-                  <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+                  <p className="text-xs text-[var(--clinical-muted,#657786)] mt-1 line-clamp-2">
                     {lang === 'ar' ? g.summaryAr : g.summary}
                   </p>
                 </div>
@@ -1653,15 +1648,15 @@ export function GuidelinesPanel({
             {/* Right Active Chapter / Protocol Details */}
             {activeItem && (
               <div
-                className={`lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5 ${
+                className={`lg:col-span-7 bg-[var(--clinical-surface,#ffffff)] rounded-[var(--clinical-radius-card,16px)] p-4 sm:p-6 border border-[var(--clinical-border,#e3e0d8)] shadow-xs space-y-5 ${
                   mobileShowDetail ? 'block' : 'hidden lg:block'
                 }`}
               >
                 {/* Mobile Back-to-Chapters Bar */}
-                <div className="lg:hidden pb-2 border-b border-slate-100 dark:border-slate-800">
+                <div className="lg:hidden pb-2 border-b border-[var(--clinical-divider,#e2e2dc)]">
                   <button
                     onClick={() => setMobileShowDetail(false)}
-                    className="inline-flex items-center gap-2 min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-teal-700 dark:text-teal-300 text-xs font-extrabold"
+                    className="inline-flex items-center gap-2 min-h-[40px] px-3 py-1.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)] text-[var(--clinical-blue,#2456a6)] text-xs font-extrabold"
                   >
                     <ArrowLeft className="w-4 h-4" />
                     <span>
@@ -1672,34 +1667,34 @@ export function GuidelinesPanel({
                   </button>
                 </div>
 
-                <div className="border-b border-slate-100 dark:border-slate-800 pb-4 space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-teal-600 dark:text-teal-400 font-bold">
+                <div className="border-b border-[var(--clinical-divider,#e2e2dc)] pb-4 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--clinical-blue,#2456a6)] font-bold">
                     <span>
                       {activeItem.badge} · {activeItem.evidenceLevel}
                     </span>
                     {activeItem.uan && (
-                      <span className="font-mono text-[11px] text-slate-400">ACPE UAN: {activeItem.uan}</span>
+                      <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-[11px] text-[var(--clinical-muted,#657786)]">ACPE UAN: {activeItem.uan}</span>
                     )}
                   </div>
 
-                  <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 leading-snug">
+                  <h3 className="font-[family-name:var(--clinical-font-display,serif)] text-lg sm:text-xl font-bold text-[var(--clinical-text,#172b3a)] leading-snug">
                     {lang === 'ar' ? activeItem.titleAr : activeItem.title}
                   </h3>
 
                   {activeItem.authors && (
-                    <p className="text-xs text-slate-500 font-medium">
+                    <p className="text-xs text-[var(--clinical-muted,#657786)] font-medium">
                       Author(s): {activeItem.authors}
                     </p>
                   )}
 
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <p className="text-xs text-[var(--clinical-muted,#657786)] leading-relaxed">
                     {lang === 'ar' ? activeItem.summaryAr : activeItem.summary}
                   </p>
 
                   <div className="flex flex-wrap items-center gap-2 pt-2">
                     <button
                       onClick={() => setViewMode('simulator')}
-                      className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition shadow-xs"
+                      className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--clinical-radius-box,10px)] bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition shadow-xs"
                     >
                       <Sliders className="w-3.5 h-3.5" />
                       <span>
@@ -1716,7 +1711,7 @@ export function GuidelinesPanel({
                               : `Based on ${activeItem.title}, summarize the key dosing protocols, renal adjustments, and critical interactions.`
                           )
                         }
-                        className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition shadow-xs"
+                        className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-blue,#2456a6)] hover:brightness-95 text-white text-xs font-bold transition shadow-xs"
                       >
                         <Sparkles className="w-3.5 h-3.5" />
                         <span>{lang === 'ar' ? 'اسأل Clinical Copilot' : 'Ask Copilot'}</span>
@@ -1730,12 +1725,12 @@ export function GuidelinesPanel({
                           `${activeItem.title} (${activeItem.evidenceLevel}). Source: ${activeItem.sourceUrl}`
                         )
                       }
-                      className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 transition"
+                      className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] hover:bg-[var(--clinical-surface-subtle,#f8fafb)] text-xs font-semibold text-[var(--clinical-text,#172b3a)] transition"
                     >
                       {copiedId === activeItem.id ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-emerald-600" />
-                          <span className="text-emerald-600">Copied</span>
+                          <Check className="w-3.5 h-3.5 text-[var(--clinical-blue,#2456a6)]" />
+                          <span className="text-[var(--clinical-blue,#2456a6)]">Copied</span>
                         </>
                       ) : (
                         <>
@@ -1748,15 +1743,15 @@ export function GuidelinesPanel({
                     <button
                       type="button"
                       onClick={() => handleExportLocalMonograph(activeItem.sourceUrl)}
-                      className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition"
+                      className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)] hover:bg-[var(--clinical-divider,#e2e2dc)] text-[var(--clinical-text,#172b3a)] text-xs font-bold transition"
                     >
-                      <FileDown className="w-3.5 h-3.5 text-teal-600" />
+                      <FileDown className="w-3.5 h-3.5 text-[var(--clinical-blue,#2456a6)]" />
                       <span>{lang === 'ar' ? 'تصدير الفصل محلياً (.md)' : 'Export Local Chapter (.md)'}</span>
                     </button>
 
                     <span
                       dir="ltr"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-[11px] font-mono text-emerald-700 dark:text-emerald-300"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-icon-box,#eaf0f8)] border border-[var(--clinical-border,#e3e0d8)] text-[11px] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-[var(--clinical-blue,#2456a6)]"
                     >
                       <span>{activeItem.sourceUrl}</span>
                     </span>
@@ -1765,12 +1760,12 @@ export function GuidelinesPanel({
 
                 {/* Pathophysiologic Basis */}
                 {activeItem.pathophysiology && (
-                  <div className="p-4 rounded-xl bg-teal-50/60 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-900/50 text-xs space-y-1.5">
-                    <div className="font-extrabold text-teal-900 dark:text-teal-200 flex items-center gap-1.5">
-                      <Activity className="w-4 h-4 text-teal-600 shrink-0" />
+                  <div className="p-4 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-icon-box,#eaf0f8)]/60 border border-[var(--clinical-border,#e3e0d8)] text-xs space-y-1.5">
+                    <div className="font-extrabold text-[var(--clinical-text,#172b3a)] flex items-center gap-1.5">
+                      <Activity className="w-4 h-4 text-[var(--clinical-blue,#2456a6)] shrink-0" />
                       <span>Pathophysiologic & Pharmacokinetic Basis:</span>
                     </div>
-                    <p className="text-slate-700 dark:text-slate-200 leading-relaxed">
+                    <p className="text-[var(--clinical-text,#172b3a)] leading-relaxed">
                       {activeItem.pathophysiology}
                     </p>
                   </div>
@@ -1779,15 +1774,15 @@ export function GuidelinesPanel({
                 {/* Step-by-Step Clinical Decision Algorithm */}
                 {activeItem.algorithmSteps && activeItem.algorithmSteps.length > 0 && (
                   <div className="space-y-2.5">
-                    <h4 className="font-extrabold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                      <GitBranch className="w-4 h-4 text-teal-600 shrink-0" />
+                    <h4 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm text-[var(--clinical-text,#172b3a)] flex items-center gap-2">
+                      <GitBranch className="w-4 h-4 text-[var(--clinical-blue,#2456a6)] shrink-0" />
                       <span>Step-by-Step Clinical Decision Algorithm:</span>
                     </h4>
                     <div className="space-y-2">
                       {activeItem.algorithmSteps.map((step, sIdx) => (
                         <div
                           key={sIdx}
-                          className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border-r-4 border-teal-600 text-xs font-medium text-slate-800 dark:text-slate-200"
+                          className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)]/70 border-r-4 border-[var(--clinical-blue,#2456a6)] text-xs font-medium text-[var(--clinical-text,#172b3a)]"
                         >
                           {step}
                         </div>
@@ -1799,36 +1794,36 @@ export function GuidelinesPanel({
                 {/* In-App Quick Reference Dosing Tables */}
                 {activeItem.quickTables && activeItem.quickTables.length > 0 && (
                   <div className="space-y-4">
-                    <h4 className="font-extrabold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                      <Table className="w-4 h-4 text-teal-600 shrink-0" />
+                    <h4 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm text-[var(--clinical-text,#172b3a)] flex items-center gap-2">
+                      <Table className="w-4 h-4 text-[var(--clinical-blue,#2456a6)] shrink-0" />
                       <span>In-App Quick Reference Dosing & Comparison Tables:</span>
                     </h4>
                     {activeItem.quickTables.map((tbl, tIdx) => (
                       <div key={tIdx} className="space-y-2">
-                        <div className="text-xs font-bold text-teal-700 dark:text-teal-300">
+                        <div className="text-xs font-bold text-[var(--clinical-blue,#2456a6)]">
                           {lang === 'ar' ? tbl.titleAr : tbl.title}
                         </div>
-                        <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                        <div className="overflow-x-auto rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)]">
                           <table className="w-full text-xs text-right">
-                            <thead className="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold">
+                            <thead className="bg-[var(--clinical-surface-subtle,#f8fafb)] text-[var(--clinical-text,#172b3a)] font-bold">
                               <tr>
                                 {(lang === 'ar' ? tbl.headersAr : tbl.headers).map((h, hIdx) => (
-                                  <th key={hIdx} className="p-2.5 border-b border-slate-200 dark:border-slate-700 whitespace-nowrap">
+                                  <th key={hIdx} className="p-2.5 border-b border-[var(--clinical-border,#e3e0d8)] whitespace-nowrap">
                                     {h}
                                   </th>
                                 ))}
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                            <tbody className="divide-y divide-[var(--clinical-divider,#e2e2dc)]">
                               {(lang === 'ar' ? tbl.rowsAr : tbl.rows).map((row, rIdx) => (
                                 <tr
                                   key={rIdx}
-                                  className="hover:bg-slate-50 dark:hover:bg-slate-800/40 text-slate-700 dark:text-slate-300"
+                                  className="hover:bg-[var(--clinical-surface-subtle,#f8fafb)]/40 text-[var(--clinical-text,#172b3a)]"
                                 >
                                   {row.map((cell, cIdx) => (
                                     <td
                                       key={cIdx}
-                                      className={`p-2.5 ${cIdx === 0 ? 'font-bold text-slate-900 dark:text-white' : ''}`}
+                                      className={`p-2.5 ${cIdx === 0 ? 'font-bold text-[var(--clinical-text,#172b3a)]' : ''}`}
                                     >
                                       {cell}
                                     </td>
@@ -1845,8 +1840,8 @@ export function GuidelinesPanel({
 
                 {/* Key Clinical Recommendations */}
                 <div className="space-y-3">
-                  <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <h4 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm text-[var(--clinical-text,#172b3a)] flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[var(--clinical-blue,#2456a6)] shrink-0" />
                     <span>Accredited Clinical Recommendations & Dosing Protocols:</span>
                   </h4>
 
@@ -1854,12 +1849,12 @@ export function GuidelinesPanel({
                     {activeItem.recommendations.map((rec, i) => (
                       <div
                         key={i}
-                        className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 text-xs"
+                        className="flex items-start gap-3 p-3.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)]/50 border border-[var(--clinical-divider,#e2e2dc)] text-xs"
                       >
-                        <span className="w-5 h-5 rounded-full bg-teal-600 text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
+                        <span className="w-5 h-5 rounded-full bg-[var(--clinical-blue,#2456a6)] text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
                           {i + 1}
                         </span>
-                        <span className="text-slate-700 dark:text-slate-200 leading-relaxed font-medium">
+                        <span className="text-[var(--clinical-text,#172b3a)] leading-relaxed font-medium">
                           {rec}
                         </span>
                       </div>
@@ -1868,9 +1863,9 @@ export function GuidelinesPanel({
                 </div>
 
                 {/* Clinical Pearls & Stewardship Mandate */}
-                <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40 text-xs text-amber-900 dark:text-amber-200 space-y-2">
+                <div className="p-4 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-warning-soft,#fff5db)] border border-[var(--clinical-border,#e3e0d8)] text-xs text-[var(--clinical-warning,#805600)] space-y-2">
                   <p className="font-bold flex items-center gap-1.5">
-                    <BookOpen className="w-4 h-4 text-amber-600 shrink-0" />
+                    <BookOpen className="w-4 h-4 text-[var(--clinical-warning,#805600)] shrink-0" />
                     <span>BCPS / BCCP Clinical Pearls & Safety Mandates:</span>
                   </p>
                   <ul className="space-y-1.5">

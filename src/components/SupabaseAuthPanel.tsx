@@ -220,7 +220,7 @@ export function SupabaseAuthPanel({
                 setSignOutWarning(null);
                 refreshQueue();
               }}
-              className="h-7 bg-teal-700 text-[11px] text-white"
+              className="h-7 bg-blue-800 text-[11px] text-white"
             >
               Archive for my account &amp; sign out
             </Button>
@@ -251,14 +251,14 @@ export function SupabaseAuthPanel({
   if (sessionEmail)
     return (
       <div>
-        <div className="flex items-center gap-2 rounded-xl border border-[#cfe5df] bg-[#eaf7f2] px-3 py-2 text-xs text-teal-900">
-          <ShieldCheck className="h-4 w-4 text-teal-700" />
+        <div className="flex items-center gap-2 rounded-xl border border-[#cfe5df] bg-[#eaf7f2] px-3 py-2 text-xs text-blue-950">
+          <ShieldCheck className="h-4 w-4 text-blue-800" />
           <span className="max-w-[180px] truncate font-semibold">{sessionEmail}</span>
           <Button
             onClick={() => void handleSignOutClick()}
             variant="ghost"
             size="sm"
-            className="h-7 rounded-lg px-2 text-teal-800"
+            className="h-7 rounded-lg px-2 text-blue-900"
             aria-label="Sign out from Supabase"
           >
             <LogOut className="h-3.5 w-3.5" />
@@ -343,7 +343,7 @@ export function SupabaseAuthPanel({
         </Button>
         <button
           onClick={() => setMode(mode === "signIn" ? "signUp" : "signIn")}
-          className="text-xs font-semibold text-teal-700"
+          className="text-xs font-semibold text-blue-800"
         >
           {mode === "signIn" ? "Create account" : "Use existing account"}
         </button>

@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Filter, X, Wand2 } from "lucide-react";
+import { Stepper, StepperNav } from "../ui/stepper";
 import { ClinicalIntervention, InterventionStatus, Patient, DRPType, Language, buildClinicalIntervention } from "../../types/clinical";
 import { validateInterventionSave } from "../../lib/clinical";
 import { EVIDENCE_LEVELS } from "../../lib/clinical-engine";
@@ -103,6 +104,25 @@ export function DocumentationPanel({
   const [gateError, setGateError] = useState<string | null>(null);
   // H1: shown when a write is refused because there is no authenticated session.
   const [authError, setAuthError] = useState<string | null>(null);
+  // Redesign: the SOAP form is a stepped flow (one task per screen). The
+  // form state and validation stay exactly as before — only the
+  // presentation is stepped. Step 0: patient & classification (+ templates).
+  // Step 1: SOAP note fields. Step 2: reference + review & save.
+  const [formStep, setFormStep] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  const openModal = () => {
+    setFormStep(0);
+    setIsModalOpen(true);
+  };
+
+  /** Advance one step, running native validation for the visible step only
+   * (inactive steps are unmounted, so their required fields are not
+   * validated until the user reaches them). */
+  const goNextStep = () => {
+    if (formRef.current && !formRef.current.reportValidity()) return;
+    setFormStep(step => Math.min(step + 1, 2));
+  };
 
   const applyTemplate = (tplId: string) => {
     const tpl = SOAP_TEMPLATES.find(item => item.id === tplId);
@@ -201,6 +221,7 @@ export function DocumentationPanel({
     setAuthError(null);
     setGateError(null);
     setIsModalOpen(false);
+    setFormStep(0);
     setMedicationInvolved("");
     setClinicalIssue("");
     setProposedRecommendation("");
@@ -269,11 +290,11 @@ export function DocumentationPanel({
   };
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-8">
       <InterventionWorkspaceHeader
         lang={lang}
         interventions={interventions}
-        onNew={() => setIsModalOpen(true)}
+        onNew={() => openModal()}
         onShare={() => {
           const md = [
             `# Clinical Pharmacist SOAP Interventions Log`,
@@ -284,30 +305,42 @@ export function DocumentationPanel({
       />
 
       {authError && (
-        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+        <div role="alert" className="rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-danger)]/30 bg-[var(--clinical-danger-soft,#fff0ef)] px-3.5 py-2.5 text-xs font-semibold text-[var(--clinical-danger,#a52a24)] dark:text-[var(--clinical-danger-soft,#fff0ef)]">
           {authError}
         </div>
       )}
 
       {/* Android Bottom-Sheet Modal for SOAP Note Creation */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[92dvh] flex flex-col animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
-            <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-slate-50 dark:bg-slate-800/50">
-              <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700" />
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[var(--clinical-navy,#173b57)]/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-[var(--clinical-surface,#ffffff)] w-full sm:max-w-2xl rounded-t-[var(--clinical-radius-card,16px)] sm:rounded-[var(--clinical-radius-card,16px)] shadow-2xl border-t sm:border border-[var(--clinical-border,#e3e0d8)] overflow-hidden max-h-[92dvh] flex flex-col animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
+            <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-[var(--clinical-surface-subtle,#f8fafb)]/50">
+              <div className="w-10 h-1.5 rounded-full bg-[var(--clinical-divider,#e2e2dc)]" />
             </div>
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 shrink-0">
-              <h3 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--clinical-divider,#e2e2dc)] bg-[var(--clinical-surface-subtle,#f8fafb)]/50 shrink-0">
+              <h3 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-[var(--clinical-text,#172b3a)] text-sm sm:text-base">
                 {lang === 'ar' ? 'توثيق تدخل صيدلاني إكلينيكي (New DRP & SOAP Note)' : 'Document Clinical Pharmacist Intervention (SOAP)'}
               </h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 p-1.5 rounded-full">
+              <button onClick={() => setIsModalOpen(false)} className="text-[var(--clinical-muted,#657786)] hover:text-[var(--clinical-text,#172b3a)] dark:hover:text-[var(--clinical-band-sub,#c8d6e2)] p-1.5 rounded-full">
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <form onSubmit={handleAdd} className="p-4 sm:p-6 space-y-4 overflow-y-auto">
+            <form ref={formRef} onSubmit={handleAdd} className="p-4 sm:p-6 space-y-4 overflow-y-auto">
+              <Stepper
+                steps={[
+                  { id: 'classify', labelAr: 'المريض والتصنيف', labelEn: 'Patient & classification' },
+                  { id: 'soap', labelAr: 'ملاحظة SOAP', labelEn: 'SOAP note' },
+                  { id: 'review', labelAr: 'المرجع والمراجعة', labelEn: 'Reference & review' }
+                ]}
+                current={formStep}
+                onStepChange={setFormStep}
+                lang={lang}
+              />
+              {formStep === 0 && (
+              <>
               {/* Quick Smart Templates */}
-              <div className="p-3.5 bg-indigo-50/60 dark:bg-indigo-950/20 rounded-xl border border-indigo-100 dark:border-indigo-900/40">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-300 mb-2">
+              <div className="p-3.5 bg-[var(--clinical-icon-box,#eaf0f8)] rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)]">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--clinical-blue,#2456a6)] mb-2">
                   <Wand2 className="h-3.5 w-3.5" />
                   {lang === 'ar' ? 'قوالب SOAP سريرية جاهزة (Smart Clinical Templates):' : 'Smart Clinical SOAP Templates:'}
                 </div>
@@ -317,7 +350,7 @@ export function DocumentationPanel({
                       key={tpl.id}
                       type="button"
                       onClick={() => applyTemplate(tpl.id)}
-                      className="text-xs px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 transition-colors cursor-pointer font-medium"
+                      className="text-xs px-2.5 py-1.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)] border border-[var(--clinical-border,#e3e0d8)] text-[var(--clinical-blue,#2456a6)] hover:brightness-95 transition-colors cursor-pointer font-medium"
                       dir="ltr"
                     >
                       {lang === 'ar' ? tpl.labelAr : tpl.labelEn}
@@ -328,13 +361,13 @@ export function DocumentationPanel({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-bold text-[var(--clinical-text,#172b3a)] mb-1.5">
                     {lang === 'ar' ? 'المريض (Inpatient)' : 'Patient'}
                   </label>
                   <select
                     value={selectedPatientId}
                     onChange={(e) => setSelectedPatientId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] bg-[var(--clinical-surface-subtle,#f8fafb)] border border-[var(--clinical-border,#e3e0d8)] rounded-[var(--clinical-radius-box,10px)] text-sm text-[var(--clinical-text,#172b3a)]"
                   >
                     <option value="">
                       {lang === 'ar' ? '— اختر المريض —' : '— Select a patient —'}
@@ -347,13 +380,13 @@ export function DocumentationPanel({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-bold text-[var(--clinical-text,#172b3a)] mb-1.5">
                     {lang === 'ar' ? 'تصنيف المشكلة (DRP Category)' : 'DRP Category'}
                   </label>
                   <select
                     value={drpType}
                     onChange={e => setDrpType(e.target.value as DRPType)}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] bg-[var(--clinical-surface-subtle,#f8fafb)] border border-[var(--clinical-border,#e3e0d8)] rounded-[var(--clinical-radius-box,10px)] text-sm text-[var(--clinical-text,#172b3a)]"
                   >
                     <option value="renal_dose_adjustment">Renal Dose Adjustment</option>
                     <option value="therapeutic_drug_monitoring">PK / TDM Consult</option>
@@ -366,13 +399,13 @@ export function DocumentationPanel({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-bold text-[var(--clinical-text,#172b3a)] mb-1.5">
                     {lang === 'ar' ? 'مستوى الخطورة (Severity)' : 'Clinical Severity'}
                   </label>
                   <select
                     value={severity}
                     onChange={e => setSeverity(e.target.value as "high" | "medium" | "low")}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] bg-[var(--clinical-surface-subtle,#f8fafb)] border border-[var(--clinical-border,#e3e0d8)] rounded-[var(--clinical-radius-box,10px)] text-sm text-[var(--clinical-text,#172b3a)]"
                   >
                     <option value="high">High Impact (حرج / عالي)</option>
                     <option value="medium">Medium Impact (متوسط)</option>
@@ -380,9 +413,12 @@ export function DocumentationPanel({
                   </select>
                 </div>
               </div>
-
+              </>
+              )}
+              {formStep === 1 && (
+              <>
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold text-[var(--clinical-text,#172b3a)] mb-1.5">
                   {lang === 'ar' ? 'الدواء المعني (Medication Involved)' : 'Medication Involved'}
                 </label>
                 <input
@@ -392,13 +428,13 @@ export function DocumentationPanel({
                   placeholder="e.g., Vancomycin 1g IV q12h / Meropenem"
                   value={medicationInvolved}
                   onChange={e => setMedicationInvolved(e.target.value)}
-                  className="w-full px-3.5 py-2.5 min-h-[44px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white"
+                  className="w-full px-3.5 py-2.5 min-h-[44px] bg-[var(--clinical-surface-subtle,#f8fafb)] border border-[var(--clinical-border,#e3e0d8)] rounded-[var(--clinical-radius-box,10px)] text-sm text-[var(--clinical-text,#172b3a)]"
                 />
               </div>
               
-              <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="space-y-3 pt-2 border-t border-[var(--clinical-divider,#e2e2dc)]">
                 <div>
-                  <label className="block text-xs font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-bold text-[var(--clinical-blue,#2456a6)]  mb-1">
                     {lang === 'ar' ? 'S & O — المعطيات السريرية والمخبرية (Subjective & Objective Clinical Issue)' : 'S & O — Clinical Issue & Labs'}
                   </label>
                   <textarea
@@ -406,11 +442,11 @@ export function DocumentationPanel({
                     rows={2}
                     value={clinicalIssue}
                     onChange={e => setClinicalIssue(e.target.value)}
-                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white"
+                    className="w-full px-3.5 py-2 bg-[var(--clinical-surface-subtle,#f8fafb)] border border-[var(--clinical-border,#e3e0d8)] rounded-[var(--clinical-radius-box,10px)] text-sm text-[var(--clinical-text,#172b3a)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-bold text-[var(--clinical-warning,#805600)]  mb-1">
                     {lang === 'ar' ? 'A — التقييم السريري والمرجعية (Assessment & Evidence Rationale)' : 'A — Clinical Assessment & Rationale'}
                   </label>
                   <textarea
@@ -418,11 +454,11 @@ export function DocumentationPanel({
                     rows={2}
                     value={rationale}
                     onChange={e => setRationale(e.target.value)}
-                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white"
+                    className="w-full px-3.5 py-2 bg-[var(--clinical-surface-subtle,#f8fafb)] border border-[var(--clinical-border,#e3e0d8)] rounded-[var(--clinical-radius-box,10px)] text-sm text-[var(--clinical-text,#172b3a)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-bold text-[var(--clinical-blue,#2456a6)]  mb-1">
                     {lang === 'ar' ? 'P — الخطة العلاجية المقترحة وتوصية الصيدلي (Plan & Proposed Recommendation)' : 'P — Proposed Pharmacotherapy Plan'}
                   </label>
                   <textarea
@@ -430,11 +466,17 @@ export function DocumentationPanel({
                     rows={3}
                     value={proposedRecommendation}
                     onChange={e => setProposedRecommendation(e.target.value)}
-                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white"
+                    className="w-full px-3.5 py-2 bg-[var(--clinical-surface-subtle,#f8fafb)] border border-[var(--clinical-border,#e3e0d8)] rounded-[var(--clinical-radius-box,10px)] text-sm text-[var(--clinical-text,#172b3a)]"
                   />
                 </div>
+              </div>
+              </>
+              )}
+              {formStep === 2 && (
+              <>
+              <div className="space-y-3 pt-2 border-t border-[var(--clinical-divider,#e2e2dc)]">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-bold text-[var(--clinical-text,#172b3a)] mb-1.5">
                     {lang === 'ar'
                       ? 'المرجع المرتبط من قاعدة بيانات التطبيق المحلية (Linked Local Reference Chapter)'
                       : 'Linked In-App Local Reference Chapter'}
@@ -442,7 +484,7 @@ export function DocumentationPanel({
                   <select
                     value={selectedRefUrl}
                     onChange={e => setSelectedRefUrl(e.target.value)}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] bg-[var(--clinical-surface-subtle,#f8fafb)] border border-[var(--clinical-border,#e3e0d8)] rounded-[var(--clinical-radius-box,10px)] text-xs sm:text-sm text-[var(--clinical-text,#172b3a)]"
                     dir="ltr"
                   >
                     <option value="">
@@ -462,15 +504,15 @@ export function DocumentationPanel({
                   non-high-severity work, an explicit "insufficient evidence"
                   acknowledgement), and for high-severity work the pharmacist
                   must confirm they verified the original source. */}
-              <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="space-y-3 pt-2 border-t border-[var(--clinical-divider,#e2e2dc)]">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label className="block text-xs font-bold text-[var(--clinical-text,#172b3a)] mb-1.5">
                     {lang === 'ar' ? 'مستوى الدليل (Evidence Level)' : 'Evidence Level'}
                   </label>
                   <select
                     value={evidenceLevel}
                     onChange={e => setEvidenceLevel(e.target.value)}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] bg-[var(--clinical-surface-subtle,#f8fafb)] border border-[var(--clinical-border,#e3e0d8)] rounded-[var(--clinical-radius-box,10px)] text-sm text-[var(--clinical-text,#172b3a)]"
                   >
                     <option value="">
                       {lang === 'ar' ? '— اختر مستوى الدليل —' : '— Select an evidence level —'}
@@ -482,12 +524,12 @@ export function DocumentationPanel({
                     ))}
                   </select>
                 </div>
-                <label className="flex items-start gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+                <label className="flex items-start gap-2 text-xs sm:text-sm text-[var(--clinical-text,#172b3a)] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={sourceVerified}
                     onChange={e => setSourceVerified(e.target.checked)}
-                    className="mt-0.5 size-4 accent-teal-600"
+                    className="mt-0.5 size-4 accent-[var(--clinical-blue,#2456a6)]"
                   />
                   <span>
                     {lang === 'ar'
@@ -495,12 +537,12 @@ export function DocumentationPanel({
                       : 'I verified the original source for this recommendation (required for high-severity recommendations)'}
                   </span>
                 </label>
-                <label className="flex items-start gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+                <label className="flex items-start gap-2 text-xs sm:text-sm text-[var(--clinical-text,#172b3a)] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={insufficientEvidenceAcknowledged}
                     onChange={e => setInsufficientEvidenceAcknowledged(e.target.checked)}
-                    className="mt-0.5 size-4 accent-amber-600"
+                    className="mt-0.5 size-4 accent-[var(--clinical-amber,#d9a441)]"
                   />
                   <span>
                     {lang === 'ar'
@@ -509,20 +551,67 @@ export function DocumentationPanel({
                   </span>
                 </label>
                 {gateError && (
-                  <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+                  <div role="alert" className="rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-danger)]/30 bg-[var(--clinical-danger-soft,#fff0ef)] px-3.5 py-2.5 text-xs font-semibold text-[var(--clinical-danger,#a52a24)] dark:text-[var(--clinical-danger-soft,#fff0ef)]">
                     {gateError}
                   </div>
                 )}
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 shrink-0 pb-safe">
-                <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
-                  {lang === 'ar' ? 'إلغاء' : 'Cancel'}
-                </button>
-                <button type="submit" className="bg-teal-600 text-white px-5 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold hover:bg-teal-500">
-                  {lang === 'ar' ? 'حفظ التوثيق (Save SOAP)' : 'Save Intervention'}
-                </button>
+              {/* Review before saving — read-only summary of the entered values. */}
+              <div className="rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)]/60 p-3.5 space-y-2 text-xs">
+                <div className="font-extrabold text-[var(--clinical-text,#172b3a)]">
+                  {lang === 'ar' ? 'مراجعة قبل الحفظ:' : 'Review before saving:'}
+                </div>
+                {([
+                  [lang === 'ar' ? 'المريض' : 'Patient', (patients.find(p => p.id === selectedPatientId)?.name ?? '') + (patients.find(p => p.id === selectedPatientId) ? ` (${patients.find(p => p.id === selectedPatientId)!.ward})` : '')],
+                  [lang === 'ar' ? 'التصنيف' : 'DRP', getDrpLabel(drpType)],
+                  [lang === 'ar' ? 'الخطورة' : 'Severity', severity],
+                  [lang === 'ar' ? 'الدواء' : 'Medication', medicationInvolved],
+                  ['S & O', clinicalIssue],
+                  ['A', rationale],
+                  ['P', proposedRecommendation]
+                ] as const).map(([label, value]) => (
+                  <div key={label} className="flex items-start gap-2">
+                    <span className="w-20 shrink-0 font-bold text-[var(--clinical-muted,#657786)]">{label}</span>
+                    <span className="min-w-0 flex-1 text-[var(--clinical-text,#172b3a)] leading-relaxed break-words">
+                      {value || '—'}
+                    </span>
+                  </div>
+                ))}
               </div>
+              </>
+              )}
+
+              {formStep < 2 ? (
+                <div className="space-y-2 pt-2 shrink-0 pb-safe">
+                  <StepperNav
+                    current={formStep}
+                    total={3}
+                    onBack={() => setFormStep(step => Math.max(step - 1, 0))}
+                    onNext={goNextStep}
+                    lang={lang}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(false)}
+                    className="w-full py-2 text-center text-xs font-medium text-[var(--clinical-muted,#657786)] hover:text-[var(--clinical-text,#172b3a)] dark:hover:text-[var(--clinical-band-sub,#c8d6e2)]"
+                  >
+                    {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+                  </button>
+                </div>
+              ) : (
+                <div className="pt-2 flex flex-wrap items-center justify-end gap-2 shrink-0 pb-safe">
+                  <button type="button" onClick={() => setFormStep(1)} className="px-4 py-2.5 min-h-[44px] rounded-[var(--clinical-radius-box,10px)] text-xs sm:text-sm font-medium text-[var(--clinical-muted,#657786)] hover:bg-[var(--clinical-surface-subtle,#f8fafb)]">
+                    {lang === 'ar' ? 'السابق' : 'Back'}
+                  </button>
+                  <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2.5 min-h-[44px] rounded-[var(--clinical-radius-box,10px)] text-xs sm:text-sm font-medium text-[var(--clinical-muted,#657786)] hover:bg-[var(--clinical-surface-subtle,#f8fafb)]">
+                    {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+                  </button>
+                  <button type="submit" className="bg-[var(--clinical-blue,#2456a6)] text-white px-5 py-2.5 min-h-[44px] rounded-[var(--clinical-radius-box,10px)] text-xs sm:text-sm font-bold hover:brightness-95">
+                    {lang === 'ar' ? 'حفظ التوثيق (Save SOAP)' : 'Save Intervention'}
+                  </button>
+                </div>
+              )}
             </form>
           </div>
         </div>

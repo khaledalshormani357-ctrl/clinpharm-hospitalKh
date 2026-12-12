@@ -260,7 +260,7 @@ export function PdfPageCanvasViewer({
         {hasBinaryCanvas ? (
           <div className="relative">
             {isLoading && (
-              <div className="absolute inset-0 flex items-center justify-center bg-slate-900/60 text-teal-300 text-xs font-bold rounded-lg">
+              <div className="absolute inset-0 flex items-center justify-center bg-slate-900/60 text-blue-300 text-xs font-bold rounded-lg">
                 {lang === 'ar'
                   ? `جاري رسم الصفحة ${currentPage} من ${totalPages} من الذاكرة المحلية...`
                   : `Rendering PDF Page ${currentPage} of ${totalPages} from IndexedDB...`}
@@ -278,7 +278,7 @@ export function PdfPageCanvasViewer({
             dir="ltr"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-slate-200 text-xs font-mono text-slate-500">
-              <div className="flex items-center gap-2 font-bold text-teal-800">
+              <div className="flex items-center gap-2 font-bold text-blue-900">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>{syncedRecord?.sourceFileName || syncedRecord?.fileName}</span>
               </div>
@@ -291,7 +291,7 @@ export function PdfPageCanvasViewer({
                     type="button"
                     disabled={isFetchingBinary}
                     onClick={() => void handleLoadBinaryPdfOnDemand()}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-teal-600 hover:bg-teal-500 disabled:opacity-50 text-white font-sans font-bold text-[10px] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-700 hover:bg-blue-600 disabled:opacity-50 text-white font-sans font-bold text-[10px] cursor-pointer"
                   >
                     <CloudDownload className="w-3 h-3" />
                     <span>
@@ -309,7 +309,7 @@ export function PdfPageCanvasViewer({
             </div>
 
             <div className="space-y-1">
-              <div className="text-xs font-bold uppercase tracking-wider text-teal-700">
+              <div className="text-xs font-bold uppercase tracking-wider text-blue-800">
                 {currentPageSheet.chapterTitle}
               </div>
               <h4 className="font-black text-base sm:text-lg text-slate-900">

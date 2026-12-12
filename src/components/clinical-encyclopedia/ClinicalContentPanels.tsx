@@ -10,6 +10,7 @@ import type { Language } from '../../types/clinical';
 import { ClinicalAlert, ClinicalPanel, ContentProvenanceBadge, SourceLayerBadge } from '../ui/clinical';
 import { unavailableValue } from '../../lib/knowledgeGraph/provenance';
 import { EvidenceStatement } from './EvidenceStatement';
+import { BidiText } from '../../lib/bidiText';
 import { ArrowUpRight, AlertTriangle, BookOpen } from 'lucide-react';
 
 interface StatementPanelProps {
@@ -77,7 +78,7 @@ function RecordSource({ sourceId, lang, uri, pageRange, canOpen, onOpenReference
       <ContentProvenanceBadge state={details.state} lang={lang} />
       <span className="text-clinical-muted">{isArabic ? 'الصفحات' : 'Pages'}: {unavailableValue(pageRange, lang)}</span>
       <span className="text-clinical-muted">SHA-256: {details.hasSha256 ? (isArabic ? 'متاح في metadata' : 'present in metadata') : (isArabic ? 'غير متاح' : 'Unavailable')}</span>
-      {canOpen && <button type="button" onClick={() => onOpenReference(uri)} className="inline-flex min-h-9 items-center gap-1 rounded-clinical px-2 font-semibold text-clinical-teal hover:bg-clinical-info-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-focus">{isArabic ? 'فتح السجل' : 'Open record'}<ArrowUpRight aria-hidden="true" className="size-3.5" /></button>}
+      {canOpen && <button type="button" onClick={() => onOpenReference(uri)} className="inline-flex min-h-9 items-center gap-1 rounded-clinical px-2 font-semibold text-clinical-blue hover:bg-clinical-info-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-focus">{isArabic ? 'فتح السجل' : 'Open record'}<ArrowUpRight aria-hidden="true" className="size-3.5" /></button>}
     </div>
   );
 }
@@ -118,10 +119,10 @@ function RecommendationRecord({ recommendation: rec, lang, canOpen, onOpenRefere
         <ContentProvenanceBadge state={state} lang={lang} />
       </div>
       <p className="text-xs text-clinical-muted">{unavailableValue(rec.issuingOrganization, lang)} · {unavailableValue(rec.publicationYear, lang)} · {isArabic ? 'التصنيف' : 'Class'}: {unavailableValue(rec.recommendationClass, lang)} · {isArabic ? 'مستوى الدليل' : 'Evidence'}: {unavailableValue(rec.evidenceLevel, lang)}</p>
-      <h3 className="font-semibold text-clinical-text">{isArabic ? rec.recommendationTitleAr : rec.recommendationTitleEn}</h3>
-      <p className="text-sm leading-6 text-clinical-text">{isArabic ? rec.recommendationTextAr : rec.recommendationTextEn}</p>
+      <h3 className="font-semibold text-clinical-text"><BidiText text={isArabic ? rec.recommendationTitleAr : rec.recommendationTitleEn} /></h3>
+      <p className="text-sm leading-6 text-clinical-text"><BidiText text={isArabic ? rec.recommendationTextAr : rec.recommendationTextEn} /></p>
       {details.state === 'verbatim' && rec.verbatimExcerpt && (
-        <blockquote className="border-s-2 border-clinical-teal bg-clinical-surface-subtle p-3 text-xs leading-6 text-clinical-text" dir="auto">{rec.verbatimExcerpt}</blockquote>
+        <blockquote className="border-s-2 border-clinical-blue bg-clinical-surface-subtle p-3 text-xs leading-6 text-clinical-text" dir="auto">{rec.verbatimExcerpt}</blockquote>
       )}
       {details.state !== 'verbatim' && rec.verbatimExcerpt && <p className="text-xs text-clinical-muted">{isArabic ? 'لم يُعرض مقتطف بوصفه حرفيًا لأن سجل المصدر الحالي لا يثبت طبقة النص الأصلي.' : 'Excerpt is not presented as verbatim because the current source record does not establish the original-text layer.'}</p>}
       <RecordSource sourceId={rec.sourceId} lang={lang} uri={rec.sourceLocationUri} pageRange={rec.pageRange} canOpen={canOpen} onOpenReference={onOpenReference} />
@@ -155,14 +156,14 @@ export function ClinicalDataTable({ table, lang, canOpen, onOpenReference, headi
       <div className="max-w-full overflow-x-auto rounded-clinical border border-clinical-border" role="region" aria-label={isArabic ? table.titleAr : table.titleEn} tabIndex={0}>
         <table className="min-w-full border-collapse text-start text-xs">
           <thead className="sticky top-0 bg-clinical-surface-subtle text-clinical-text">
-            <tr>{headers.map((header, index) => <th key={`${index}-${header}`} scope="col" className="whitespace-nowrap border-b border-clinical-border px-3 py-2.5 text-start font-semibold">{header}</th>)}</tr>
+            <tr>{headers.map((header, index) => <th key={`${index}-${header}`} scope="col" className="whitespace-nowrap border-b border-clinical-border px-3 py-2.5 text-start font-semibold"><BidiText text={header} /></th>)}</tr>
           </thead>
           <tbody>{rows.map((row, rowIndex) => <tr key={rowIndex} className="border-b border-clinical-border last:border-0">
-            {row.map((cell, columnIndex) => <td key={columnIndex} className="min-w-24 max-w-80 whitespace-pre-wrap px-3 py-2.5 align-top leading-5 text-clinical-text">{cell}</td>)}
+            {row.map((cell, columnIndex) => <td key={columnIndex} className="min-w-24 max-w-80 whitespace-pre-wrap px-3 py-2.5 align-top leading-5 text-clinical-text"><BidiText text={cell} /></td>)}
           </tr>)}</tbody>
         </table>
       </div>
-      {(table.unitsAndFootnotesAr || table.unitsAndFootnotesEn) && <p className="mt-3 text-xs leading-5 text-clinical-muted">{isArabic ? table.unitsAndFootnotesAr : table.unitsAndFootnotesEn}</p>}
+      {(table.unitsAndFootnotesAr || table.unitsAndFootnotesEn) && <p className="mt-3 text-xs leading-5 text-clinical-muted"><BidiText text={(isArabic ? table.unitsAndFootnotesAr : table.unitsAndFootnotesEn) || ''} /></p>}
       <RecordSource sourceId={table.sourceId} lang={lang} uri={table.sourceLocationUri} pageRange={table.pageRange} canOpen={canOpen} onOpenReference={onOpenReference} />
     </ClinicalPanel>
   );
@@ -186,10 +187,10 @@ export function ClinicalAlgorithmPanel({ table, lang, canOpen, onOpenReference }
           <li key={step.stepNumber} className="flex gap-3 rounded-clinical border border-clinical-border p-3">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-clinical-info-soft text-xs font-bold text-clinical-info">{step.stepNumber}</span>
             <div className="min-w-0 space-y-1">
-              <h3 className="font-semibold text-clinical-text">{isArabic ? step.stepTitleAr : step.stepTitleEn}</h3>
-              <p className="text-sm leading-6 text-clinical-text">{isArabic ? step.clinicalConditionAr : step.clinicalConditionEn}</p>
-              <p className="text-sm leading-6 text-clinical-muted">{isArabic ? step.actionAr : step.actionEn}</p>
-              {(step.safetyRedFlagAr || step.safetyRedFlagEn) && <ClinicalAlert tone="warning" heading={isArabic ? 'تنبيه مسجل' : 'Recorded safety flag'}>{isArabic ? step.safetyRedFlagAr : step.safetyRedFlagEn}</ClinicalAlert>}
+              <h3 className="font-semibold text-clinical-text"><BidiText text={isArabic ? step.stepTitleAr : step.stepTitleEn} /></h3>
+              <p className="text-sm leading-6 text-clinical-text"><BidiText text={isArabic ? step.clinicalConditionAr : step.clinicalConditionEn} /></p>
+              <p className="text-sm leading-6 text-clinical-muted"><BidiText text={isArabic ? step.actionAr : step.actionEn} /></p>
+              {(step.safetyRedFlagAr || step.safetyRedFlagEn) && <ClinicalAlert tone="warning" heading={isArabic ? 'تنبيه مسجل' : 'Recorded safety flag'}><BidiText text={(isArabic ? step.safetyRedFlagAr : step.safetyRedFlagEn) || ''} /></ClinicalAlert>}
             </div>
           </li>
         ))}
@@ -233,8 +234,8 @@ function DosingRecord({ record, lang, canOpen, onOpenReference }: {
         <p className="text-xs text-clinical-muted">{isArabic ? record.indicationLabelAr : record.indicationLabelEn} · {record.route} · {record.frequency}</p>
       </div>
       <p className="rounded-clinical bg-clinical-surface-subtle p-3 font-mono text-sm font-semibold text-clinical-text">{record.doseDisplay}</p>
-      <p className="text-sm leading-6 text-clinical-text">{isArabic ? record.administrationInstructionsAr : record.administrationInstructionsEn}</p>
-      {record.organAdjustments.length > 0 && <div className="space-y-2 border-t border-clinical-border pt-3"><h4 className="text-xs font-semibold text-clinical-text">{isArabic ? 'تعديلات مسجلة' : 'Recorded adjustments'}</h4>{record.organAdjustments.map(adjustment => <div key={adjustment.id} className="rounded-clinical border border-clinical-warning/30 bg-clinical-warning-soft p-3 text-xs"><p className="font-semibold text-clinical-warning">{adjustment.parameterName}: {adjustment.thresholdExpression}</p><p className="mt-1 text-clinical-text">{isArabic ? adjustment.adjustmentInstructionAr : adjustment.adjustmentInstructionEn}</p></div>)}</div>}
+      <p className="text-sm leading-6 text-clinical-text"><BidiText text={isArabic ? record.administrationInstructionsAr : record.administrationInstructionsEn} /></p>
+      {record.organAdjustments.length > 0 && <div className="space-y-2 border-t border-clinical-border pt-3"><h4 className="text-xs font-semibold text-clinical-text">{isArabic ? 'تعديلات مسجلة' : 'Recorded adjustments'}</h4>{record.organAdjustments.map(adjustment => <div key={adjustment.id} className="rounded-clinical border border-clinical-warning/30 bg-clinical-warning-soft p-3 text-xs"><p className="font-semibold text-clinical-warning">{adjustment.parameterName}: {adjustment.thresholdExpression}</p><p className="mt-1 text-clinical-text"><BidiText text={isArabic ? adjustment.adjustmentInstructionAr : adjustment.adjustmentInstructionEn} /></p></div>)}</div>}
       <RecordSource sourceId={record.sourceId} lang={lang} uri={record.sourceLocationUri} pageRange={record.pageRange} canOpen={canOpen} onOpenReference={onOpenReference} />
     </article>
   );
@@ -252,11 +253,11 @@ export function ConflictEvidencePanel({ conflicts, lang, canResolveUri, onOpenRe
     <ClinicalPanel title={isArabic ? 'تعارضات مسجلة في المستودع' : 'Conflicts recorded in the repository'}>
       <div className="space-y-4">
         {conflicts.map(conflict => <div key={conflict.id} className="space-y-3 rounded-clinical border border-clinical-warning/40 bg-clinical-warning-soft p-4">
-          <div className="flex items-start gap-2"><AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-clinical-warning" /><h3 className="font-semibold text-clinical-text">{isArabic ? conflict.clinicalQuestionAr : conflict.clinicalQuestionEn}</h3></div>
+          <div className="flex items-start gap-2"><AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-clinical-warning" /><h3 className="font-semibold text-clinical-text"><BidiText text={isArabic ? conflict.clinicalQuestionAr : conflict.clinicalQuestionEn} /></h3></div>
           <div className="grid gap-3 md:grid-cols-2">
             {conflict.positions.map(position => <ConflictPosition key={position.positionId} position={position} lang={lang} canOpen={canResolveUri(position.sourceLocationUri)} onOpenReference={onOpenReference} />)}
           </div>
-          <p className="text-sm leading-6 text-clinical-text">{isArabic ? conflict.resolutionGuidanceAr : conflict.resolutionGuidanceEn}</p>
+          <p className="text-sm leading-6 text-clinical-text"><BidiText text={isArabic ? conflict.resolutionGuidanceAr : conflict.resolutionGuidanceEn} /></p>
           <p className="text-xs text-clinical-muted">{isArabic ? 'مراجع السجل' : 'Record reviewer field'}: {conflict.reviewedByPharmacist || (isArabic ? 'غير متاح' : 'Unavailable')}</p>
         </div>)}
       </div>
@@ -275,11 +276,11 @@ function ConflictPosition({ position, lang, canOpen, onOpenReference }: {
   return (
     <article className="space-y-2 rounded-clinical border border-clinical-border bg-clinical-surface p-3">
       <div className="flex flex-wrap gap-2"><SourceLayerBadge layer={details.layer} lang={lang} /><ContentProvenanceBadge state={details.state} lang={lang} /></div>
-      <p className="text-sm font-medium leading-6 text-clinical-text">{isArabic ? position.positionStatementAr : position.positionStatementEn}</p>
-      {details.state === 'verbatim' && position.verbatimExcerpt && <blockquote className="border-s-2 border-clinical-teal bg-clinical-surface-subtle p-2 text-xs leading-5 text-clinical-muted" dir="auto">{position.verbatimExcerpt}</blockquote>}
+      <p className="text-sm font-medium leading-6 text-clinical-text"><BidiText text={isArabic ? position.positionStatementAr : position.positionStatementEn} /></p>
+      {details.state === 'verbatim' && position.verbatimExcerpt && <blockquote className="border-s-2 border-clinical-blue bg-clinical-surface-subtle p-2 text-xs leading-5 text-clinical-muted" dir="auto">{position.verbatimExcerpt}</blockquote>}
       {details.state !== 'verbatim' && position.verbatimExcerpt && <p className="text-xs text-clinical-muted">{isArabic ? 'المقتطف غير معروض كنص حرفي لأن طبقة المصدر الأصلي غير مثبتة في السجل الحالي.' : 'Excerpt is not shown as verbatim because the current record does not establish the original-source layer.'}</p>}
       <p className="text-xs text-clinical-muted">{unavailableValue(position.edition, lang)} · {unavailableValue(position.publicationYear, lang)} · {unavailableValue(position.pageRange, lang)}</p>
-      {canOpen && <button type="button" onClick={() => onOpenReference(position.sourceLocationUri)} className="inline-flex min-h-9 items-center gap-1 rounded-clinical px-2 text-xs font-semibold text-clinical-teal hover:bg-clinical-info-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-focus"><BookOpen aria-hidden="true" className="size-3.5" />{isArabic ? 'فتح سجل المصدر' : 'Open source record'}<ArrowUpRight aria-hidden="true" className="size-3.5" /></button>}
+      {canOpen && <button type="button" onClick={() => onOpenReference(position.sourceLocationUri)} className="inline-flex min-h-9 items-center gap-1 rounded-clinical px-2 text-xs font-semibold text-clinical-blue hover:bg-clinical-info-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-focus"><BookOpen aria-hidden="true" className="size-3.5" />{isArabic ? 'فتح سجل المصدر' : 'Open source record'}<ArrowUpRight aria-hidden="true" className="size-3.5" /></button>}
     </article>
   );
 }

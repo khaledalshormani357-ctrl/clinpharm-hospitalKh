@@ -505,7 +505,7 @@ export function GoogleDriveBookSyncModal({
         {/* Header */}
         <div className="px-5 py-4 bg-slate-900 text-white border-b border-slate-800 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-teal-300 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-400/30 flex items-center justify-center text-blue-300 shrink-0">
               <CloudDownload className="w-5 h-5" />
             </div>
             <div>
@@ -533,10 +533,10 @@ export function GoogleDriveBookSyncModal({
 
         {/* Live Progress Banner */}
         {activeProgress && (
-          <div className="px-5 py-3.5 bg-teal-950 text-teal-100 border-b border-teal-800 space-y-2">
+          <div className="px-5 py-3.5 bg-blue-950 text-blue-100 border-b border-blue-900 space-y-2">
             <div className="flex items-center justify-between text-xs font-bold">
               <span className="flex items-center gap-2">
-                <RefreshCw className="w-4 h-4 text-teal-400 animate-spin" />
+                <RefreshCw className="w-4 h-4 text-blue-400 animate-spin" />
                 <span>
                   {activeProgress.stageNumber
                     ? `[Stage ${activeProgress.stageNumber}/10] `
@@ -545,7 +545,7 @@ export function GoogleDriveBookSyncModal({
                 </span>
               </span>
               {activeProgress.totalPages > 0 && (
-                <span className="font-mono text-teal-300">
+                <span className="font-mono text-blue-300">
                   Page {activeProgress.currentPage} / {activeProgress.totalPages} (
                   {Math.round((activeProgress.currentPage / activeProgress.totalPages) * 100)}%)
                 </span>
@@ -553,7 +553,7 @@ export function GoogleDriveBookSyncModal({
             </div>
             <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
               <div
-                className="h-full bg-teal-400 transition-all duration-200"
+                className="h-full bg-blue-400 transition-all duration-200"
                 style={{
                   width:
                     activeProgress.totalPages > 0
@@ -615,10 +615,10 @@ export function GoogleDriveBookSyncModal({
         {/* Body Content */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
           {/* Section 0: IndexedDB Offline PDF Storage Vault Status & Quota Diagnostics */}
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-teal-950/90 via-slate-900 to-slate-900 text-white border border-teal-800/60 space-y-3">
+          <div className="p-4 rounded-2xl bg-gradient-to-r from-blue-950/90 via-slate-900 to-slate-900 text-white border border-blue-900/60 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <Database className="w-5 h-5 text-teal-400 shrink-0" />
+                <Database className="w-5 h-5 text-blue-400 shrink-0" />
                 <div>
                   <div className="font-bold text-xs sm:text-sm flex items-center gap-2 flex-wrap">
                     <span>
@@ -673,9 +673,9 @@ export function GoogleDriveBookSyncModal({
                   <button
                     type="button"
                     onClick={() => void handleEnablePersistentStorage()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 text-teal-200 border border-teal-400/40 text-xs font-bold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-200 border border-blue-400/40 text-xs font-bold cursor-pointer"
                   >
-                    <ShieldCheck className="w-4 h-4 text-teal-300" />
+                    <ShieldCheck className="w-4 h-4 text-blue-300" />
                     <span>
                       {lang === 'ar'
                         ? 'تفعيل التخزين الدائم غير القابل للمسح'
@@ -714,7 +714,7 @@ export function GoogleDriveBookSyncModal({
                   <div className="text-[10px] text-slate-400">
                     {lang === 'ar' ? 'إجمالي الصفحات المفهرسة' : 'Total Indexed Pages'}
                   </div>
-                  <div className="font-mono font-bold text-sm text-teal-300 mt-0.5">
+                  <div className="font-mono font-bold text-sm text-blue-300 mt-0.5">
                     {vaultDiag.totalPagesCached.toLocaleString()}{' '}
                     <span className="text-[11px] font-normal text-slate-400">
                       ({vaultDiag.totalChaptersCached} {lang === 'ar' ? 'فصلاً' : 'Ch'})
@@ -752,7 +752,7 @@ export function GoogleDriveBookSyncModal({
           {/* Section 1: Google Drive Account Connection Bar + Direct Local PDF Upload */}
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="text-xs font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
+              <div className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">
                 {lang === 'ar'
                   ? '1. اتصال Google Drive أو رفع ملف PDF أصلي من جهازك'
                   : '1. Google Drive Connection or Direct Local PDF Import'}
@@ -797,7 +797,7 @@ export function GoogleDriveBookSyncModal({
                 type="button"
                 onClick={handleSyncAllMappedBooks}
                 disabled={Boolean(activeProgress)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 disabled:opacity-50 text-white text-xs font-bold transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 disabled:opacity-50 text-white text-xs font-bold transition cursor-pointer"
               >
                 <CloudDownload className="w-4 h-4" />
                 <span>
@@ -832,7 +832,7 @@ export function GoogleDriveBookSyncModal({
                 disabled={Boolean(activeProgress)}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition cursor-pointer"
               >
-                <FileUp className="w-4 h-4 text-teal-400" />
+                <FileUp className="w-4 h-4 text-blue-400" />
                 <span>
                   {lang === 'ar'
                     ? 'رفع ملف PDF أصلي من جهازك'
@@ -846,7 +846,7 @@ export function GoogleDriveBookSyncModal({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <BookOpenCheck className="w-4 h-4 text-teal-600" />
+                <BookOpenCheck className="w-4 h-4 text-blue-700" />
                 <span>
                   {lang === 'ar'
                     ? '2. حالة استيراد وفهرسة المراجع الطبية السبعة'
@@ -912,7 +912,7 @@ export function GoogleDriveBookSyncModal({
                               <button
                                 type="button"
                                 onClick={() => void handleDownloadOfflinePdf(mapping.bookId)}
-                                className="px-1.5 py-0.5 rounded bg-teal-600 hover:bg-teal-500 text-white text-[10px] font-sans font-bold inline-flex items-center gap-1 cursor-pointer"
+                                className="px-1.5 py-0.5 rounded bg-blue-700 hover:bg-blue-600 text-white text-[10px] font-sans font-bold inline-flex items-center gap-1 cursor-pointer"
                                 title={
                                   vaultBook?.hasBinaryPdf
                                     ? 'Download cached original PDF'
@@ -1021,7 +1021,7 @@ export function GoogleDriveBookSyncModal({
                         onClick={() =>
                           void handleSyncSingleBookFromDrive(mapping.bookId, driveInputVal, true)
                         }
-                        className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 disabled:opacity-40 text-white text-[11px] font-bold whitespace-nowrap cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-600 disabled:opacity-40 text-white text-[11px] font-bold whitespace-nowrap cursor-pointer"
                       >
                         {syncedRecord && syncedRecord.sourceType !== 'embedded_synthetic'
                           ? lang === 'ar'
@@ -1040,9 +1040,9 @@ export function GoogleDriveBookSyncModal({
 
           {/* Selected Book Detailed Diagnostic Report Drawer */}
           {selectedBookForReport && (
-            <div className="p-4 rounded-2xl bg-slate-900 text-slate-100 border border-teal-500/40 space-y-3 text-xs font-mono">
+            <div className="p-4 rounded-2xl bg-slate-900 text-slate-100 border border-blue-600/40 space-y-3 text-xs font-mono">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                <div className="flex items-center gap-2 font-sans font-bold text-teal-300">
+                <div className="flex items-center gap-2 font-sans font-bold text-blue-300">
                   <FileSearch className="w-4 h-4" />
                   <span>
                     {lang === 'ar'
@@ -1091,7 +1091,7 @@ export function GoogleDriveBookSyncModal({
           {importJobs.length > 0 && (
             <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
               <h3 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <ClipboardList className="w-4 h-4 text-teal-600" />
+                <ClipboardList className="w-4 h-4 text-blue-700" />
                 <span>
                   {lang === 'ar'
                     ? 'سجل مهام الاستيراد والتشخيص (Import Jobs Audit Log)'
@@ -1141,7 +1141,7 @@ export function GoogleDriveBookSyncModal({
             <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <HardDrive className="w-4 h-4 text-teal-600" />
+                  <HardDrive className="w-4 h-4 text-blue-700" />
                   <h3 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100">
                     {lang === 'ar'
                       ? 'تصفح ملفات الـ PDF والمجلدات في حساب Google Drive الخاص بك'
@@ -1228,7 +1228,7 @@ export function GoogleDriveBookSyncModal({
                           {isFolder ? (
                             <FolderOpen className="w-4 h-4 text-amber-500 shrink-0" />
                           ) : (
-                            <FileText className="w-4 h-4 text-teal-600 shrink-0" />
+                            <FileText className="w-4 h-4 text-blue-700 shrink-0" />
                           )}
                           <div className="min-w-0">
                             <div className="font-bold text-slate-800 dark:text-slate-100 truncate">
@@ -1246,7 +1246,7 @@ export function GoogleDriveBookSyncModal({
                           onClick={() =>
                             void handleSyncSingleBookFromDrive(selectedTargetBookId, file.id, true)
                           }
-                          className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 disabled:opacity-40 text-white text-[11px] font-bold shrink-0 cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-600 disabled:opacity-40 text-white text-[11px] font-bold shrink-0 cursor-pointer"
                         >
                           {lang === 'ar' ? 'استيراد وفهرسة الملف الأصلي' : 'Import Original PDF'}
                         </button>

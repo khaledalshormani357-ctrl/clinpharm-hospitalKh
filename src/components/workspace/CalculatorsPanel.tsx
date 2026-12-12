@@ -22,6 +22,7 @@ import {
   CorticosteroidName
 } from '../../lib/dynamedexAndPedsCalculators';
 import { printOrSaveClinicalPdf } from '../../lib/androidPermissions';
+import { Stepper, StepperNav } from '../ui/stepper';
 import { CalculatorWorkspaceHeader } from './CalculatorWorkspaceHeader';
 import {
   Activity,
@@ -43,7 +44,7 @@ interface Props {
   lang: Language;
 }
 
-type CalculatorTabId =
+export type CalculatorTabId =
   | 'peds_dosing'
   | 'peds_fluids_pals'
   | 'crcl'
@@ -60,11 +61,42 @@ type CalculatorTabId =
   | 'steroid_conv'
   | 'opioid';
 
+/**
+ * Short chip labels for linked calculators (UI polish, 2026-12-11). The
+ * monograph pages used to show the raw tab ids (`anion_gap`,
+ * `sodium_freewater`) as chip text. These are shortenings of the tab
+ * labels defined below in `calculatorTabs` — same words, no new claims.
+ * A calculator id missing here falls back to its id with underscores
+ * replaced by spaces.
+ */
+export const CALCULATOR_SHORT_LABELS: Record<string, { ar: string; en: string }> = {
+  peds_dosing: { ar: 'جرعات الأطفال', en: 'Pediatric Dosing' },
+  peds_fluids_pals: { ar: 'سوائل الأطفال', en: 'Peds Fluids' },
+  crcl: { ar: 'CrCl', en: 'CrCl' },
+  vanco: { ar: 'Vancomycin AUC', en: 'Vancomycin AUC' },
+  phenytoin_tdm: { ar: 'Phenytoin TDM', en: 'Phenytoin TDM' },
+  sodium_freewater: { ar: 'تصحيح الصوديوم', en: 'Corrected Na⁺' },
+  anion_gap: { ar: 'Anion Gap', en: 'Anion Gap' },
+  correctedCa: { ar: 'الكالسيوم المصحح', en: 'Corrected Calcium' },
+  cha2ds2: { ar: 'CHA₂DS₂-VASc', en: 'CHA₂DS₂-VASc' },
+  wells_curb_qsofa: { ar: 'Wells / CURB-65', en: 'Wells / CURB-65' },
+  qtc_calc: { ar: 'QTc', en: 'QTc' },
+  meld_na: { ar: 'MELD-Na', en: 'MELD-Na' },
+  childpugh: { ar: 'Child-Pugh', en: 'Child-Pugh' },
+  steroid_conv: { ar: 'محول الستيرويد', en: 'Steroid Converter' },
+  opioid: { ar: 'محول الأفيونات', en: 'Opioid Converter' }
+};
+
 export function CalculatorsPanel({ lang }: Props) {
   const [categoryFilter, setCategoryFilter] = useState<
     'all' | 'pediatrics' | 'pk_renal_electrolytes' | 'cardio_icu_hepatic' | 'converters'
   >('all');
   const [activeTab, setActiveTab] = useState<CalculatorTabId>('peds_dosing');
+  // Redesign: stepped flow (one task per screen). Step 0: pick a calculator
+  // from a structured grid (category filter lives in the header). Step 1:
+  // the selected calculator's inputs + live result. All calculator state,
+  // equations and results are unchanged — only the navigation is stepped.
+  const [calcStep, setCalcStep] = useState(0);
 
   // --- A. Pediatric Drug Dosing State ---
   const [pedsDrugId, setPedsDrugId] = useState<string>(PEDIATRIC_DRUG_FORMULARY[0].id);
@@ -213,8 +245,8 @@ export function CalculatorsPanel({ lang }: Props) {
   // Shown in place of any number/dose when a calculator's inputs fail
   // validation — a result must never be rendered for invalid input.
   const invalidInputNotice = (
-    <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-400/40 text-rose-200 text-xs font-bold flex items-start gap-2">
-      <AlertTriangle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
+    <div className="p-3.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-danger-soft,#fff0ef)]0/15 border border-rose-400/40 text-[var(--clinical-danger-soft,#fff0ef)] text-xs font-bold flex items-start gap-2">
+      <AlertTriangle className="w-4 h-4 text-[var(--clinical-danger-soft,#fff0ef)] shrink-0 mt-0.5" />
       <span>
         {lang === 'ar'
           ? 'مدخلات غير صالحة — تحقق من القيم المدخلة. لن يتم عرض أي نتيجة أو جرعة.'
@@ -454,34 +486,80 @@ export function CalculatorsPanel({ lang }: Props) {
   };
 
   return (
-    <div className="space-y-5 sm:space-y-6">
+    <div className="space-y-8">
       <CalculatorWorkspaceHeader
         lang={lang}
         categoryFilter={categoryFilter}
         onCategoryChange={setCategoryFilter}
-        activeTab={activeTab}
-        onTabChange={id => setActiveTab(id as CalculatorTabId)}
-        tabs={calculatorTabs}
+        calculatorCount={calculatorTabs.length}
         onPrint={handlePrintCurrentCalculations}
       />
 
+      <Stepper
+        steps={[
+          { id: 'choose', labelAr: 'اختيار الحاسبة', labelEn: 'Choose calculator' },
+          { id: 'calculate', labelAr: 'إدخال القيم والنتيجة', labelEn: 'Enter values & result' }
+        ]}
+        current={calcStep}
+        onStepChange={setCalcStep}
+        lang={lang}
+      />
+
+      {calcStep === 0 && (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={lang === 'ar' ? 'الحاسبات المتاحة' : 'Available calculators'}>
+          {visibleTabs.map(tab => {
+            const Icon = tab.icon;
+            const selected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => { setActiveTab(tab.id); setCalcStep(1); }}
+                aria-current={selected ? 'true' : undefined}
+                className={`flex min-h-[64px] items-center gap-3 rounded-clinical border p-3.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-focus ${
+                  selected
+                    ? 'border-clinical-blue bg-clinical-info-soft shadow-clinical'
+                    : 'border-clinical-border bg-clinical-surface hover:bg-clinical-surface-subtle'
+                }`}
+              >
+                <span className={`flex size-11 shrink-0 items-center justify-center rounded-clinical ${selected ? 'bg-clinical-blue text-white' : 'bg-clinical-surface-subtle text-clinical-blue'}`}>
+                  <Icon aria-hidden="true" className="size-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-bold text-clinical-text" dir="ltr">
+                    {lang === 'ar' ? tab.labelAr : tab.labelEn}
+                  </span>
+                  {tab.badge && (
+                    <span className="mt-1 inline-block rounded-full bg-clinical-info-soft px-2 py-0.5 text-[10px] font-bold text-clinical-blue">
+                      {tab.badge}
+                    </span>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {calcStep === 1 && (
+      <>
       {/* =====================================================================
           TAB A: PEDIATRIC DRUG DOSING CALCULATOR (mg/kg & Suspension mL)
       ===================================================================== */}
       {activeTab === 'peds_dosing' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-          <div className="lg:col-span-7 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="lg:col-span-7 bg-[var(--clinical-surface,#ffffff)] p-4 sm:p-6 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--clinical-divider,#e2e2dc)] pb-3">
               <div>
-                <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <Baby className="w-5 h-5 text-teal-600" />
+                <h3 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm sm:text-base text-[var(--clinical-text,#172b3a)] flex items-center gap-2">
+                  <Baby className="w-5 h-5 text-[var(--clinical-blue,#2456a6)]" />
                   <span>
                     {lang === 'ar'
                       ? 'حاسبة جرعات أدوية الأطفال الدقيقة حسب الوزن والتركيز (Harriet Lane / DynaMedex Peds)'
                       : 'Pediatric Weight-Based Drug & Liquid Suspension Volume Calculator'}
                   </span>
                 </h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-[11px] text-[var(--clinical-muted,#657786)] mt-0.5">
                   {lang === 'ar'
                     ? 'تحسب الجرعة بالمليغرام (mg) والحجم الدقيق بالمليلتر (mL) مع سقف الجرعة القصوى البالغة تلقائياً.'
                     : 'Calculates exact mg dose and suspension/vial volume in mL with automatic adult ceiling protection.'}
@@ -527,10 +605,10 @@ export function CalculatorsPanel({ lang }: Props) {
                       setPedsConcIdx(0);
                     }
                   }}
-                  className={`px-2.5 py-1 rounded-lg font-bold whitespace-nowrap cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-[var(--clinical-radius-box,10px)] font-bold whitespace-nowrap cursor-pointer ${
                     pedsCategoryFilter === c.key
-                      ? 'bg-teal-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                      ? 'bg-[var(--clinical-blue,#2456a6)] text-white'
+                      : 'bg-[var(--clinical-surface-subtle,#f8fafb)] text-[var(--clinical-muted,#657786)]'
                   }`}
                 >
                   {lang === 'ar' ? c.ar : c.en}
@@ -540,7 +618,7 @@ export function CalculatorsPanel({ lang }: Props) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div className="sm:col-span-2">
-                <label className="block font-bold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-bold mb-1 text-[var(--clinical-text,#172b3a)]">
                   {lang === 'ar'
                     ? 'اختر دواء الأطفال (Select Pediatric Medication):'
                     : 'Select Pediatric Medication:'}
@@ -552,7 +630,7 @@ export function CalculatorsPanel({ lang }: Props) {
                     setPedsCustomMgKg(undefined);
                     setPedsConcIdx(0);
                   }}
-                  className="w-full min-h-[44px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold text-slate-900 dark:text-slate-100"
+                  className="w-full min-h-[44px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-bold text-[var(--clinical-text,#172b3a)]"
                 >
                   {filteredPediatricDrugs.map(d => (
                     <option key={d.id} value={d.id}>
@@ -563,7 +641,7 @@ export function CalculatorsPanel({ lang }: Props) {
               </div>
 
               <div>
-                <label className="block font-bold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-bold mb-1 text-[var(--clinical-text,#172b3a)]">
                   {lang === 'ar' ? 'وزن الطفل (Weight in kg):' : 'Child Weight (kg):'}
                 </label>
                 <input
@@ -573,12 +651,12 @@ export function CalculatorsPanel({ lang }: Props) {
                   max="120"
                   value={pedsWeightKg}
                   onChange={e => setPedsWeightKg(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-sm font-bold"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-sm font-bold"
                 />
               </div>
 
               <div>
-                <label className="block font-bold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-bold mb-1 text-[var(--clinical-text,#172b3a)]">
                   {lang === 'ar'
                     ? 'التركيز الصيدلاني المتوفر (Concentration / Syrup):'
                     : 'Available Concentration:'}
@@ -586,7 +664,7 @@ export function CalculatorsPanel({ lang }: Props) {
                 <select
                   value={pedsConcIdx}
                   onChange={e => setPedsConcIdx(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono font-bold"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-bold"
                 >
                   {pedsDoseResult.drug.concentrations.map((c, idx) => (
                     <option key={idx} value={idx}>
@@ -598,7 +676,7 @@ export function CalculatorsPanel({ lang }: Props) {
 
               <div className="sm:col-span-2">
                 <div className="flex items-center justify-between mb-1">
-                  <label className="font-bold text-slate-700 dark:text-slate-300">
+                  <label className="font-bold text-[var(--clinical-text,#172b3a)]">
                     {lang === 'ar'
                       ? `معدل الجرعة المختار (${
                           pedsDoseResult.drug.dosingBasis === 'per_day'
@@ -611,7 +689,7 @@ export function CalculatorsPanel({ lang }: Props) {
                             : 'mg/kg/dose'
                         }):`}
                   </label>
-                  <span className="font-mono font-extrabold text-teal-600 dark:text-teal-400">
+                  <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-extrabold text-[var(--clinical-blue,#2456a6)]">
                     {pedsDoseResult.selectedMgPerKg}{' '}
                     {pedsDoseResult.drug.dosingBasis === 'per_day' ? 'mg/kg/day' : 'mg/kg/dose'} (Range:{' '}
                     {pedsDoseResult.drug.minDoseMgPerKg}–{pedsDoseResult.drug.maxDoseMgPerKg})
@@ -624,28 +702,28 @@ export function CalculatorsPanel({ lang }: Props) {
                   step={pedsDoseResult.drug.minDoseMgPerKg < 1 ? 0.01 : 1}
                   value={pedsDoseResult.selectedMgPerKg}
                   onChange={e => setPedsCustomMgKg(Number(e.target.value))}
-                  className="w-full accent-teal-600 cursor-pointer"
+                  className="w-full accent-[var(--clinical-blue,#2456a6)] cursor-pointer"
                 />
               </div>
             </div>
 
             {/* Indication & Clinical Pearls Box */}
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1.5 text-xs">
+            <div className="p-3.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)]/60 border border-[var(--clinical-border,#e3e0d8)] space-y-1.5 text-xs">
               <div>
-                <span className="font-extrabold text-teal-700 dark:text-teal-400">
+                <span className="font-extrabold text-[var(--clinical-blue,#2456a6)]">
                   {lang === 'ar' ? 'الاستطباب السريري:' : 'Clinical Indication:'}{' '}
                 </span>
-                <span className="text-slate-700 dark:text-slate-200">
+                <span className="text-[var(--clinical-text,#172b3a)]">
                   {lang === 'ar'
                     ? pedsDoseResult.drug.indicationAr
                     : pedsDoseResult.drug.indication}
                 </span>
               </div>
               <div>
-                <span className="font-extrabold text-amber-700 dark:text-amber-400">
+                <span className="font-extrabold text-[var(--clinical-warning,#805600)]">
                   {lang === 'ar' ? 'توجيهات البورد والسلامة:' : 'Pediatric Safety Pearl:'}{' '}
                 </span>
-                <span className="text-slate-600 dark:text-slate-300">
+                <span className="text-[var(--clinical-muted,#657786)]">
                   {lang === 'ar'
                     ? pedsDoseResult.drug.clinicalPearlsAr
                     : pedsDoseResult.drug.clinicalPearlsEn}
@@ -655,31 +733,31 @@ export function CalculatorsPanel({ lang }: Props) {
           </div>
 
           {/* Right Result Card */}
-          <div className="lg:col-span-5 bg-gradient-to-br from-teal-950 via-slate-900 to-indigo-950 text-white p-5 sm:p-6 rounded-2xl shadow-xl flex flex-col justify-between border border-teal-500/40">
+          <div className="lg:col-span-5 bg-[var(--clinical-navy,#173b57)] text-white p-5 sm:p-6 rounded-[var(--clinical-radius-card,16px)] shadow-xl flex flex-col justify-between border border-[var(--clinical-blue,#2456a6)]/40">
             <div className="space-y-4">
               <div>
-                <span className="text-xs text-teal-300 font-bold tracking-wide uppercase block mb-1">
+                <span className="text-xs text-[var(--clinical-band-sub,#c8d6e2)] font-bold tracking-wide uppercase block mb-1">
                   {lang === 'ar'
                     ? 'الجرعة المفردة المحسوبة والحجم بالمليلتر'
                     : 'Calculated Single Dose & Liquid Volume'}
                 </span>
                 <div dir="ltr" className="flex items-baseline gap-3 flex-wrap">
-                  <span className="text-4xl sm:text-5xl font-black text-emerald-300 font-mono">
+                  <span className="text-4xl sm:text-5xl font-black text-[var(--clinical-band-sub,#c8d6e2)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums">
                     {pedsDoseResult.volumePerDoseMl} mL
                   </span>
-                  <span className="text-lg font-extrabold text-white font-mono">
+                  <span className="text-lg font-extrabold text-white font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums">
                     ({pedsDoseResult.cappedSingleDoseMg} mg / dose)
                   </span>
                 </div>
-                <div dir="ltr" className="text-xs text-teal-200 font-bold mt-1">
+                <div dir="ltr" className="text-xs text-[var(--clinical-band-sub,#c8d6e2)] font-bold mt-1">
                   Frequency: {pedsDoseResult.drug.frequencyLabel} • Route:{' '}
                   {pedsDoseResult.drug.route}
                 </div>
               </div>
 
               {pedsDoseResult.isCappedAtAdultMax && (
-                <div className="p-3 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-bold flex items-start gap-2">
-                  <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+                <div className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-[color-mix(in_srgb,var(--clinical-amber,#d9a441)_20%,transparent)] border border-[color-mix(in_srgb,var(--clinical-amber,#d9a441)_45%,transparent)] text-[var(--clinical-amber,#d9a441)] text-xs font-bold flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-[var(--clinical-amber,#d9a441)] shrink-0 mt-0.5" />
                   <span>
                     {lang === 'ar'
                       ? `تنبيه سقف الجرعة القصوى: تم تقليص الجرعة تلقائياً إلى الحد الأقصى المسموح للبالغين (${pedsDoseResult.drug.maxSingleDoseMg} mg/dose • ${pedsDoseResult.drug.maxDailyDoseMg} mg/day).`
@@ -690,29 +768,29 @@ export function CalculatorsPanel({ lang }: Props) {
 
               <div
                 dir="ltr"
-                className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-2 text-xs"
+                className="p-4 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10 space-y-2 text-xs"
               >
                 <div className="flex justify-between">
-                  <span className="text-slate-300">Single Dose (mg):</span>
-                  <span className="font-mono font-bold text-white">
+                  <span className="text-[var(--clinical-band-sub,#c8d6e2)]">Single Dose (mg):</span>
+                  <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-bold text-white">
                     {pedsDoseResult.cappedSingleDoseMg} mg
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-300">Volume per Dose (mL):</span>
-                  <span className="font-mono font-bold text-emerald-300">
+                  <span className="text-[var(--clinical-band-sub,#c8d6e2)]">Volume per Dose (mL):</span>
+                  <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-bold text-[var(--clinical-band-sub,#c8d6e2)]">
                     {pedsDoseResult.volumePerDoseMl} mL
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-300">Total 24-Hour Dose (mg/day):</span>
-                  <span className="font-mono font-bold text-white">
+                  <span className="text-[var(--clinical-band-sub,#c8d6e2)]">Total 24-Hour Dose (mg/day):</span>
+                  <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-bold text-white">
                     {pedsDoseResult.cappedDailyDoseMg} mg/day
                   </span>
                 </div>
                 <div className="flex justify-between border-t border-white/10 pt-2">
-                  <span className="text-teal-200 font-bold">Total 24-Hour Volume (mL/day):</span>
-                  <span className="font-mono font-bold text-teal-300">
+                  <span className="text-[var(--clinical-band-sub,#c8d6e2)] font-bold">Total 24-Hour Volume (mL/day):</span>
+                  <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-bold text-[var(--clinical-band-sub,#c8d6e2)]">
                     {pedsDoseResult.volumePerDayMl} mL/day
                   </span>
                 </div>
@@ -727,8 +805,8 @@ export function CalculatorsPanel({ lang }: Props) {
       ===================================================================== */}
       {activeTab === 'peds_fluids_pals' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-          <div className="lg:col-span-6 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="lg:col-span-6 bg-[var(--clinical-surface,#ffffff)] p-4 sm:p-6 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] shadow-xs space-y-4">
+            <h3 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm sm:text-base text-[var(--clinical-text,#172b3a)] border-b border-[var(--clinical-divider,#e2e2dc)] pb-3">
               {lang === 'ar'
                 ? 'مدخلات الطفل: السوائل الوريدية (Holliday-Segar 4-2-1) + الكلى (Schwartz) + إنعاش PALS'
                 : 'Pediatric Maintenance Fluids (4-2-1), Schwartz eGFR, BSA & PALS Inputs'}
@@ -736,7 +814,7 @@ export function CalculatorsPanel({ lang }: Props) {
 
             <div className="grid grid-cols-2 gap-3.5 text-xs">
               <div>
-                <label className="block font-bold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-bold mb-1 text-[var(--clinical-text,#172b3a)]">
                   {lang === 'ar' ? 'وزن الطفل (Weight kg)' : 'Weight (kg)'}
                 </label>
                 <input
@@ -744,12 +822,12 @@ export function CalculatorsPanel({ lang }: Props) {
                   step="0.5"
                   value={pedsFluidWeight}
                   onChange={e => setPedsFluidWeight(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono font-bold"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-bold"
                 />
               </div>
 
               <div>
-                <label className="block font-bold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-bold mb-1 text-[var(--clinical-text,#172b3a)]">
                   {lang === 'ar' ? 'العمر (Age in Years)' : 'Age (Years)'}
                 </label>
                 <input
@@ -757,24 +835,24 @@ export function CalculatorsPanel({ lang }: Props) {
                   step="0.5"
                   value={pedsAgeYears}
                   onChange={e => setPedsAgeYears(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono font-bold"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-bold"
                 />
               </div>
 
               <div>
-                <label className="block font-bold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-bold mb-1 text-[var(--clinical-text,#172b3a)]">
                   {lang === 'ar' ? 'الطول (Height cm)' : 'Height / Length (cm)'}
                 </label>
                 <input
                   type="number"
                   value={pedsHeightCm}
                   onChange={e => setPedsHeightCm(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
 
               <div>
-                <label className="block font-bold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-bold mb-1 text-[var(--clinical-text,#172b3a)]">
                   {lang === 'ar' ? 'كرياتينين المصل (SCr mg/dL)' : 'Serum Creatinine (mg/dL)'}
                 </label>
                 <input
@@ -782,18 +860,18 @@ export function CalculatorsPanel({ lang }: Props) {
                   step="0.05"
                   value={pedsScr}
                   onChange={e => setPedsScr(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
 
               <div>
-                <label className="block font-bold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-bold mb-1 text-[var(--clinical-text,#172b3a)]">
                   {lang === 'ar' ? 'نسبة الجفاف (% Dehydration)' : 'Dehydration Severity (%)'}
                 </label>
                 <select
                   value={pedsDehydrationPct}
                   onChange={e => setPedsDehydrationPct(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-bold"
                 >
                   <option value={0}>0% (Euvolemic Maintenance Only)</option>
                   <option value={5}>5% Mild Dehydration (50 mL/kg deficit)</option>
@@ -803,13 +881,13 @@ export function CalculatorsPanel({ lang }: Props) {
               </div>
 
               <div>
-                <label className="block font-bold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-bold mb-1 text-[var(--clinical-text,#172b3a)]">
                   {lang === 'ar' ? 'معامل Schwartz (k-factor)' : 'Schwartz Constant (k)'}
                 </label>
                 <select
                   value={pedsKFactor}
                   onChange={e => setPedsKFactor(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-bold"
                 >
                   <option value={0.413}>0.413 (Bedside IDMS Revised Schwartz 1–17y)</option>
                   <option value={0.33}>0.33 (Preterm Infant &lt;1 year)</option>
@@ -823,32 +901,32 @@ export function CalculatorsPanel({ lang }: Props) {
 
           <div className="lg:col-span-6 space-y-4">
             {/* Holliday-Segar Fluids Card */}
-            <div className="bg-gradient-to-br from-sky-950 via-slate-900 to-teal-950 text-white p-5 rounded-2xl border border-sky-500/40 shadow-lg space-y-3">
+            <div className="bg-[var(--clinical-navy,#173b57)] text-white p-5 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-blue,#2456a6)]/40 shadow-lg space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-sky-300">
+                <span className="text-xs font-extrabold  text-[var(--clinical-band-sub,#c8d6e2)]">
                   Holliday-Segar 4-2-1 Maintenance & Deficit Fluids
                 </span>
-                <span className="font-mono text-xs bg-sky-500/20 text-sky-200 px-2.5 py-0.5 rounded-full">
+                <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-xs bg-[var(--clinical-icon-box,#eaf0f8)] text-[var(--clinical-blue,#2456a6)] px-2.5 py-0.5 rounded-full">
                   D5 0.9% NaCl / D5 LR
                 </span>
               </div>
 
               <div dir="ltr" className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
-                <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                  <span className="text-[10px] text-slate-400 block">Maintenance Rate</span>
-                  <span className="font-mono font-black text-xl text-sky-300">
+                <div className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10">
+                  <span className="text-[10px] text-[var(--clinical-muted,#657786)] block">Maintenance Rate</span>
+                  <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-black text-xl text-[var(--clinical-band-sub,#c8d6e2)]">
                     {pedsFluidsResult.hourlyMaintenanceMlHr} mL/hr
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                  <span className="text-[10px] text-slate-400 block">24h Maintenance</span>
-                  <span className="font-mono font-black text-xl text-white">
+                <div className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10">
+                  <span className="text-[10px] text-[var(--clinical-muted,#657786)] block">24h Maintenance</span>
+                  <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-black text-xl text-white">
                     {pedsFluidsResult.dailyMaintenanceMl24h} mL/d
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                  <span className="text-[10px] text-slate-400 block">Shock Bolus (20 mL/kg)</span>
-                  <span className="font-mono font-black text-xl text-amber-300">
+                <div className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10">
+                  <span className="text-[10px] text-[var(--clinical-muted,#657786)] block">Shock Bolus (20 mL/kg)</span>
+                  <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-black text-xl text-[var(--clinical-amber,#d9a441)]">
                     {pedsFluidsResult.isotonicBolus20MlKg} mL NS
                   </span>
                 </div>
@@ -857,20 +935,20 @@ export function CalculatorsPanel({ lang }: Props) {
               {pedsDehydrationPct > 0 && (
                 <div
                   dir="ltr"
-                  className="p-3 rounded-xl bg-sky-500/15 border border-sky-400/30 text-xs space-y-1"
+                  className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-sky-500/15 border border-sky-400/30 text-xs space-y-1"
                 >
-                  <div className="font-bold text-sky-200">
+                  <div className="font-bold text-[var(--clinical-band-sub,#c8d6e2)]">
                     Dehydration Deficit ({pedsDehydrationPct}%):{' '}
                     {pedsFluidsResult.dehydrationDeficitMl} mL (Total 24h:{' '}
                     {pedsFluidsResult.total24hFluidWithDeficitMl} mL)
                   </div>
-                  <div className="text-slate-200 font-mono text-[11px]">
+                  <div className="text-[var(--clinical-band-sub,#c8d6e2)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-[11px]">
                     • First 8 Hours Rate (1/2 Deficit + Maint):{' '}
-                    <strong className="text-emerald-300">
+                    <strong className="text-[var(--clinical-band-sub,#c8d6e2)]">
                       {pedsFluidsResult.hourlyRateFirst8hMlHr} mL/hr
                     </strong>{' '}
                     | Next 16 Hours Rate:{' '}
-                    <strong className="text-teal-300">
+                    <strong className="text-[var(--clinical-band-sub,#c8d6e2)]">
                       {pedsFluidsResult.hourlyRateNext16hMlHr} mL/hr
                     </strong>
                   </div>
@@ -879,56 +957,56 @@ export function CalculatorsPanel({ lang }: Props) {
             </div>
 
             {/* Schwartz eGFR, BSA & PALS Resuscitation Card */}
-            <div className="bg-gradient-to-br from-rose-950 via-slate-900 to-slate-950 text-white p-5 rounded-2xl border border-rose-500/40 shadow-lg space-y-3">
+            <div className="bg-[var(--clinical-navy,#173b57)] text-white p-5 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-danger,#a52a24)]/40 shadow-lg space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-rose-300">
+                <span className="text-xs font-extrabold  text-[var(--clinical-danger-soft,#fff0ef)]">
                   Schwartz Pediatric eGFR, Mosteller BSA & PALS Resuscitation
                 </span>
-                <span className="font-mono text-xs bg-rose-500/20 text-rose-200 px-2.5 py-0.5 rounded-full">
+                <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-xs bg-[var(--clinical-danger-soft,#fff0ef)] text-[var(--clinical-danger,#a52a24)] px-2.5 py-0.5 rounded-full">
                   BSA: {pedsRenalPalsResult.bsaMosteller} m²
                 </span>
               </div>
 
               <div dir="ltr" className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
-                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                  <span className="text-[10px] text-slate-400 block">Schwartz eGFR</span>
-                  <span className="font-mono font-black text-lg text-emerald-300">
+                <div className="p-2.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10">
+                  <span className="text-[10px] text-[var(--clinical-muted,#657786)] block">Schwartz eGFR</span>
+                  <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-black text-lg text-[var(--clinical-band-sub,#c8d6e2)]">
                     {pedsRenalPalsResult.schwartzEgfr}{' '}
                     <span className="text-[10px] font-normal">mL/min/1.73m²</span>
                   </span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                  <span className="text-[10px] text-slate-400 block">ETT Size (Cuffed)</span>
-                  <span className="font-mono font-black text-lg text-amber-300">
+                <div className="p-2.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10">
+                  <span className="text-[10px] text-[var(--clinical-muted,#657786)] block">ETT Size (Cuffed)</span>
+                  <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-black text-lg text-[var(--clinical-amber,#d9a441)]">
                     {pedsRenalPalsResult.cuffedEttMm} mm{' '}
                     <span className="text-[10px] font-normal">
                       (Depth {pedsRenalPalsResult.ettDepthCm} cm)
                     </span>
                   </span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                  <span className="text-[10px] text-slate-400 block">Defibrillation (2–4 J/kg)</span>
-                  <span className="font-mono font-black text-lg text-rose-300">
+                <div className="p-2.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10">
+                  <span className="text-[10px] text-[var(--clinical-muted,#657786)] block">Defibrillation (2–4 J/kg)</span>
+                  <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-black text-lg text-[var(--clinical-danger-soft,#fff0ef)]">
                     {pedsRenalPalsResult.defibFirstShockJoules}J →{' '}
                     {pedsRenalPalsResult.defibSecondShockJoules}J
                   </span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                  <span className="text-[10px] text-slate-400 block">Epi Arrest (1:10,000)</span>
-                  <span className="font-mono font-bold text-sm text-white">
+                <div className="p-2.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10">
+                  <span className="text-[10px] text-[var(--clinical-muted,#657786)] block">Epi Arrest (1:10,000)</span>
+                  <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-bold text-sm text-white">
                     {pedsRenalPalsResult.epinephrineArrestMg} mg (
                     {pedsRenalPalsResult.epinephrineArrestMl1to10000} mL)
                   </span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                  <span className="text-[10px] text-slate-400 block">Amiodarone Arrest</span>
-                  <span className="font-mono font-bold text-sm text-white">
+                <div className="p-2.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10">
+                  <span className="text-[10px] text-[var(--clinical-muted,#657786)] block">Amiodarone Arrest</span>
+                  <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-bold text-sm text-white">
                     {pedsRenalPalsResult.amiodaroneArrestMg} mg IV/IO
                   </span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                  <span className="text-[10px] text-slate-400 block">D10W Hypoglycemia</span>
-                  <span className="font-mono font-bold text-sm text-teal-300">
+                <div className="p-2.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10">
+                  <span className="text-[10px] text-[var(--clinical-muted,#657786)] block">D10W Hypoglycemia</span>
+                  <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-bold text-sm text-[var(--clinical-band-sub,#c8d6e2)]">
                     {pedsRenalPalsResult.d10wHypoglycemiaMl} mL IV
                   </span>
                 </div>
@@ -943,32 +1021,32 @@ export function CalculatorsPanel({ lang }: Props) {
       ===================================================================== */}
       {activeTab === 'crcl' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-          <div className="lg:col-span-7 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="lg:col-span-7 bg-[var(--clinical-surface,#ffffff)] p-4 sm:p-6 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] shadow-xs space-y-4">
+            <h3 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm sm:text-base text-[var(--clinical-text,#172b3a)] border-b border-[var(--clinical-divider,#e2e2dc)] pb-3">
               Cockcroft-Gault Creatinine Clearance (CrCl) Parameters
             </h3>
 
             <div className="grid grid-cols-2 gap-3.5 sm:gap-4 text-xs">
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Age (Years)
                 </label>
                 <input
                   type="number"
                   value={crclAge}
                   onChange={e => setCrclAge(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)]"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Biological Sex
                 </label>
                 <select
                   value={crclGender}
                   onChange={e => setCrclGender(e.target.value as any)}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-semibold"
                 >
                   <option value="male">{lang === 'ar' ? 'Male (ذكر)' : 'Male'}</option>
                   <option value="female">
@@ -978,31 +1056,31 @@ export function CalculatorsPanel({ lang }: Props) {
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Actual Body Weight (TBW kg)
                 </label>
                 <input
                   type="number"
                   value={crclWeight}
                   onChange={e => setCrclWeight(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)]"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Height (cm)
                 </label>
                 <input
                   type="number"
                   value={crclHeight}
                   onChange={e => setCrclHeight(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)]"
                 />
               </div>
 
               <div className="col-span-2">
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Serum Creatinine (SCr mg/dL)
                 </label>
                 <input
@@ -1010,15 +1088,15 @@ export function CalculatorsPanel({ lang }: Props) {
                   step="0.1"
                   value={crclScr}
                   onChange={e => setCrclScr(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-sm"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-sm"
                 />
               </div>
             </div>
 
-            <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl text-[11px] text-slate-600 dark:text-slate-400 space-y-1">
+            <div className="bg-[var(--clinical-surface-subtle,#f8fafb)]/60 p-3 rounded-[var(--clinical-radius-box,10px)] text-[11px] text-[var(--clinical-muted,#657786)] space-y-1">
               <p>
                 • Ideal Body Weight (IBW):{' '}
-                <strong className="text-teal-600">
+                <strong className="text-[var(--clinical-blue,#2456a6)]">
                   {crclResult === null ? '—' : `${crclResult.ibw} kg`}
                 </strong>
               </p>
@@ -1033,30 +1111,30 @@ export function CalculatorsPanel({ lang }: Props) {
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-gradient-to-br from-slate-900 to-teal-950 text-white p-5 sm:p-6 rounded-2xl shadow-xl flex flex-col justify-between border border-teal-600/40">
+          <div className="lg:col-span-5 bg-[var(--clinical-navy,#173b57)] text-white p-5 sm:p-6 rounded-[var(--clinical-radius-card,16px)] shadow-xl flex flex-col justify-between border border-[var(--clinical-blue,#2456a6)]/40">
             {crclResult === null ? (
               invalidInputNotice
             ) : (
             <div>
-              <span className="text-xs text-teal-300 font-semibold tracking-wide uppercase block mb-1">
+              <span className="text-xs text-[var(--clinical-band-sub,#c8d6e2)] font-semibold tracking-wide uppercase block mb-1">
                 Estimated Cockcroft-Gault CrCl
               </span>
               <div dir="ltr" className="flex items-baseline gap-2 mb-2">
-                <span className="text-4xl sm:text-5xl font-black text-white font-mono">
+                <span className="text-4xl sm:text-5xl font-black text-white font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums">
                   {crclResult.crcl}
                 </span>
-                <span className="text-teal-300 text-sm font-semibold">mL/min</span>
+                <span className="text-[var(--clinical-band-sub,#c8d6e2)] text-sm font-semibold">mL/min</span>
               </div>
 
               <div
                 className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${
                   crclResult.crcl < 15
-                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                    ? 'bg-[var(--clinical-danger-soft,#fff0ef)]0/20 text-[var(--clinical-danger-soft,#fff0ef)] border border-[var(--clinical-danger,#a52a24)]/40'
                     : crclResult.crcl < 30
-                    ? 'bg-orange-500/20 text-orange-300 border border-orange-500/40'
+                    ? 'bg-[color-mix(in_srgb,var(--clinical-amber,#d9a441)_20%,transparent)] text-[var(--clinical-amber,#d9a441)] border border-[color-mix(in_srgb,var(--clinical-amber,#d9a441)_45%,transparent)]'
                     : crclResult.crcl < 60
-                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                    : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                    ? 'bg-[color-mix(in_srgb,var(--clinical-amber,#d9a441)_20%,transparent)] text-[var(--clinical-amber,#d9a441)] border border-[color-mix(in_srgb,var(--clinical-amber,#d9a441)_45%,transparent)]'
+                    : 'bg-[var(--clinical-icon-box,#eaf0f8)] text-[var(--clinical-band-sub,#c8d6e2)] border border-[var(--clinical-blue,#2456a6)]/40'
                 }`}
               >
                 {crclResult.crcl < 15
@@ -1068,13 +1146,13 @@ export function CalculatorsPanel({ lang }: Props) {
                   : 'Normal / Mild Renal Function (CrCl >= 60 mL/min)'}
               </div>
 
-              <div className="mt-5 space-y-2 text-xs text-slate-300">
-                <div className="font-bold text-teal-200">
+              <div className="mt-5 space-y-2 text-xs text-[var(--clinical-band-sub,#c8d6e2)]">
+                <div className="font-bold text-[var(--clinical-band-sub,#c8d6e2)]">
                   Renal Dosing Cutoffs (DiPiro / DynaMedex 2026):
                 </div>
                 <div
                   dir="ltr"
-                  className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1.5 text-[11px]"
+                  className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10 space-y-1.5 text-[11px]"
                 >
                   <p>
                     • <strong>Meropenem IV:</strong>{' '}
@@ -1114,38 +1192,38 @@ export function CalculatorsPanel({ lang }: Props) {
       ===================================================================== */}
       {activeTab === 'vanco' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-          <div className="lg:col-span-7 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="lg:col-span-7 bg-[var(--clinical-surface,#ffffff)] p-4 sm:p-6 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] shadow-xs space-y-4">
+            <h3 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm sm:text-base text-[var(--clinical-text,#172b3a)] border-b border-[var(--clinical-divider,#e2e2dc)] pb-3">
               Vancomycin Individualized PK & AUC24/MIC Parameters (ASHP/IDSA 2026)
             </h3>
 
             <div className="grid grid-cols-2 gap-3.5 sm:gap-4 text-xs">
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Age (Years)
                 </label>
                 <input
                   type="number"
                   value={vancoAge}
                   onChange={e => setVancoAge(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)]"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Total Body Weight (kg)
                 </label>
                 <input
                   type="number"
                   value={vancoWeight}
                   onChange={e => setVancoWeight(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)]"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Serum Creatinine (SCr mg/dL)
                 </label>
                 <input
@@ -1153,59 +1231,59 @@ export function CalculatorsPanel({ lang }: Props) {
                   step="0.1"
                   value={vancoScr}
                   onChange={e => setVancoScr(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Target AUC24/MIC (400–600 mg·h/L)
                 </label>
                 <input
                   type="number"
                   value={vancoTargetAuc}
                   onChange={e => setVancoTargetAuc(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-gradient-to-br from-indigo-950 via-slate-900 to-teal-950 text-white p-5 sm:p-6 rounded-2xl shadow-xl flex flex-col justify-between border border-teal-500/40">
+          <div className="lg:col-span-5 bg-[var(--clinical-navy,#173b57)] text-white p-5 sm:p-6 rounded-[var(--clinical-radius-card,16px)] shadow-xl flex flex-col justify-between border border-[var(--clinical-blue,#2456a6)]/40">
             {vancoResult === null ? (
               invalidInputNotice
             ) : (
             <div>
-              <span className="text-xs text-indigo-300 font-semibold tracking-wide uppercase block mb-1">
+              <span className="text-xs text-[var(--clinical-band-sub,#c8d6e2)] font-semibold tracking-wide block mb-1">
                 Empirical Maintenance Regimen
               </span>
-              <div dir="ltr" className="text-xl sm:text-2xl font-bold text-teal-300 mb-3">
+              <div dir="ltr" className="text-xl sm:text-2xl font-bold text-[var(--clinical-band-sub,#c8d6e2)] mb-3">
                 {vancoResult.recommendedRegimen}
               </div>
 
               <div
                 dir="ltr"
-                className="space-y-2 text-xs text-slate-300 bg-white/5 p-4 rounded-xl border border-white/10"
+                className="space-y-2 text-xs text-[var(--clinical-band-sub,#c8d6e2)] bg-[var(--clinical-surface,#ffffff)]/5 p-4 rounded-[var(--clinical-radius-box,10px)] border border-white/10"
               >
                 <div className="flex justify-between">
                   <span>Estimated CrCl:</span>
-                  <span className="font-mono font-bold text-white">{vancoResult.crcl} mL/min</span>
+                  <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-bold text-white">{vancoResult.crcl} mL/min</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Elimination Half-Life (t½):</span>
-                  <span className="font-mono text-white">{vancoResult.halfLife} hours</span>
+                  <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-white">{vancoResult.halfLife} hours</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Vancomycin Clearance (CL):</span>
-                  <span className="font-mono text-white">{vancoResult.clearanceLHr} L/hr</span>
+                  <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-white">{vancoResult.clearanceLHr} L/hr</span>
                 </div>
-                <div className="flex justify-between border-t border-white/10 pt-2 font-bold text-teal-300">
+                <div className="flex justify-between border-t border-white/10 pt-2 font-bold text-[var(--clinical-band-sub,#c8d6e2)]">
                   <span>Predicted Steady-State AUC24:</span>
-                  <span className="font-mono">{vancoResult.estimatedAUC} mg·h/L</span>
+                  <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums">{vancoResult.estimatedAUC} mg·h/L</span>
                 </div>
               </div>
 
-              <div className="mt-4 p-3 rounded-lg bg-teal-500/10 border border-teal-500/20 text-xs text-teal-200">
+              <div className="mt-4 p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-blue,#2456a6)]/10 border border-blue-600/20 text-xs text-[var(--clinical-band-sub,#c8d6e2)]">
                 <strong>TDM Protocol:</strong>{' '}
                 {lang === 'ar'
                   ? `استخدم Bayesian Two-Point Kinetics (Peak + Trough) أو اسحب Pre-dose Trough قبل الجرعة الرابعة (${vancoResult.troughRangeGoal}).`
@@ -1221,14 +1299,14 @@ export function CalculatorsPanel({ lang }: Props) {
       ===================================================================== */}
       {activeTab === 'phenytoin_tdm' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-          <div className="lg:col-span-7 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="lg:col-span-7 bg-[var(--clinical-surface,#ffffff)] p-4 sm:p-6 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] shadow-xs space-y-4">
+            <h3 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm sm:text-base text-[var(--clinical-text,#172b3a)] border-b border-[var(--clinical-divider,#e2e2dc)] pb-3">
               DynaMedex Albumin-Corrected Phenytoin (Winter-Tozer Formula)
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div>
-                <label className="block font-bold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-bold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Measured Total Phenytoin (mcg/mL)
                 </label>
                 <input
@@ -1236,12 +1314,12 @@ export function CalculatorsPanel({ lang }: Props) {
                   step="0.5"
                   value={phenytoinMeasured}
                   onChange={e => setPhenytoinMeasured(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
 
               <div>
-                <label className="block font-bold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-bold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Serum Albumin (g/dL)
                 </label>
                 <input
@@ -1249,18 +1327,18 @@ export function CalculatorsPanel({ lang }: Props) {
                   step="0.1"
                   value={phenytoinAlbumin}
                   onChange={e => setPhenytoinAlbumin(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
 
-              <label className="sm:col-span-2 flex items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 cursor-pointer">
+              <label className="sm:col-span-2 flex items-center gap-3 p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)]/60 border border-[var(--clinical-border,#e3e0d8)] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={phenytoinEsrd}
                   onChange={e => setPhenytoinEsrd(e.target.checked)}
-                  className="w-4 h-4 rounded text-teal-600"
+                  className="w-4 h-4 rounded text-[var(--clinical-blue,#2456a6)]"
                 />
-                <span className="font-bold text-slate-800 dark:text-slate-200">
+                <span className="font-bold text-[var(--clinical-text,#172b3a)]">
                   {lang === 'ar'
                     ? 'قصور كلوي شديد / غسيل كلوي (CrCl < 10 mL/min or ESRD — يستخدم معامل 0.1 بدلاً من 0.2 بسبب إزاحة اليوريميا)'
                     : 'Severe Renal Failure / ESRD (CrCl < 10 mL/min — uses 0.1 albumin multiplier due to uremic binding displacement)'}
@@ -1269,24 +1347,24 @@ export function CalculatorsPanel({ lang }: Props) {
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-950 text-white p-5 sm:p-6 rounded-2xl shadow-xl border border-indigo-500/40 space-y-3">
-            <span className="text-xs text-indigo-300 font-bold uppercase tracking-wider block">
+          <div className="lg:col-span-5 bg-[var(--clinical-navy,#173b57)] text-white p-5 sm:p-6 rounded-[var(--clinical-radius-card,16px)] shadow-xl border border-indigo-500/40 space-y-3">
+            <span className="text-xs text-[var(--clinical-band-sub,#c8d6e2)] font-bold  block">
               Corrected Total & Estimated Free Phenytoin
             </span>
             <div dir="ltr" className="flex items-baseline gap-3">
-              <span className="text-4xl sm:text-5xl font-black text-indigo-300 font-mono">
+              <span className="text-4xl sm:text-5xl font-black text-indigo-300 font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums">
                 {phenytoinResult.correctedPhenytoin}
               </span>
-              <span className="text-sm font-bold text-slate-300">
+              <span className="text-sm font-bold text-[var(--clinical-band-sub,#c8d6e2)]">
                 mcg/mL (Target: 10–20 mcg/mL)
               </span>
             </div>
-            <div dir="ltr" className="text-xs font-mono text-teal-300">
+            <div dir="ltr" className="text-xs font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-[var(--clinical-band-sub,#c8d6e2)]">
               Estimated Free Phenytoin (~10%):{' '}
               <strong>{phenytoinResult.estimatedFreePhenytoin} mcg/mL</strong> (Target: 1.0–2.0
               mcg/mL)
             </div>
-            <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-200">
+            <div className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10 text-xs text-[var(--clinical-band-sub,#c8d6e2)]">
               {phenytoinResult.recommendation}
             </div>
           </div>
@@ -1298,8 +1376,8 @@ export function CalculatorsPanel({ lang }: Props) {
       ===================================================================== */}
       {activeTab === 'sodium_freewater' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-          <div className="lg:col-span-6 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="lg:col-span-6 bg-[var(--clinical-surface,#ffffff)] p-4 sm:p-6 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] shadow-xs space-y-4">
+            <h3 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm sm:text-base text-[var(--clinical-text,#172b3a)] border-b border-[var(--clinical-divider,#e2e2dc)] pb-3">
               DynaMedex Sodium Correction in DKA/HHS & Free Water Deficit Inputs
             </h3>
 
@@ -1310,7 +1388,7 @@ export function CalculatorsPanel({ lang }: Props) {
                   type="number"
                   value={naMeasured}
                   onChange={e => setNaMeasured(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
 
@@ -1320,7 +1398,7 @@ export function CalculatorsPanel({ lang }: Props) {
                   type="number"
                   value={glucoseMgDl}
                   onChange={e => setGlucoseMgDl(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
 
@@ -1330,7 +1408,7 @@ export function CalculatorsPanel({ lang }: Props) {
                   type="number"
                   value={hyperNaMeasured}
                   onChange={e => setHyperNaMeasured(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
 
@@ -1340,7 +1418,7 @@ export function CalculatorsPanel({ lang }: Props) {
                   type="number"
                   value={naWeightKg}
                   onChange={e => setNaWeightKg(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
 
@@ -1349,7 +1427,7 @@ export function CalculatorsPanel({ lang }: Props) {
                 <select
                   value={naAgeCategory}
                   onChange={e => setNaAgeCategory(e.target.value as any)}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-bold"
                 >
                   <option value="adult_male">Adult Male (0.6 × Weight)</option>
                   <option value="adult_female">Adult Female (0.5 × Weight)</option>
@@ -1362,49 +1440,49 @@ export function CalculatorsPanel({ lang }: Props) {
           </div>
 
           <div className="lg:col-span-6 space-y-4">
-            <div className="bg-gradient-to-br from-teal-950 to-slate-900 text-white p-5 rounded-2xl border border-teal-500/40 space-y-2">
-              <span className="text-xs font-extrabold uppercase text-teal-300">
+            <div className="bg-[var(--clinical-navy,#173b57)] text-white p-5 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-blue,#2456a6)]/40 space-y-2">
+              <span className="text-xs font-extrabold uppercase text-[var(--clinical-band-sub,#c8d6e2)]">
                 1. True Corrected Sodium in Hyperglycemia (DKA / HHS)
               </span>
               <div dir="ltr" className="grid grid-cols-2 gap-3 pt-1">
-                <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                  <span className="text-[10px] text-slate-400 block">
+                <div className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10">
+                  <span className="text-[10px] text-[var(--clinical-muted,#657786)] block">
                     Katz Formula (+1.6 per 100 mg/dL)
                   </span>
-                  <span className="font-mono font-black text-2xl text-emerald-300">
+                  <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-black text-2xl text-[var(--clinical-band-sub,#c8d6e2)]">
                     {naCorrectionResult.katzCorrectedNa} mEq/L
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                  <span className="text-[10px] text-slate-400 block">
+                <div className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10">
+                  <span className="text-[10px] text-[var(--clinical-muted,#657786)] block">
                     Hillier Formula (+2.4 per 100 mg/dL)
                   </span>
-                  <span className="font-mono font-black text-2xl text-amber-300">
+                  <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-black text-2xl text-[var(--clinical-amber,#d9a441)]">
                     {naCorrectionResult.hillierCorrectedNa} mEq/L
                   </span>
                 </div>
               </div>
-              <p className="text-[11px] text-slate-300 pt-1">
+              <p className="text-[11px] text-[var(--clinical-band-sub,#c8d6e2)] pt-1">
                 {naCorrectionResult.katzCorrectedNa >= 135
                   ? '✓ Corrected Na+ is >=135 mEq/L: Switch DKA maintenance IV fluid after initial 0.9% NaCl resuscitation to 0.45% NaCl (Half-Normal Saline).'
                   : '⚠️ Corrected Na+ is <135 mEq/L: Continue 0.9% NaCl as maintenance IV fluid during DKA protocol.'}
               </p>
             </div>
 
-            <div className="bg-gradient-to-br from-sky-950 to-slate-900 text-white p-5 rounded-2xl border border-sky-500/40 space-y-2">
-              <span className="text-xs font-extrabold uppercase text-sky-300">
+            <div className="bg-[var(--clinical-navy,#173b57)] text-white p-5 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-blue,#2456a6)]/40 space-y-2">
+              <span className="text-xs font-extrabold uppercase text-[var(--clinical-band-sub,#c8d6e2)]">
                 2. Free Water Deficit in Hypernatremia (Na+ = {hyperNaMeasured} mEq/L)
               </span>
               <div dir="ltr" className="flex items-baseline gap-3">
-                <span className="text-3xl sm:text-4xl font-black text-sky-300 font-mono">
+                <span className="text-3xl sm:text-4xl font-black text-[var(--clinical-band-sub,#c8d6e2)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums">
                   {hyperNaDeficitResult.freeWaterDeficitLiters} L
                 </span>
-                <span className="text-sm font-mono text-slate-300">
+                <span className="text-sm font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-[var(--clinical-band-sub,#c8d6e2)]">
                   ({hyperNaDeficitResult.freeWaterDeficitMl} mL Free Water • TBW:{' '}
                   {hyperNaDeficitResult.tbwLiters} L)
                 </span>
               </div>
-              <p className="text-[11px] text-sky-200">
+              <p className="text-[11px] text-[var(--clinical-band-sub,#c8d6e2)]">
                 Safety Rule: Lower serum Na+ by NO MORE than 8–10 mEq/L per 24 hours to prevent
                 cerebral edema.
               </p>
@@ -1418,8 +1496,8 @@ export function CalculatorsPanel({ lang }: Props) {
       ===================================================================== */}
       {activeTab === 'anion_gap' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-          <div className="lg:col-span-7 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="lg:col-span-7 bg-[var(--clinical-surface,#ffffff)] p-4 sm:p-6 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] shadow-xs space-y-4">
+            <h3 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm sm:text-base text-[var(--clinical-text,#172b3a)] border-b border-[var(--clinical-divider,#e2e2dc)] pb-3">
               DynaMedex Acid-Base Analyzer: Anion Gap, Corrected AG, Delta Ratio & Winter’s Formula
             </h3>
 
@@ -1430,7 +1508,7 @@ export function CalculatorsPanel({ lang }: Props) {
                   type="number"
                   value={agNa}
                   onChange={e => setAgNa(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
               <div>
@@ -1439,7 +1517,7 @@ export function CalculatorsPanel({ lang }: Props) {
                   type="number"
                   value={agCl}
                   onChange={e => setAgCl(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
               <div>
@@ -1448,7 +1526,7 @@ export function CalculatorsPanel({ lang }: Props) {
                   type="number"
                   value={agHco3}
                   onChange={e => setAgHco3(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
               <div>
@@ -1458,7 +1536,7 @@ export function CalculatorsPanel({ lang }: Props) {
                   step="0.1"
                   value={agAlbumin}
                   onChange={e => setAgAlbumin(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
               <div>
@@ -1467,41 +1545,41 @@ export function CalculatorsPanel({ lang }: Props) {
                   type="number"
                   value={agPaco2}
                   onChange={e => setAgPaco2(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-gradient-to-br from-amber-950 via-slate-900 to-slate-950 text-white p-5 sm:p-6 rounded-2xl shadow-xl border border-amber-500/40 space-y-3 text-xs">
+          <div className="lg:col-span-5 bg-[var(--clinical-navy,#173b57)] text-white p-5 sm:p-6 rounded-[var(--clinical-radius-card,16px)] shadow-xl border border-[color-mix(in_srgb,var(--clinical-amber,#d9a441)_45%,transparent)] space-y-3 text-xs">
             <div dir="ltr" className="grid grid-cols-3 gap-2">
-              <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-slate-400 block">Uncorrected AG</span>
-                <span className="font-mono font-black text-xl text-white">
+              <div className="p-2.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10">
+                <span className="text-[10px] text-[var(--clinical-muted,#657786)] block">Uncorrected AG</span>
+                <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-black text-xl text-white">
                   {agResult.anionGap}
                 </span>
               </div>
-              <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-amber-300 block">Corrected AG</span>
-                <span className="font-mono font-black text-xl text-amber-300">
+              <div className="p-2.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10">
+                <span className="text-[10px] text-[var(--clinical-amber,#d9a441)] block">Corrected AG</span>
+                <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-black text-xl text-[var(--clinical-amber,#d9a441)]">
                   {agResult.correctedAnionGap}
                 </span>
               </div>
-              <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-teal-300 block">Delta Ratio</span>
-                <span className="font-mono font-black text-xl text-teal-300">
+              <div className="p-2.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10">
+                <span className="text-[10px] text-[var(--clinical-band-sub,#c8d6e2)] block">Delta Ratio</span>
+                <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-black text-xl text-[var(--clinical-band-sub,#c8d6e2)]">
                   {agResult.deltaRatio}
                 </span>
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1.5">
-              <div className="font-bold text-amber-300">{agResult.deltaInterpretation}</div>
-              <div className="font-mono text-slate-300">
+            <div className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10 space-y-1.5">
+              <div className="font-bold text-[var(--clinical-amber,#d9a441)]">{agResult.deltaInterpretation}</div>
+              <div className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-[var(--clinical-band-sub,#c8d6e2)]">
                 Winter’s Expected PaCO2: {agResult.wintersExpectedPaco2Min}–
                 {agResult.wintersExpectedPaco2Max} mmHg (Measured: {agPaco2} mmHg)
               </div>
-              <div className="text-emerald-300 font-semibold">
+              <div className="text-[var(--clinical-band-sub,#c8d6e2)] font-semibold">
                 {agResult.respiratoryCompensation}
               </div>
             </div>
@@ -1514,14 +1592,14 @@ export function CalculatorsPanel({ lang }: Props) {
       ===================================================================== */}
       {activeTab === 'correctedCa' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-          <div className="lg:col-span-7 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="lg:col-span-7 bg-[var(--clinical-surface,#ffffff)] p-4 sm:p-6 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] shadow-xs space-y-4">
+            <h3 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm sm:text-base text-[var(--clinical-text,#172b3a)] border-b border-[var(--clinical-divider,#e2e2dc)] pb-3">
               Albumin-Corrected Serum Calcium (Payne Formula)
             </h3>
 
             <div className="grid grid-cols-2 gap-4 text-xs">
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Measured Total Calcium (mg/dL)
                 </label>
                 <input
@@ -1529,12 +1607,12 @@ export function CalculatorsPanel({ lang }: Props) {
                   step="0.1"
                   value={measuredCa}
                   onChange={e => setMeasuredCa(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Serum Albumin (g/dL)
                 </label>
                 <input
@@ -1542,29 +1620,29 @@ export function CalculatorsPanel({ lang }: Props) {
                   step="0.1"
                   value={serumAlbumin}
                   onChange={e => setSerumAlbumin(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
             </div>
 
-            <p dir="ltr" className="text-[11px] font-mono text-slate-500">
+            <p dir="ltr" className="text-[11px] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-[var(--clinical-muted,#657786)]">
               Formula: Corrected Ca = Measured Ca + 0.8 × (4.0 - Serum Albumin)
             </p>
           </div>
 
-          <div className="lg:col-span-5 bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 text-white p-5 sm:p-6 rounded-2xl shadow-xl flex flex-col justify-between border border-emerald-500/40">
+          <div className="lg:col-span-5 bg-[var(--clinical-navy,#173b57)] text-white p-5 sm:p-6 rounded-[var(--clinical-radius-card,16px)] shadow-xl flex flex-col justify-between border border-[var(--clinical-blue,#2456a6)]/40">
             <div>
-              <span className="text-xs text-emerald-300 font-semibold tracking-wide uppercase block mb-1">
+              <span className="text-xs text-[var(--clinical-band-sub,#c8d6e2)] font-semibold tracking-wide uppercase block mb-1">
                 Albumin-Corrected Calcium
               </span>
               <div dir="ltr" className="flex items-baseline gap-2 mb-2">
-                <span className="text-4xl sm:text-5xl font-black text-emerald-300 font-mono">
+                <span className="text-4xl sm:text-5xl font-black text-[var(--clinical-band-sub,#c8d6e2)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums">
                   {correctedCalcium}
                 </span>
-                <span className="text-xs text-slate-300">mg/dL</span>
+                <span className="text-xs text-[var(--clinical-band-sub,#c8d6e2)]">mg/dL</span>
               </div>
 
-              <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-xs text-emerald-200">
+              <div className="p-3 bg-[var(--clinical-icon-box,#eaf0f8)]0/10 border border-blue-500/20 rounded-[var(--clinical-radius-box,10px)] text-xs text-[var(--clinical-band-sub,#c8d6e2)]">
                 {correctedCalcium < 8.5 ? (
                   <p>
                     ⚠️ True Hypocalcemia (&lt; 8.5 mg/dL): تحقق من Ionized Calcium و Serum Magnesium
@@ -1589,38 +1667,38 @@ export function CalculatorsPanel({ lang }: Props) {
       ===================================================================== */}
       {activeTab === 'cha2ds2' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-          <div className="lg:col-span-7 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="lg:col-span-7 bg-[var(--clinical-surface,#ffffff)] p-4 sm:p-6 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] shadow-xs space-y-4">
+            <h3 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm sm:text-base text-[var(--clinical-text,#172b3a)] border-b border-[var(--clinical-divider,#e2e2dc)] pb-3">
               CHA₂DS₂-VASc Stroke Risk & HAS-BLED Bleeding Score in Atrial Fibrillation
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-              <label className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 cursor-pointer">
+              <label className="flex items-center gap-2.5 p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-divider,#e2e2dc)] bg-[var(--clinical-surface-subtle,#f8fafb)]/40 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={chaChf}
                   onChange={e => setChaChf(e.target.checked)}
-                  className="w-4 h-4 rounded text-teal-600"
+                  className="w-4 h-4 rounded text-[var(--clinical-blue,#2456a6)]"
                 />
                 <span>C: Congestive Heart Failure / HFrEF (+1)</span>
               </label>
 
-              <label className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 cursor-pointer">
+              <label className="flex items-center gap-2.5 p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-divider,#e2e2dc)] bg-[var(--clinical-surface-subtle,#f8fafb)]/40 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={chaHtn}
                   onChange={e => setChaHtn(e.target.checked)}
-                  className="w-4 h-4 rounded text-teal-600"
+                  className="w-4 h-4 rounded text-[var(--clinical-blue,#2456a6)]"
                 />
                 <span>H: Hypertension (+1 CHA₂DS₂ / +1 HAS-BLED)</span>
               </label>
 
-              <div className="p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 flex items-center justify-between">
+              <div className="p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-divider,#e2e2dc)] bg-[var(--clinical-surface-subtle,#f8fafb)]/40 flex items-center justify-between">
                 <span>A: Age Bracket:</span>
                 <select
                   value={chaAge}
                   onChange={e => setChaAge(Number(e.target.value))}
-                  className="p-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold"
+                  className="p-1 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-divider,#e2e2dc)] bg-[var(--clinical-surface,#ffffff)] font-bold"
                 >
                   <option value={55}>&lt; 65 years (+0)</option>
                   <option value={68}>65–74 years (+1)</option>
@@ -1628,98 +1706,98 @@ export function CalculatorsPanel({ lang }: Props) {
                 </select>
               </div>
 
-              <label className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 cursor-pointer">
+              <label className="flex items-center gap-2.5 p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-divider,#e2e2dc)] bg-[var(--clinical-surface-subtle,#f8fafb)]/40 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={chaDiabetes}
                   onChange={e => setChaDiabetes(e.target.checked)}
-                  className="w-4 h-4 rounded text-teal-600"
+                  className="w-4 h-4 rounded text-[var(--clinical-blue,#2456a6)]"
                 />
                 <span>D: Diabetes Mellitus (+1)</span>
               </label>
 
-              <label className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 cursor-pointer">
+              <label className="flex items-center gap-2.5 p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-divider,#e2e2dc)] bg-[var(--clinical-surface-subtle,#f8fafb)]/40 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={chaStroke}
                   onChange={e => setChaStroke(e.target.checked)}
-                  className="w-4 h-4 rounded text-teal-600"
+                  className="w-4 h-4 rounded text-[var(--clinical-blue,#2456a6)]"
                 />
                 <span>S₂: Prior Stroke / TIA (+2 CHA₂DS₂ / +1 HAS-BLED)</span>
               </label>
 
-              <label className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 cursor-pointer">
+              <label className="flex items-center gap-2.5 p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-divider,#e2e2dc)] bg-[var(--clinical-surface-subtle,#f8fafb)]/40 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={chaVascular}
                   onChange={e => setChaVascular(e.target.checked)}
-                  className="w-4 h-4 rounded text-teal-600"
+                  className="w-4 h-4 rounded text-[var(--clinical-blue,#2456a6)]"
                 />
                 <span>V: Vascular Disease (MI, PAD) (+1)</span>
               </label>
 
-              <label className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 cursor-pointer">
+              <label className="flex items-center gap-2.5 p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-divider,#e2e2dc)] bg-[var(--clinical-surface-subtle,#f8fafb)]/40 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={chaFemale}
                   onChange={e => setChaFemale(e.target.checked)}
-                  className="w-4 h-4 rounded text-teal-600"
+                  className="w-4 h-4 rounded text-[var(--clinical-blue,#2456a6)]"
                 />
                 <span>Sc: Sex Category (Female) (+1)</span>
               </label>
 
-              <label className="flex items-center gap-2.5 p-2.5 rounded-xl border border-rose-200/70 dark:border-rose-900/50 bg-rose-50/40 dark:bg-rose-950/20 cursor-pointer">
+              <label className="flex items-center gap-2.5 p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-danger,#a52a24)]/30/70 bg-[var(--clinical-danger-soft,#fff0ef)]/40 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={hbRenalOrLiver}
                   onChange={e => setHbRenalOrLiver(e.target.checked)}
-                  className="w-4 h-4 rounded text-rose-600"
+                  className="w-4 h-4 rounded text-[var(--clinical-danger,#a52a24)]"
                 />
                 <span>HAS-BLED: Abnormal Renal or Liver Function (+1)</span>
               </label>
 
-              <label className="flex items-center gap-2.5 p-2.5 rounded-xl border border-rose-200/70 dark:border-rose-900/50 bg-rose-50/40 dark:bg-rose-950/20 cursor-pointer">
+              <label className="flex items-center gap-2.5 p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-danger,#a52a24)]/30/70 bg-[var(--clinical-danger-soft,#fff0ef)]/40 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={hbBleedingHistory}
                   onChange={e => setHbBleedingHistory(e.target.checked)}
-                  className="w-4 h-4 rounded text-rose-600"
+                  className="w-4 h-4 rounded text-[var(--clinical-danger,#a52a24)]"
                 />
                 <span>HAS-BLED: Prior Major Bleeding or Anemia (+1)</span>
               </label>
 
-              <label className="flex items-center gap-2.5 p-2.5 rounded-xl border border-rose-200/70 dark:border-rose-900/50 bg-rose-50/40 dark:bg-rose-950/20 cursor-pointer">
+              <label className="flex items-center gap-2.5 p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-danger,#a52a24)]/30/70 bg-[var(--clinical-danger-soft,#fff0ef)]/40 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={hbDrugsOrAlcohol}
                   onChange={e => setHbDrugsOrAlcohol(e.target.checked)}
-                  className="w-4 h-4 rounded text-rose-600"
+                  className="w-4 h-4 rounded text-[var(--clinical-danger,#a52a24)]"
                 />
                 <span>HAS-BLED: Concomitant Antiplatelet / NSAID (+1)</span>
               </label>
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-gradient-to-br from-rose-950 via-slate-900 to-slate-950 text-white p-5 sm:p-6 rounded-2xl shadow-xl flex flex-col justify-between border border-rose-500/40 space-y-4">
+          <div className="lg:col-span-5 bg-[var(--clinical-navy,#173b57)] text-white p-5 sm:p-6 rounded-[var(--clinical-radius-card,16px)] shadow-xl flex flex-col justify-between border border-[var(--clinical-danger,#a52a24)]/40 space-y-4">
             <div className="grid grid-cols-2 gap-3">
-              <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
-                <span className="text-[11px] text-rose-300 font-bold uppercase block">
+              <div className="p-3.5 rounded-[var(--clinical-radius-card,16px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10">
+                <span className="text-[11px] text-[var(--clinical-danger-soft,#fff0ef)] font-bold uppercase block">
                   CHA₂DS₂-VASc
                 </span>
-                <div className="text-4xl font-black text-rose-400 font-mono mt-1">{chaScore}</div>
-                <span className="text-[10px] text-slate-300">
+                <div className="text-4xl font-black text-rose-400 font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums mt-1">{chaScore}</div>
+                <span className="text-[10px] text-[var(--clinical-band-sub,#c8d6e2)]">
                   {chaScore >= 2 ? 'Oral Anticoagulation Class I' : 'Low-Moderate Risk'}
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
-                <span className="text-[11px] text-amber-300 font-bold uppercase block">
+              <div className="p-3.5 rounded-[var(--clinical-radius-card,16px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10">
+                <span className="text-[11px] text-[var(--clinical-amber,#d9a441)] font-bold uppercase block">
                   HAS-BLED Score
                 </span>
-                <div className="text-4xl font-black text-amber-400 font-mono mt-1">
+                <div className="text-4xl font-black text-amber-400 font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums mt-1">
                   {hasBledScore}
                 </div>
-                <span className="text-[10px] text-slate-300">
+                <span className="text-[10px] text-[var(--clinical-band-sub,#c8d6e2)]">
                   {hasBledScore >= 3
                     ? 'High Bleeding Risk (>=3): Address modifiable risks'
                     : 'Acceptable Bleeding Risk'}
@@ -1727,7 +1805,7 @@ export function CalculatorsPanel({ lang }: Props) {
               </div>
             </div>
 
-            <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-xs text-rose-200">
+            <div className="p-3 bg-[var(--clinical-danger-soft,#fff0ef)]0/10 border border-rose-500/20 rounded-[var(--clinical-radius-box,10px)] text-xs text-[var(--clinical-danger-soft,#fff0ef)]">
               {chaScore >= 2
                 ? lang === 'ar'
                   ? '⚠️ High Stroke Risk: يوصى بـ Oral Anticoagulation (Class I) مع تفضيل DOACs (Apixaban 5 mg BID) وإيقاف الـ NSAIDs غير الضرورية لتقليل HAS-BLED.'
@@ -1744,12 +1822,12 @@ export function CalculatorsPanel({ lang }: Props) {
       {activeTab === 'wells_curb_qsofa' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 text-xs">
           {/* CURB-65 */}
-          <div className="lg:col-span-4 bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
-              <h4 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">
+          <div className="lg:col-span-4 bg-[var(--clinical-surface,#ffffff)] p-4 sm:p-5 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] space-y-3">
+            <div className="flex items-center justify-between border-b border-[var(--clinical-divider,#e2e2dc)] pb-2">
+              <h4 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm text-[var(--clinical-text,#172b3a)]">
                 1. CURB-65 Pneumonia Score
               </h4>
-              <span className="px-2.5 py-0.5 rounded-full bg-teal-600 text-white font-mono font-black">
+              <span className="px-2.5 py-0.5 rounded-full bg-[var(--clinical-blue,#2456a6)] text-white font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-black">
                 {curb65Score} / 5
               </span>
             </div>
@@ -1771,19 +1849,19 @@ export function CalculatorsPanel({ lang }: Props) {
             ].map((item, i) => (
               <label
                 key={i}
-                className="flex items-center gap-2.5 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 cursor-pointer"
+                className="flex items-center gap-2.5 p-2 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)]/50 cursor-pointer"
               >
                 <input
                   type="checkbox"
                   checked={item.val}
                   onChange={e => item.set(e.target.checked)}
-                  className="w-4 h-4 rounded text-teal-600"
+                  className="w-4 h-4 rounded text-[var(--clinical-blue,#2456a6)]"
                 />
                 <span className="font-semibold">{item.label}</span>
               </label>
             ))}
 
-            <div className="p-3 rounded-xl bg-teal-950 text-teal-100 font-semibold">
+            <div className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-blue-950 text-blue-100 font-semibold">
               {curb65Score <= 1
                 ? 'Score 0–1: Low Mortality (<3%) — Outpatient oral CAP therapy (Amoxicillin + Azithromycin or Doxycycline).'
                 : curb65Score === 2
@@ -1793,12 +1871,12 @@ export function CalculatorsPanel({ lang }: Props) {
           </div>
 
           {/* Wells PE Criteria */}
-          <div className="lg:col-span-4 bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
-              <h4 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">
+          <div className="lg:col-span-4 bg-[var(--clinical-surface,#ffffff)] p-4 sm:p-5 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] space-y-2.5">
+            <div className="flex items-center justify-between border-b border-[var(--clinical-divider,#e2e2dc)] pb-2">
+              <h4 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm text-[var(--clinical-text,#172b3a)]">
                 2. Wells Criteria for PE
               </h4>
-              <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white font-mono font-black">
+              <span className="px-2.5 py-0.5 rounded-full bg-[var(--clinical-danger,#a52a24)] text-white font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-black">
                 {wellsPeScore} pts
               </span>
             </div>
@@ -1822,19 +1900,19 @@ export function CalculatorsPanel({ lang }: Props) {
             ].map((item, i) => (
               <label
                 key={i}
-                className="flex items-center gap-2 p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 cursor-pointer"
+                className="flex items-center gap-2 p-1.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)]/50 cursor-pointer"
               >
                 <input
                   type="checkbox"
                   checked={item.val}
                   onChange={e => item.set(e.target.checked)}
-                  className="w-4 h-4 rounded text-rose-600"
+                  className="w-4 h-4 rounded text-[var(--clinical-danger,#a52a24)]"
                 />
                 <span>{item.label}</span>
               </label>
             ))}
 
-            <div className="p-3 rounded-xl bg-rose-950 text-rose-100 font-semibold">
+            <div className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-rose-950 text-rose-100 font-semibold">
               {wellsPeScore > 6
                 ? 'High Probability (>6 pts): Immediate CT Pulmonary Angiography (CTPA) + Empirical Anticoagulation.'
                 : wellsPeScore >= 2
@@ -1844,51 +1922,51 @@ export function CalculatorsPanel({ lang }: Props) {
           </div>
 
           {/* Weight-Based Heparin Nomogram */}
-          <div className="lg:col-span-4 bg-gradient-to-br from-slate-900 to-indigo-950 text-white p-4 sm:p-5 rounded-2xl border border-indigo-500/40 space-y-3">
-            <h4 className="font-extrabold text-sm text-indigo-300 border-b border-white/10 pb-2">
+          <div className="lg:col-span-4 bg-[var(--clinical-navy,#173b57)] text-white p-4 sm:p-5 rounded-[var(--clinical-radius-card,16px)] border border-indigo-500/40 space-y-3">
+            <h4 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm text-[var(--clinical-band-sub,#c8d6e2)] border-b border-white/10 pb-2">
               3. Weight-Based IV Heparin (UFH) Nomogram
             </h4>
 
             <div>
-              <label className="block text-slate-300 mb-1">Patient Weight (kg)</label>
+              <label className="block text-[var(--clinical-band-sub,#c8d6e2)] mb-1">Patient Weight (kg)</label>
               <input
                 type="number"
                 value={heparinWeightKg}
                 onChange={e => setHeparinWeightKg(Number(e.target.value))}
-                className="w-full p-2 rounded-xl bg-slate-800 border border-slate-700 text-white font-mono font-bold"
+                className="w-full p-2 rounded-[var(--clinical-radius-box,10px)] bg-slate-800 border border-slate-700 text-white font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-bold"
               />
             </div>
 
             <div>
-              <label className="block text-slate-300 mb-1">Clinical Protocol</label>
+              <label className="block text-[var(--clinical-band-sub,#c8d6e2)] mb-1">Clinical Protocol</label>
               <select
                 value={heparinProtocol}
                 onChange={e => setHeparinProtocol(e.target.value as any)}
-                className="w-full p-2 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold"
+                className="w-full p-2 rounded-[var(--clinical-radius-box,10px)] bg-slate-800 border border-slate-700 text-white font-bold"
               >
                 <option value="vte_pe">VTE / PE (80 U/kg Bolus + 18 U/kg/hr)</option>
                 <option value="acs_afib">ACS / AFib (60 U/kg Bolus + 12 U/kg/hr)</option>
               </select>
             </div>
 
-            <div dir="ltr" className="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-2">
+            <div dir="ltr" className="p-3.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10 space-y-2">
               <div>
-                <span className="text-[10px] text-indigo-300 uppercase block">
+                <span className="text-[10px] text-[var(--clinical-band-sub,#c8d6e2)] block">
                   Initial IV Bolus
                 </span>
-                <span className="font-mono font-black text-2xl text-white">
+                <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-black text-2xl text-white">
                   {ufhBolusUnits.toLocaleString()} Units IV
                 </span>
               </div>
               <div>
-                <span className="text-[10px] text-teal-300 uppercase block">
+                <span className="text-[10px] text-[var(--clinical-band-sub,#c8d6e2)] uppercase block">
                   Initial Continuous Infusion
                 </span>
-                <span className="font-mono font-black text-2xl text-teal-300">
+                <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-black text-2xl text-[var(--clinical-band-sub,#c8d6e2)]">
                   {ufhInfusionUnitsHr.toLocaleString()} Units/hr
                 </span>
               </div>
-              <p className="text-[10px] text-slate-300">
+              <p className="text-[10px] text-[var(--clinical-band-sub,#c8d6e2)]">
                 Check anti-Xa (0.3–0.7 IU/mL) or aPTT (60–85 sec) 6 hours after initiation and 6h
                 after any rate change.
               </p>
@@ -1902,8 +1980,8 @@ export function CalculatorsPanel({ lang }: Props) {
       ===================================================================== */}
       {activeTab === 'qtc_calc' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-          <div className="lg:col-span-7 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="lg:col-span-7 bg-[var(--clinical-surface,#ffffff)] p-4 sm:p-6 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] shadow-xs space-y-4">
+            <h3 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm sm:text-base text-[var(--clinical-text,#172b3a)] border-b border-[var(--clinical-divider,#e2e2dc)] pb-3">
               DynaMedex QTc Interval Calculator (Bazett, Fridericia, Framingham, Hodges & Wide-QRS)
             </h3>
 
@@ -1914,7 +1992,7 @@ export function CalculatorsPanel({ lang }: Props) {
                   type="number"
                   value={qtMs}
                   onChange={e => setQtMs(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
               <div>
@@ -1923,7 +2001,7 @@ export function CalculatorsPanel({ lang }: Props) {
                   type="number"
                   value={hrBpm}
                   onChange={e => setHrBpm(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
               <div>
@@ -1932,43 +2010,43 @@ export function CalculatorsPanel({ lang }: Props) {
                   type="number"
                   value={qrsMs}
                   onChange={e => setQrsMs(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-gradient-to-br from-rose-950 via-slate-900 to-slate-950 text-white p-5 sm:p-6 rounded-2xl shadow-xl border border-rose-500/40 space-y-3 text-xs">
+          <div className="lg:col-span-5 bg-[var(--clinical-navy,#173b57)] text-white p-5 sm:p-6 rounded-[var(--clinical-radius-card,16px)] shadow-xl border border-[var(--clinical-danger,#a52a24)]/40 space-y-3 text-xs">
             <div dir="ltr" className="grid grid-cols-2 gap-3">
-              <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-teal-300 block">
+              <div className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10">
+                <span className="text-[10px] text-[var(--clinical-band-sub,#c8d6e2)] block">
                   Fridericia QTc (Preferred at high/low HR)
                 </span>
-                <span className="font-mono font-black text-3xl text-teal-300">
+                <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-black text-3xl text-[var(--clinical-band-sub,#c8d6e2)]">
                   {qtcResult.fridericiaMs} ms
                 </span>
               </div>
-              <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-rose-300 block">Bazett QTc</span>
-                <span className="font-mono font-black text-3xl text-rose-300">
+              <div className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10">
+                <span className="text-[10px] text-[var(--clinical-danger-soft,#fff0ef)] block">Bazett QTc</span>
+                <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-black text-3xl text-[var(--clinical-danger-soft,#fff0ef)]">
                   {qtcResult.bazettMs} ms
                 </span>
               </div>
-              <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-slate-400 block">Framingham QTc</span>
-                <span className="font-mono font-bold text-lg text-white">
+              <div className="p-2.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10">
+                <span className="text-[10px] text-[var(--clinical-muted,#657786)] block">Framingham QTc</span>
+                <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-bold text-lg text-white">
                   {qtcResult.framinghamMs} ms
                 </span>
               </div>
-              <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-slate-400 block">Hodges QTc</span>
-                <span className="font-mono font-bold text-lg text-white">
+              <div className="p-2.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/5 border border-white/10">
+                <span className="text-[10px] text-[var(--clinical-muted,#657786)] block">Hodges QTc</span>
+                <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-bold text-lg text-white">
                   {qtcResult.hodgesMs} ms
                 </span>
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-100">
+            <div className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-danger-soft,#fff0ef)]0/15 border border-rose-400/30 text-rose-100">
               {qtcResult.isHighTdpRisk
                 ? '⚠️ CRITICAL QTc >= 500 ms: High Risk of Torsades de Pointes (TdP)! Discontinue QT-prolonging drugs (Amiodarone, Fluoroquinolones, Macrolides, Ondansetron, Haloperidol) and replete K+ > 4.0 mEq/L & Mg2+ > 2.0 mg/dL.'
                 : qtcResult.isProlonged
@@ -1984,8 +2062,8 @@ export function CalculatorsPanel({ lang }: Props) {
       ===================================================================== */}
       {activeTab === 'meld_na' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-          <div className="lg:col-span-7 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="lg:col-span-7 bg-[var(--clinical-surface,#ffffff)] p-4 sm:p-6 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] shadow-xs space-y-4">
+            <h3 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm sm:text-base text-[var(--clinical-text,#172b3a)] border-b border-[var(--clinical-divider,#e2e2dc)] pb-3">
               DynaMedex MELD-Na Score for End-Stage Liver Disease (UNOS / OPTN)
             </h3>
 
@@ -1997,7 +2075,7 @@ export function CalculatorsPanel({ lang }: Props) {
                   step="0.1"
                   value={meldBili}
                   onChange={e => setMeldBili(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
               <div>
@@ -2007,7 +2085,7 @@ export function CalculatorsPanel({ lang }: Props) {
                   step="0.1"
                   value={meldInr}
                   onChange={e => setMeldInr(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
               <div>
@@ -2017,7 +2095,7 @@ export function CalculatorsPanel({ lang }: Props) {
                   step="0.1"
                   value={meldCr}
                   onChange={e => setMeldCr(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
               <div>
@@ -2026,15 +2104,15 @@ export function CalculatorsPanel({ lang }: Props) {
                   type="number"
                   value={meldNa}
                   onChange={e => setMeldNa(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
-              <label className="col-span-2 flex items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 cursor-pointer">
+              <label className="col-span-2 flex items-center gap-3 p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)]/60 border border-[var(--clinical-border,#e3e0d8)] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={meldDialysis}
                   onChange={e => setMeldDialysis(e.target.checked)}
-                  className="w-4 h-4 rounded text-teal-600"
+                  className="w-4 h-4 rounded text-[var(--clinical-blue,#2456a6)]"
                 />
                 <span className="font-bold">
                   Dialysis &ge; 2 times in past week or 24h CVVHD (sets SCr to 4.0 mg/dL per UNOS)
@@ -2043,22 +2121,22 @@ export function CalculatorsPanel({ lang }: Props) {
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-gradient-to-br from-amber-950 via-slate-900 to-slate-950 text-white p-5 sm:p-6 rounded-2xl shadow-xl border border-amber-500/40 space-y-3">
-            <span className="text-xs font-extrabold uppercase text-amber-300">
+          <div className="lg:col-span-5 bg-[var(--clinical-navy,#173b57)] text-white p-5 sm:p-6 rounded-[var(--clinical-radius-card,16px)] shadow-xl border border-[color-mix(in_srgb,var(--clinical-amber,#d9a441)_45%,transparent)] space-y-3">
+            <span className="text-xs font-extrabold uppercase text-[var(--clinical-amber,#d9a441)]">
               MELD-Na Score (Range 6–40)
             </span>
             <div dir="ltr" className="flex items-baseline gap-3">
-              <span className="text-5xl font-black text-amber-400 font-mono">
+              <span className="text-5xl font-black text-amber-400 font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums">
                 {meldResult.meldNaScore}
               </span>
-              <span className="text-xs text-slate-300 font-mono">
+              <span className="text-xs text-[var(--clinical-band-sub,#c8d6e2)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums">
                 (Standard MELD(i): {meldResult.meldInitial})
               </span>
             </div>
-            <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/30 text-xs font-bold text-amber-200">
+            <div className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-warning-soft,#fff5db)]0/15 border border-[var(--clinical-amber,#d9a441)]/30 text-xs font-bold text-[var(--clinical-amber,#d9a441)]">
               90-Day Predicted Mortality: {meldResult.mortality90Day}
             </div>
-            <p className="text-xs text-slate-300">{meldResult.clinicalInterpretation}</p>
+            <p className="text-xs text-[var(--clinical-band-sub,#c8d6e2)]">{meldResult.clinicalInterpretation}</p>
           </div>
         </div>
       )}
@@ -2068,14 +2146,14 @@ export function CalculatorsPanel({ lang }: Props) {
       ===================================================================== */}
       {activeTab === 'childpugh' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-          <div className="lg:col-span-7 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="lg:col-span-7 bg-[var(--clinical-surface,#ffffff)] p-4 sm:p-6 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] shadow-xs space-y-4">
+            <h3 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm sm:text-base text-[var(--clinical-text,#172b3a)] border-b border-[var(--clinical-divider,#e2e2dc)] pb-3">
               Child-Pugh Hepatic Cirrhosis Staging Criteria
             </h3>
 
             <div className="grid grid-cols-3 gap-3 text-xs">
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Bilirubin (mg/dL)
                 </label>
                 <input
@@ -2083,12 +2161,12 @@ export function CalculatorsPanel({ lang }: Props) {
                   step="0.1"
                   value={cpBilirubin}
                   onChange={e => setCpBilirubin(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Albumin (g/dL)
                 </label>
                 <input
@@ -2096,12 +2174,12 @@ export function CalculatorsPanel({ lang }: Props) {
                   step="0.1"
                   value={cpAlbumin}
                   onChange={e => setCpAlbumin(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-[var(--clinical-text,#172b3a)]">
                   INR
                 </label>
                 <input
@@ -2109,20 +2187,20 @@ export function CalculatorsPanel({ lang }: Props) {
                   step="0.1"
                   value={cpInr}
                   onChange={e => setCpInr(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Ascites
                 </label>
                 <select
                   value={cpAscites}
                   onChange={e => setCpAscites(e.target.value as any)}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)]"
                 >
                   <option value="none">None (+1 pt)</option>
                   <option value="mild">Mild / Diuretic-Controlled (+2 pts)</option>
@@ -2131,13 +2209,13 @@ export function CalculatorsPanel({ lang }: Props) {
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Hepatic Encephalopathy (West Haven)
                 </label>
                 <select
                   value={cpEnceph}
                   onChange={e => setCpEnceph(e.target.value as any)}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)]"
                 >
                   <option value="none">None (+1 pt)</option>
                   <option value="grade_1_2">Grade I–II (+2 pts)</option>
@@ -2147,16 +2225,16 @@ export function CalculatorsPanel({ lang }: Props) {
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-gradient-to-br from-amber-950 via-slate-900 to-slate-950 text-white p-5 sm:p-6 rounded-2xl shadow-xl flex flex-col justify-between border border-amber-500/40">
+          <div className="lg:col-span-5 bg-[var(--clinical-navy,#173b57)] text-white p-5 sm:p-6 rounded-[var(--clinical-radius-card,16px)] shadow-xl flex flex-col justify-between border border-[color-mix(in_srgb,var(--clinical-amber,#d9a441)_45%,transparent)]">
             {childPughResult === null ? (
               invalidInputNotice
             ) : (
             <div>
-              <span className="text-xs text-amber-300 font-semibold tracking-wide uppercase block mb-1">
+              <span className="text-xs text-[var(--clinical-amber,#d9a441)] font-semibold tracking-wide uppercase block mb-1">
                 Child-Pugh Classification
               </span>
               <div dir="ltr" className="flex items-baseline gap-3 mb-2">
-                <span className="text-4xl sm:text-5xl font-black text-amber-400 font-mono">
+                <span className="text-4xl sm:text-5xl font-black text-amber-400 font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums">
                   {childPughResult.score}
                 </span>
                 <span className="text-xl font-bold text-white">
@@ -2164,15 +2242,15 @@ export function CalculatorsPanel({ lang }: Props) {
                 </span>
               </div>
 
-              <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-xs text-amber-200 mb-4">
+              <div className="p-3 bg-[var(--clinical-warning-soft,#fff5db)]0/10 border border-[var(--clinical-amber,#d9a441)]/20 rounded-[var(--clinical-radius-box,10px)] text-xs text-[var(--clinical-amber,#d9a441)] mb-4">
                 <strong>{childPughResult.mortality1Year}</strong>
               </div>
 
-              <div className="space-y-2 text-xs text-slate-300">
-                <div className="font-bold text-amber-300">
+              <div className="space-y-2 text-xs text-[var(--clinical-band-sub,#c8d6e2)]">
+                <div className="font-bold text-[var(--clinical-amber,#d9a441)]">
                   Hepatic Pharmacokinetic Dosing Guidance:
                 </div>
-                <p className="text-[11px] leading-relaxed bg-white/5 p-3 rounded-lg border border-white/10">
+                <p className="text-[11px] leading-relaxed bg-[var(--clinical-surface,#ffffff)]/5 p-3 rounded-[var(--clinical-radius-box,10px)] border border-white/10">
                   {childPughResult.doseRecommendation}
                 </p>
               </div>
@@ -2186,8 +2264,8 @@ export function CalculatorsPanel({ lang }: Props) {
       ===================================================================== */}
       {activeTab === 'steroid_conv' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-          <div className="lg:col-span-7 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="lg:col-span-7 bg-[var(--clinical-surface,#ffffff)] p-4 sm:p-6 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] shadow-xs space-y-4">
+            <h3 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm sm:text-base text-[var(--clinical-text,#172b3a)] border-b border-[var(--clinical-divider,#e2e2dc)] pb-3">
               DynaMedex Systemic Corticosteroid Equivalency & Potency Converter
             </h3>
 
@@ -2197,7 +2275,7 @@ export function CalculatorsPanel({ lang }: Props) {
                 <select
                   value={fromSteroid}
                   onChange={e => setFromSteroid(e.target.value as CorticosteroidName)}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-bold"
                 >
                   {(Object.keys(CORTICOSTEROID_EQUIVALENTS) as CorticosteroidName[]).map(k => (
                     <option key={k} value={k}>
@@ -2213,7 +2291,7 @@ export function CalculatorsPanel({ lang }: Props) {
                   type="number"
                   value={fromSteroidDose}
                   onChange={e => setFromSteroidDose(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono font-bold"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-bold"
                 />
               </div>
 
@@ -2222,7 +2300,7 @@ export function CalculatorsPanel({ lang }: Props) {
                 <select
                   value={toSteroid}
                   onChange={e => setToSteroid(e.target.value as CorticosteroidName)}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-bold"
                 >
                   {(Object.keys(CORTICOSTEROID_EQUIVALENTS) as CorticosteroidName[]).map(k => (
                     <option key={k} value={k}>
@@ -2233,24 +2311,24 @@ export function CalculatorsPanel({ lang }: Props) {
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-[11px] font-mono text-slate-600 dark:text-slate-300">
+            <div className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)]/60 border border-[var(--clinical-border,#e3e0d8)] text-[11px] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-[var(--clinical-muted,#657786)]">
               Equivalency Standard: Hydrocortisone 20 mg = Cortisone 25 mg = Prednisone 5 mg =
               Prednisolone 5 mg = Methylprednisolone 4 mg = Triamcinolone 4 mg = Dexamethasone 0.75
               mg = Betamethasone 0.6 mg
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-gradient-to-br from-teal-950 via-slate-900 to-slate-950 text-white p-5 sm:p-6 rounded-2xl shadow-xl border border-teal-500/40 space-y-3">
-            <span className="text-xs font-extrabold uppercase text-teal-300">
+          <div className="lg:col-span-5 bg-[var(--clinical-navy,#173b57)] text-white p-5 sm:p-6 rounded-[var(--clinical-radius-card,16px)] shadow-xl border border-[var(--clinical-blue,#2456a6)]/40 space-y-3">
+            <span className="text-xs font-extrabold uppercase text-[var(--clinical-band-sub,#c8d6e2)]">
               Equivalent Anti-Inflammatory Dose
             </span>
             <div dir="ltr" className="flex items-baseline gap-2">
-              <span className="text-4xl sm:text-5xl font-black text-emerald-300 font-mono">
+              <span className="text-4xl sm:text-5xl font-black text-[var(--clinical-band-sub,#c8d6e2)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums">
                 {steroidResult.convertedDoseMg} mg
               </span>
               <span className="text-sm font-bold text-white">{toSteroid}</span>
             </div>
-            <div dir="ltr" className="text-xs text-slate-300 space-y-1">
+            <div dir="ltr" className="text-xs text-[var(--clinical-band-sub,#c8d6e2)] space-y-1">
               <div>
                 • Prednisone Equivalent: <strong>{steroidResult.prednisoneEquivalentMg} mg</strong>
               </div>
@@ -2270,20 +2348,20 @@ export function CalculatorsPanel({ lang }: Props) {
       ===================================================================== */}
       {activeTab === 'opioid' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-          <div className="lg:col-span-7 bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="lg:col-span-7 bg-[var(--clinical-surface,#ffffff)] p-4 sm:p-6 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] shadow-xs space-y-4">
+            <h3 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm sm:text-base text-[var(--clinical-text,#172b3a)] border-b border-[var(--clinical-divider,#e2e2dc)] pb-3">
               Opioid Equianalgesic Dosing & Cross-Tolerance Calculator
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Current Opioid:
                 </label>
                 <select
                   value={fromOpioid}
                   onChange={e => setFromOpioid(e.target.value as any)}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-medium"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-medium"
                 >
                   <option value="Morphine_IV">Morphine IV (mg)</option>
                   <option value="Morphine_Oral">Morphine Oral (mg)</option>
@@ -2296,25 +2374,25 @@ export function CalculatorsPanel({ lang }: Props) {
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Total 24h Dose:
                 </label>
                 <input
                   type="number"
                   value={fromOpioidDose}
                   onChange={e => setFromOpioidDose(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Target Opioid:
                 </label>
                 <select
                   value={toOpioid}
                   onChange={e => setToOpioid(e.target.value as any)}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-medium"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-medium"
                 >
                   <option value="Hydromorphone_IV">Hydromorphone IV (mg)</option>
                   <option value="Hydromorphone_Oral">Hydromorphone Oral (mg)</option>
@@ -2327,13 +2405,13 @@ export function CalculatorsPanel({ lang }: Props) {
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-[var(--clinical-text,#172b3a)]">
                   Incomplete Cross-Tolerance Reduction (%)
                 </label>
                 <select
                   value={crossTolerance}
                   onChange={e => setCrossTolerance(Number(e.target.value))}
-                  className="w-full min-h-[42px] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-medium"
+                  className="w-full min-h-[42px] p-2.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] font-medium"
                 >
                   <option value={25}>25% Reduction (Standard Opioid Rotation)</option>
                   <option value={33}>33% Reduction (Elderly / Renal / Frail)</option>
@@ -2344,25 +2422,25 @@ export function CalculatorsPanel({ lang }: Props) {
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-gradient-to-br from-purple-950 via-slate-900 to-slate-950 text-white p-5 sm:p-6 rounded-2xl shadow-xl flex flex-col justify-between border border-purple-500/40">
+          <div className="lg:col-span-5 bg-[var(--clinical-navy,#173b57)] text-white p-5 sm:p-6 rounded-[var(--clinical-radius-card,16px)] shadow-xl flex flex-col justify-between border border-[var(--clinical-blue,#2456a6)]/40">
             <div>
-              <span className="text-xs text-purple-300 font-semibold tracking-wide uppercase block mb-1">
+              <span className="text-xs text-[var(--clinical-band-sub,#c8d6e2)] font-semibold tracking-wide block mb-1">
                 Adjusted Equianalgesic 24h Dose
               </span>
               <div dir="ltr" className="flex items-baseline gap-2 mb-2">
-                <span className="text-4xl sm:text-5xl font-black text-purple-300 font-mono">
+                <span className="text-4xl sm:text-5xl font-black text-purple-300 font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums">
                   {opioidResult.adjustedForTolerance}
                 </span>
-                <span className="text-xs text-slate-300">
+                <span className="text-xs text-[var(--clinical-band-sub,#c8d6e2)]">
                   {toOpioid.includes('mcg') ? 'mcg/24h' : 'mg/24h'}
                 </span>
               </div>
 
-              <p className="text-xs text-slate-400 mb-4">
+              <p className="text-xs text-[var(--clinical-muted,#657786)] mb-4">
                 (Unadjusted 1:1 Equianalgesic Equivalent: {opioidResult.equivalentDose})
               </p>
 
-              <div className="p-3 bg-purple-500/10 border border-purple-500/20 rounded-xl text-xs text-purple-200">
+              <div className="p-3 bg-purple-500/10 border border-purple-500/20 rounded-[var(--clinical-radius-box,10px)] text-xs text-purple-200">
                 <strong>ISMP High-Alert Safety:</strong> راقب Respiratory Rate و Sedation Scale، مع
                 توفر <strong>Naloxone IV</strong> في الجناح وتجنب Morphine في حالات CrCl &lt; 30
                 mL/min لتراكم المستقلب الفعال M6G.
@@ -2371,6 +2449,17 @@ export function CalculatorsPanel({ lang }: Props) {
           </div>
         </div>
       )}
+      </>
+      )}
+
+      <StepperNav
+        current={calcStep}
+        total={2}
+        onBack={() => setCalcStep(0)}
+        onNext={() => setCalcStep(step => (step === 0 ? 1 : 0))}
+        nextLabel={calcStep === 0 ? undefined : lang === 'ar' ? 'تم — اختيار حاسبة أخرى' : 'Done — pick another'}
+        lang={lang}
+      />
     </div>
   );
 }

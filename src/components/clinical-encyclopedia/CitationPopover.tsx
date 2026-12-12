@@ -23,7 +23,7 @@ export function CitationPopover({ citation, source, lang, evidenceLevel, canOpen
   return (
     <details className="min-w-0 rounded-clinical border border-clinical-border bg-clinical-surface-subtle">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-start text-xs font-semibold text-clinical-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-clinical-focus">
-        <BookOpen aria-hidden="true" className="size-4 shrink-0 text-clinical-teal" />
+        <BookOpen aria-hidden="true" className="size-4 shrink-0 text-clinical-blue" />
         <span className="min-w-0 flex-1 truncate">{shortTitle} · {unavailableValue(citation.pageRange, lang)}</span>
         <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-clinical-muted" />
       </summary>

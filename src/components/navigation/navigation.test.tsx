@@ -92,7 +92,7 @@ describe('navigation components', () => {
       <MobileBottomNavigation
         activeTab="patients"
         lang="en"
-        labels={{ patients: 'Rounds', guidelines: 'Library', calculators: 'Calculators', alerts: 'Safety', more: 'More' }}
+        labels={{ home: 'Home', patients: 'Rounds', encyclopedia: 'Topics', calculators: 'Calculators', alerts: 'Safety', more: 'More' }}
         onNavigate={onNavigate}
         onOpenDrawer={onOpenDrawer}
       />
@@ -102,6 +102,10 @@ describe('navigation components', () => {
     expect(onNavigate).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: /Safety/ }));
     expect(onNavigate).toHaveBeenCalledWith('alerts');
+    fireEvent.click(screen.getByRole('button', { name: 'Home' }));
+    expect(onNavigate).toHaveBeenCalledWith('home');
+    fireEvent.click(screen.getByRole('button', { name: 'Topics' }));
+    expect(onNavigate).toHaveBeenCalledWith('encyclopedia');
   });
 });
 
