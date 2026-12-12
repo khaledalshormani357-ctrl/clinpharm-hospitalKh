@@ -1,4 +1,5 @@
 import { Patient } from '../types/clinical';
+import { patientCrCl } from './clinical-engine';
 
 export interface ExternalReferenceSource {
   id: string;
@@ -1724,7 +1725,9 @@ export function buildSimulatorParamsFromPatient(patient: Patient): CaseSimulator
     patientName: patient.name,
     age: patient.age,
     weightKg: patient.weight,
-    crcl: patient.labs.crcl ?? 60,
+    // H8: derived CrCl (single source); 60 is a simulator-only fallback
+    // when inputs are implausible, never a displayed patient value.
+    crcl: patientCrCl(patient) ?? patient.labs.crcl ?? 60,
     serumCr: patient.labs.serumCreatinine,
     potassium: patient.labs.potassium,
     sodium: patient.labs.sodium,

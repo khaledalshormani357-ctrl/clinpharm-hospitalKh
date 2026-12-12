@@ -1,3 +1,4 @@
+import { ErrorBoundary } from './ErrorBoundary';
 import { useState, useEffect } from 'react';
 import { Patient, PatientStatus, Language, ClinicalIntervention, ReconciliationDiscrepancy, Medication, LabResult } from '../types/clinical';
 import { translations } from '../lib/i18n';
@@ -413,8 +414,11 @@ export function DashboardLayout({
         }
       >
       {activeTab === 'encyclopedia' ? (
-        <ClinicalEncyclopediaPage lang={lang} onOpenReference={handleOpenLocalReference} />
+        <ErrorBoundary key="encyclopedia" label="encyclopedia" lang={lang}>
+          <ClinicalEncyclopediaPage lang={lang} onOpenReference={handleOpenLocalReference} />
+        </ErrorBoundary>
       ) : (
+      <ErrorBoundary key={activeTab} label={activeTab} lang={lang}>
       <div className="px-3 py-4 pb-24 sm:px-6 sm:py-6 md:pb-8 lg:px-8">
         {demoMode && (
           <DemoDataBadge lang={lang} className="mb-4 w-full" />
@@ -650,6 +654,7 @@ export function DashboardLayout({
         {/* TAB 8: Users & System Administrator Screen (خالد الشرماني) */}
         {activeTab === 'users_admin' && <UsersAdminPanel lang={lang} />}
       </div>
+      </ErrorBoundary>
       )}
       </ClinicalAppShell>
 

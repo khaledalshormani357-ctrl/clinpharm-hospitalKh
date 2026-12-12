@@ -29,6 +29,7 @@ import {
   NotebookLmGroundingBundle
 } from '../lib/notebookLmEngine';
 import { serverApiHeaders } from '../lib/serverApi';
+import { patientCrCl } from '../lib/clinical-engine';
 import { hydrateSyncedFullBooks } from '../lib/googleDrive/fullBookIdb';
 
 // Review fix (PR #12): the chat request payload, built as a pure function
@@ -143,11 +144,13 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
 
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  // H3: the badge follows the health probe only — it reports whether the
-  // local server is reachable. It never claims a live AI: live AI was
-  // removed by owner decision D2, so there is no "live" state to show.
-  // (A distinct local/offline badge state is H9+H11 work.)
-  const [liveAiStatus, setLiveAiStatus] = useState<'checking' | 'connected' | 'error'>('checking');
+  // H11: honest badge. Live AI was removed by owner decision D2 — the
+  // server health probe reports aiAvailable:false and chat answers 503.
+  // The badge therefore never claims a connected/grounded AI: it shows
+  // "local references only" when the server is reachable, and
+  // "offline — local references" when it is not. Answers are synthesized
+  // on-device from the embedded references either way.
+  const [liveAiStatus, setLiveAiStatus] = useState<'checking' | 'local' | 'offline'>('checking');
   const [rolePersona, setRolePersona] = useState<
     'general_clinical' | 'icu_critical_care' | 'ddi_pk_specialist'
   >('general_clinical');
@@ -171,17 +174,17 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
         if (res.ok && ct.includes('application/json')) {
           const data = await res.json();
           if (data?.ok && !cancelled) {
-            setLiveAiStatus('connected');
+            // Server reachable, but aiAvailable is false by design (D2):
+            // local-reference mode, not a live AI connection.
+            setLiveAiStatus('local');
             return;
           }
         }
       } catch {
         // Unreachable server: fall through to the error state below.
       }
-      // H3: previously every path — including a failed probe — forced
-      // 'connected'. An unreachable server must show as unreachable.
       if (!cancelled) {
-        setLiveAiStatus('error');
+        setLiveAiStatus('offline');
       }
     };
 
@@ -360,33 +363,33 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
                   </h3>
                   <span
                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                      liveAiStatus === 'connected'
-                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                      liveAiStatus === 'local'
+                        ? 'bg-sky-500/20 text-sky-200 border-sky-400/40'
                         : liveAiStatus === 'checking'
                         ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
-                        : 'bg-rose-500/20 text-rose-200 border-rose-400/40'
+                        : 'bg-slate-500/20 text-slate-200 border-slate-400/40'
                     }`}
                   >
-                    {liveAiStatus === 'connected' ? (
+                    {liveAiStatus === 'local' ? (
                       <>
-                        <ShieldCheck className="w-3 h-3" />
+                        <BookOpen className="w-3 h-3" />
                         <span>
-                          {lang === 'ar' ? 'إجابات موثقة 100% من المراجع' : '100% Source-Grounded'}
+                          {lang === 'ar' ? 'مراجع محلية فقط — بلا ذكاء حي' : 'Local references only — no live AI'}
                         </span>
                       </>
                     ) : liveAiStatus === 'checking' ? (
-                      <span>Connecting AI...</span>
+                      <span>{lang === 'ar' ? 'جارٍ الفحص…' : 'Checking…'}</span>
                     ) : (
                       <>
                         <AlertCircle className="w-3 h-3" />
-                        <span>Check Server</span>
+                        <span>{lang === 'ar' ? 'غير متصل — مراجع محلية' : 'Offline — local references'}</span>
                       </>
                     )}
                   </span>
                 </div>
                 <p className="text-[11px] text-blue-100/70 truncate">
                   {currentPatient
-                    ? `Active Patient: ${currentPatient.name} (${currentPatient.mrn} • CrCl ${currentPatient.labs.crcl} mL/min)`
+                    ? `Active Patient: ${currentPatient.name} (${currentPatient.mrn} • CrCl ${patientCrCl(currentPatient) ?? 'unknown'} mL/min)`
                     : `${allBooks.length} reference records • ${totalChaptersCount} chapter/table records`}
                 </p>
               </div>

@@ -11,7 +11,7 @@ import {
   Database,
   ExternalLink
 } from "lucide-react";
-import { analyzePatientSafety, RENAL_NOT_ASSESSED_WARNING } from "../../lib/clinical-engine";
+import { analyzePatientSafety, patientCrCl, RENAL_NOT_ASSESSED_WARNING } from "../../lib/clinical-engine";
 import { checkDrugInteractions, InteractionCheckResult } from "../../lib/drugInteractionCheck";
 import { Patient, Language } from "../../types/clinical";
 import { DRUG_INTERACTIONS_DB } from "../../lib/mockData";
@@ -150,7 +150,7 @@ export function AlertsPanel({
             >
               {patients.map(p => (
                 <option key={p.id} value={p.id}>
-                  {lang === "ar" ? p.name : p.nameEn} ({p.ward} • {p.room}) — CrCl: {p.labs.crcl || "N/A"} mL/min
+                  {lang === "ar" ? p.name : p.nameEn} ({p.ward} • {p.room}) — CrCl: {patientCrCl(p) ?? "N/A"} mL/min
                 </option>
               ))}
             </select>
@@ -242,8 +242,8 @@ export function AlertsPanel({
             <div className="space-y-3">
               <h4 className="text-xs font-bold  text-[var(--clinical-muted,#657786)]">
                 {lang === "ar"
-                  ? `توصيات تعديل الجرعات الكلوية (Renal Dosing — CrCl: ${selectedPatient.labs.crcl || "N/A"} mL/min)`
-                  : `Renal Dosing Adjustments (CrCl: ${selectedPatient.labs.crcl || "N/A"} mL/min)`}
+                  ? `توصيات تعديل الجرعات الكلوية (Renal Dosing — CrCl: ${patientCrCl(selectedPatient) ?? "N/A"} mL/min)`
+                  : `Renal Dosing Adjustments (CrCl: ${patientCrCl(selectedPatient) ?? "N/A"} mL/min)`}
               </h4>
               {safetyAnalysis.renalAdjustments.length > 0 ? (
                 safetyAnalysis.renalAdjustments.map((adj, idx) => (
