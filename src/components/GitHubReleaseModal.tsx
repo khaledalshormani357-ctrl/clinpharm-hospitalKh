@@ -123,7 +123,7 @@ npx vite preview`;
         {/* Header */}
         <div className="px-5 py-4 bg-slate-900 text-white border-b border-slate-800 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-teal-300 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-400/30 flex items-center justify-center text-blue-300 shrink-0">
               <Download className="w-5 h-5" />
             </div>
             <div>
@@ -168,7 +168,7 @@ npx vite preview`;
             onClick={() => setActiveTab('install_now')}
             className={`px-3.5 py-2 rounded-t-xl text-xs font-bold border-b-2 transition whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'install_now'
-                ? 'border-teal-600 text-teal-700 dark:text-teal-300 bg-white dark:bg-slate-900'
+                ? 'border-blue-700 text-blue-800 dark:text-blue-300 bg-white dark:bg-slate-900'
                 : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -185,7 +185,7 @@ npx vite preview`;
             onClick={() => setActiveTab('github_deploy')}
             className={`px-3.5 py-2 rounded-t-xl text-xs font-bold border-b-2 transition whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'github_deploy'
-                ? 'border-teal-600 text-teal-700 dark:text-teal-300 bg-white dark:bg-slate-900'
+                ? 'border-blue-700 text-blue-800 dark:text-blue-300 bg-white dark:bg-slate-900'
                 : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -202,7 +202,7 @@ npx vite preview`;
             onClick={() => setActiveTab('android_apk')}
             className={`px-3.5 py-2 rounded-t-xl text-xs font-bold border-b-2 transition whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'android_apk'
-                ? 'border-teal-600 text-teal-700 dark:text-teal-300 bg-white dark:bg-slate-900'
+                ? 'border-blue-700 text-blue-800 dark:text-blue-300 bg-white dark:bg-slate-900'
                 : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -223,7 +223,7 @@ npx vite preview`;
               {/* Primary PWA Install Card */}
               <div className="p-5 rounded-2xl bg-slate-900 text-white border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div className="space-y-1.5">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-teal-500/20 text-teal-300 border border-teal-400/30 text-[11px] font-bold">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-blue-600/20 text-blue-300 border border-blue-400/30 text-[11px] font-bold">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     <span>
                       {lang === 'ar'
@@ -255,7 +255,7 @@ npx vite preview`;
                     <button
                       type="button"
                       onClick={() => void install()}
-                      className="px-5 py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer transition"
+                      className="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-400 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer transition"
                     >
                       <Download className="w-4 h-4" />
                       <span>
@@ -266,7 +266,7 @@ npx vite preview`;
                     </button>
                   ) : (
                     <div className="p-3 rounded-xl bg-slate-800 border border-slate-700 text-xs text-slate-200 space-y-1 max-w-xs">
-                      <div className="font-bold text-teal-300 flex items-center gap-1.5">
+                      <div className="font-bold text-blue-300 flex items-center gap-1.5">
                         <Share2 className="w-3.5 h-3.5" />
                         <span>
                           {isIOS
@@ -295,7 +295,7 @@ npx vite preview`;
               {/* Real Features Verification Checklist */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-1.5">
-                  <div className="font-bold text-xs text-teal-700 dark:text-teal-300">
+                  <div className="font-bold text-xs text-blue-800 dark:text-blue-300">
                     {lang === 'ar' ? '✓ المساعد المرجعي المحلي (يعمل دون إنترنت)' : '✓ Local Reference Assistant (works offline)'}
                   </div>
                   <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -306,7 +306,7 @@ npx vite preview`;
                 </div>
 
                 <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-1.5">
-                  <div className="font-bold text-xs text-teal-700 dark:text-teal-300">
+                  <div className="font-bold text-xs text-blue-800 dark:text-blue-300">
                     {lang === 'ar' ? '✓ ربط Google Drive والكتب الكاملة' : '✓ Google Drive Full-PDF Sync'}
                   </div>
                   <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -317,7 +317,7 @@ npx vite preview`;
                 </div>
 
                 <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-1.5">
-                  <div className="font-bold text-xs text-teal-700 dark:text-teal-300">
+                  <div className="font-bold text-xs text-blue-800 dark:text-blue-300">
                     {lang === 'ar' ? '✓ حزمة البيانات الكاملة بدون إنترنت' : '✓ Full Offline Workspace Bundle'}
                   </div>
                   <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -332,7 +332,7 @@ npx vite preview`;
               <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900">
                 <div className="space-y-0.5">
                   <div className="font-bold text-xs text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                    <HardDriveDownload className="w-4 h-4 text-teal-600" />
+                    <HardDriveDownload className="w-4 h-4 text-blue-700" />
                     <span>
                       {lang === 'ar'
                         ? 'تنزيل نسخة البيانات السريرية الكاملة (Offline Workspace Snapshot)'
@@ -360,8 +360,8 @@ npx vite preview`;
           {/* TAB 2: GITHUB PAGES LIVE FRONTEND DEPLOYMENT */}
           {activeTab === 'github_deploy' && (
             <div className="space-y-4">
-              <div className="p-4 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800/80 space-y-2">
-                <div className="font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
+              <div className="p-4 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/80 space-y-2">
+                <div className="font-bold text-xs sm:text-sm text-blue-950 dark:text-blue-200">
                   {lang === 'ar'
                     ? 'تم تجهيز ملف النشر التلقائي (.github/workflows/deploy-github-pages.yml) داخل المشروع!'
                     : 'Automated GitHub Pages Deployment (.github/workflows/deploy-github-pages.yml) is Ready!'}
@@ -397,7 +397,7 @@ npx vite preview`;
                     {lang === 'ar' ? 'رابط تجربة الواجهة الحية (GitHub Pages URL)' : 'Live GitHub Pages Web App URL'}
                   </span>
                   <div className="flex items-center justify-between gap-2">
-                    <code dir="ltr" className="text-xs font-mono text-teal-600 dark:text-teal-400 truncate">
+                    <code dir="ltr" className="text-xs font-mono text-blue-700 dark:text-blue-400 truncate">
                       {livePagesUrl}
                     </code>
                     <button
@@ -415,7 +415,7 @@ npx vite preview`;
                     {lang === 'ar' ? 'رابط تنزيل الـ APK المباشر من GitHub Releases' : 'Direct Android APK Release Link'}
                   </span>
                   <div className="flex items-center justify-between gap-2">
-                    <code dir="ltr" className="text-xs font-mono text-teal-600 dark:text-teal-400 truncate">
+                    <code dir="ltr" className="text-xs font-mono text-blue-700 dark:text-blue-400 truncate">
                       {latestApkReleaseUrl}
                     </code>
                     <button
@@ -432,7 +432,7 @@ npx vite preview`;
               {/* Git Push Commands Block */}
               <div className="rounded-xl overflow-hidden border border-slate-800 bg-slate-950 text-slate-100">
                 <div className="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-xs">
-                  <span className="font-mono font-bold text-teal-400 flex items-center gap-1.5">
+                  <span className="font-mono font-bold text-blue-400 flex items-center gap-1.5">
                     <Terminal className="w-3.5 h-3.5" />
                     <span>GitHub Push & Auto-Deploy Commands</span>
                   </span>
@@ -479,7 +479,7 @@ npx vite preview`;
 
               <div className="rounded-xl overflow-hidden border border-slate-800 bg-slate-950 text-slate-100">
                 <div className="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-xs">
-                  <span className="font-mono font-bold text-teal-400">
+                  <span className="font-mono font-bold text-blue-400">
                     {lang === 'ar' ? 'أوامر التشغيل المحلي أو البناء اليدوي' : 'Local Run & Build Commands'}
                   </span>
                   <button
@@ -516,7 +516,7 @@ npx vite preview`;
                     ? `عيّن CLINPHARM_API_TOKEN في ملف .env قبل تشغيل الخادم؛ وبدون هذا الرمز ترفض مسارات /api كل الطلبات. وإن أردت أن يصل عميل المتصفح إلى الخادم نفسه، عيّن VITE_CLINPHARM_API_TOKEN بالقيمة نفسها عند البناء. أما على GitHub Pages وداخل ملف الـ APK بلا خادم محلي، فيعمل المساعد من المراجع المحلية فقط.`
                     : `Set CLINPHARM_API_TOKEN in .env before starting the server; without it, /api routes refuse all requests. To let the browser client reach that same server, set VITE_CLINPHARM_API_TOKEN to the same value at build time. On static GitHub Pages and inside the APK without a local server, the assistant works from local references only.`}
                 </p>
-                <div className="pt-1 font-mono text-[11px] text-teal-700 dark:text-teal-300">
+                <div className="pt-1 font-mono text-[11px] text-blue-800 dark:text-blue-300">
                   GitHub Actions URL: {githubActionsUrl}
                 </div>
               </div>

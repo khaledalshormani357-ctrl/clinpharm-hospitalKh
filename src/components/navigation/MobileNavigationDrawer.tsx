@@ -8,7 +8,9 @@ import {
   ArrowLeftRight,
   FileCheck,
   GraduationCap,
+  Home,
   Network,
+  Pill,
   ShieldAlert,
   Users,
   X,
@@ -18,6 +20,7 @@ import type { AppTab, NavigationEntry } from '../../lib/navigation';
 import type { Language } from '../../types/clinical';
 
 const ICONS: Record<NavigationEntry['icon'], LucideIcon> = {
+  home: Home,
   patients: Users,
   reconciliation: FileCheck,
   calculators: Calculator,
@@ -26,6 +29,7 @@ const ICONS: Record<NavigationEntry['icon'], LucideIcon> = {
   handover: ArrowLeftRight,
   guidelines: BookOpen,
   encyclopedia: Network,
+  monographs: Pill,
   training: GraduationCap,
   users_admin: Crown,
 };
@@ -95,7 +99,7 @@ export function MobileNavigationDrawer({
         type="button"
         aria-label={lang === 'ar' ? 'إغلاق قائمة التنقل' : 'Close navigation menu'}
         onClick={onRequestClose}
-        className="absolute inset-0 h-full w-full bg-slate-950/50"
+        className="absolute inset-0 h-full w-full bg-[var(--clinical-navy,#173b57)]/50"
       />
       <div
         ref={dialogRef}
@@ -105,13 +109,13 @@ export function MobileNavigationDrawer({
         dir={lang === 'ar' ? 'rtl' : 'ltr'}
         className="absolute inset-y-0 start-0 flex w-[min(20rem,88vw)] flex-col border-e border-clinical-border bg-clinical-surface shadow-2xl"
       >
-        <div className="flex min-h-14 items-center justify-between border-b border-clinical-border px-4">
-          <h2 className="text-sm font-bold text-clinical-text">{lang === 'ar' ? 'التنقل' : 'Navigation'}</h2>
+        <div className="flex min-h-14 items-center justify-between border-b border-[var(--clinical-navy,#173b57)] bg-[var(--clinical-navy,#173b57)] px-4">
+          <h2 className="font-[family-name:var(--clinical-font-display,serif)] text-sm font-bold text-white">{lang === 'ar' ? 'التنقل' : 'Navigation'}</h2>
           <button
             type="button"
             onClick={onRequestClose}
             aria-label={lang === 'ar' ? 'إغلاق القائمة' : 'Close menu'}
-            className="inline-flex size-10 items-center justify-center rounded-clinical text-clinical-muted hover:bg-clinical-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-focus"
+            className="inline-flex size-10 items-center justify-center rounded-clinical text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--clinical-band-sub,#c8d6e2)]"
           >
             <X aria-hidden="true" className="size-5" />
           </button>

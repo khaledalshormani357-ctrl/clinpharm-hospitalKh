@@ -7,16 +7,16 @@ export interface NavigateTabOptions {
 
 export function useHashTabNavigation(): [AppTab, (tab: AppTab, options?: NavigateTabOptions) => void] {
   const [activeTab, setActiveTab] = useState<AppTab>(() =>
-    typeof window === 'undefined' ? 'patients' : tabFromHash(window.location.hash) ?? 'patients'
+    typeof window === 'undefined' ? 'home' : tabFromHash(window.location.hash) ?? 'home'
   );
 
   useEffect(() => {
     const replaceInvalidOrMissingHash = () => {
       const parsed = tabFromHash(window.location.hash);
       if (!parsed) {
-        const target = `${window.location.pathname}${window.location.search}${hashForTab('patients')}`;
+        const target = `${window.location.pathname}${window.location.search}${hashForTab('home')}`;
         window.history.replaceState(window.history.state, '', target);
-        setActiveTab('patients');
+        setActiveTab('home');
       } else {
         setActiveTab(parsed);
       }

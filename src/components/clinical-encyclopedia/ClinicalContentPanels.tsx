@@ -77,7 +77,7 @@ function RecordSource({ sourceId, lang, uri, pageRange, canOpen, onOpenReference
       <ContentProvenanceBadge state={details.state} lang={lang} />
       <span className="text-clinical-muted">{isArabic ? 'الصفحات' : 'Pages'}: {unavailableValue(pageRange, lang)}</span>
       <span className="text-clinical-muted">SHA-256: {details.hasSha256 ? (isArabic ? 'متاح في metadata' : 'present in metadata') : (isArabic ? 'غير متاح' : 'Unavailable')}</span>
-      {canOpen && <button type="button" onClick={() => onOpenReference(uri)} className="inline-flex min-h-9 items-center gap-1 rounded-clinical px-2 font-semibold text-clinical-teal hover:bg-clinical-info-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-focus">{isArabic ? 'فتح السجل' : 'Open record'}<ArrowUpRight aria-hidden="true" className="size-3.5" /></button>}
+      {canOpen && <button type="button" onClick={() => onOpenReference(uri)} className="inline-flex min-h-9 items-center gap-1 rounded-clinical px-2 font-semibold text-clinical-blue hover:bg-clinical-info-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-focus">{isArabic ? 'فتح السجل' : 'Open record'}<ArrowUpRight aria-hidden="true" className="size-3.5" /></button>}
     </div>
   );
 }
@@ -121,7 +121,7 @@ function RecommendationRecord({ recommendation: rec, lang, canOpen, onOpenRefere
       <h3 className="font-semibold text-clinical-text">{isArabic ? rec.recommendationTitleAr : rec.recommendationTitleEn}</h3>
       <p className="text-sm leading-6 text-clinical-text">{isArabic ? rec.recommendationTextAr : rec.recommendationTextEn}</p>
       {details.state === 'verbatim' && rec.verbatimExcerpt && (
-        <blockquote className="border-s-2 border-clinical-teal bg-clinical-surface-subtle p-3 text-xs leading-6 text-clinical-text" dir="auto">{rec.verbatimExcerpt}</blockquote>
+        <blockquote className="border-s-2 border-clinical-blue bg-clinical-surface-subtle p-3 text-xs leading-6 text-clinical-text" dir="auto">{rec.verbatimExcerpt}</blockquote>
       )}
       {details.state !== 'verbatim' && rec.verbatimExcerpt && <p className="text-xs text-clinical-muted">{isArabic ? 'لم يُعرض مقتطف بوصفه حرفيًا لأن سجل المصدر الحالي لا يثبت طبقة النص الأصلي.' : 'Excerpt is not presented as verbatim because the current source record does not establish the original-text layer.'}</p>}
       <RecordSource sourceId={rec.sourceId} lang={lang} uri={rec.sourceLocationUri} pageRange={rec.pageRange} canOpen={canOpen} onOpenReference={onOpenReference} />
@@ -276,10 +276,10 @@ function ConflictPosition({ position, lang, canOpen, onOpenReference }: {
     <article className="space-y-2 rounded-clinical border border-clinical-border bg-clinical-surface p-3">
       <div className="flex flex-wrap gap-2"><SourceLayerBadge layer={details.layer} lang={lang} /><ContentProvenanceBadge state={details.state} lang={lang} /></div>
       <p className="text-sm font-medium leading-6 text-clinical-text">{isArabic ? position.positionStatementAr : position.positionStatementEn}</p>
-      {details.state === 'verbatim' && position.verbatimExcerpt && <blockquote className="border-s-2 border-clinical-teal bg-clinical-surface-subtle p-2 text-xs leading-5 text-clinical-muted" dir="auto">{position.verbatimExcerpt}</blockquote>}
+      {details.state === 'verbatim' && position.verbatimExcerpt && <blockquote className="border-s-2 border-clinical-blue bg-clinical-surface-subtle p-2 text-xs leading-5 text-clinical-muted" dir="auto">{position.verbatimExcerpt}</blockquote>}
       {details.state !== 'verbatim' && position.verbatimExcerpt && <p className="text-xs text-clinical-muted">{isArabic ? 'المقتطف غير معروض كنص حرفي لأن طبقة المصدر الأصلي غير مثبتة في السجل الحالي.' : 'Excerpt is not shown as verbatim because the current record does not establish the original-source layer.'}</p>}
       <p className="text-xs text-clinical-muted">{unavailableValue(position.edition, lang)} · {unavailableValue(position.publicationYear, lang)} · {unavailableValue(position.pageRange, lang)}</p>
-      {canOpen && <button type="button" onClick={() => onOpenReference(position.sourceLocationUri)} className="inline-flex min-h-9 items-center gap-1 rounded-clinical px-2 text-xs font-semibold text-clinical-teal hover:bg-clinical-info-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-focus"><BookOpen aria-hidden="true" className="size-3.5" />{isArabic ? 'فتح سجل المصدر' : 'Open source record'}<ArrowUpRight aria-hidden="true" className="size-3.5" /></button>}
+      {canOpen && <button type="button" onClick={() => onOpenReference(position.sourceLocationUri)} className="inline-flex min-h-9 items-center gap-1 rounded-clinical px-2 text-xs font-semibold text-clinical-blue hover:bg-clinical-info-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-focus"><BookOpen aria-hidden="true" className="size-3.5" />{isArabic ? 'فتح سجل المصدر' : 'Open source record'}<ArrowUpRight aria-hidden="true" className="size-3.5" /></button>}
     </article>
   );
 }

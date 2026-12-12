@@ -8,6 +8,7 @@ export const translations = {
 
     // Navigation tabs (Medical Mix: Arabic syntax + English medical terms)
     tabs: {
+      home: 'الرئيسية (Clinical Home)',
       patients: 'الأجنحة (Inpatient Rounds)',
       reconciliation: 'مطابقة الأدوية (MedRec)',
       calculators: 'حاسبات الأطفال & DynaMedex',
@@ -16,6 +17,7 @@ export const translations = {
       handover: 'تسليم المناوبة (I-PASS)',
       guidelines: 'المكتبة والمراجع (7 Books)',
       encyclopedia: 'الموسوعة السريرية (Clinical Topics)',
+      monographs: 'الدراسات الدوائية (Drug Monographs)',
       training: 'حالات Clinical Cases',
       users_admin: 'المستخدمون ومدير النظام (خالد الشرماني)',
       copilot: 'المساعد السريري (AI Copilot)',
@@ -23,13 +25,16 @@ export const translations = {
 
     // Short labels for Android Bottom Navigation Bar
     mobileNav: {
-      patients: 'Rounds',
+      home: 'الرئيسية',
+      patients: 'الأجنحة',
       guidelines: 'Library/Sim',
-      calculators: 'Peds/Calc',
+      calculators: 'الحاسبات',
       interventions: 'DRP & SOAP',
       handover: 'تسليم',
-      alerts: 'Safety/DDI',
+      alerts: 'السلامة',
       reconciliation: 'MedRec',
+      encyclopedia: 'الموسوعة',
+      monographs: 'Drugs',
       training: 'Cases',
       users_admin: 'المستخدمون',
       more: 'المستخدمون/المزيد',
@@ -124,6 +129,7 @@ export const translations = {
     shift: 'Shift: Morning (Critical Care & Inpatient Wards)',
 
     tabs: {
+      home: 'Clinical Home',
       patients: 'Patients & Rounds',
       reconciliation: 'Med Reconciliation',
       calculators: 'Peds & DynaMedex Calc',
@@ -132,12 +138,14 @@ export const translations = {
       handover: 'Shift Handover (I-PASS)',
       guidelines: 'Medical Library (7 Books)',
       encyclopedia: 'Clinical Encyclopedia',
+      monographs: 'Drug Monographs',
       training: 'Clinical Cases & Training',
       users_admin: 'Users & Admin (Khaled Al-Shormani)',
       copilot: 'AI Copilot Assistant',
     },
 
     mobileNav: {
+      home: 'Home',
       patients: 'Rounds',
       guidelines: 'Library/Sim',
       calculators: 'Peds/Calc',
@@ -145,6 +153,8 @@ export const translations = {
       handover: 'Handover',
       alerts: 'Safety/DDI',
       reconciliation: 'MedRec',
+      encyclopedia: 'Topics',
+      monographs: 'Drugs',
       training: 'Cases',
       users_admin: 'Users/Admin',
       more: 'Users/More',

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookOpen, Database } from 'lucide-react';
+import { BookOpen, Database, Search, X } from 'lucide-react';
 import { useClinicalKnowledgeGraph } from '../../hooks/useClinicalKnowledgeGraph';
 import { useTopicHistory } from '../../hooks/useTopicHistory';
 import { buildSpecialtyGroups } from '../../lib/knowledgeGraph/specialtyGroups';
@@ -187,21 +187,114 @@ export function ClinicalEncyclopediaPage({ lang, onOpenReference }: Props) {
           onCloseMobile={closeTopicDrawer}
         />
       }
-      header={<ClinicalTopicHeader topic={topic} lang={lang} isFavorite={favorites.includes(topic.id)} onToggleFavorite={() => toggleFavorite(topic.id)} onOpenTopics={() => setMobileTopicDrawerOpen(true)} />}
+      header={<>
+        {/* Redesign: search-first entry. The topic list drawer stays for
+            favourites/recents, but the primary way in is this search bar —
+            it reuses the same search state as the sidebar. */}
+        <div className="mb-4 rounded-[var(--clinical-radius-card,16px)] border border-clinical-border bg-clinical-surface p-3 shadow-clinical">
+          <div className="relative">
+            <Search aria-hidden="true" className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-clinical-muted" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={event => setSearchQuery(event.target.value)}
+              placeholder={isArabic ? 'ابحث عن موضوع سريري…' : 'Search clinical topics…'}
+              aria-label={isArabic ? 'بحث في المواضيع السريرية' : 'Search clinical topics'}
+              className="min-h-12 w-full rounded-[var(--clinical-radius-pill,999px)] border border-clinical-border bg-clinical-surface-subtle py-2 pe-11 ps-10 text-sm text-clinical-text placeholder:text-clinical-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-focus"
+            />
+            {searchQuery && (
+              <button type="button" onClick={() => setSearchQuery('')} aria-label={isArabic ? 'مسح البحث' : 'Clear search'} className="absolute end-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-clinical-muted hover:bg-clinical-surface-subtle">
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            )}
+          </div>
+          {searchQuery.trim() && searchTopicIds && (
+            <div className="mt-2 space-y-1.5">
+              <div className="text-xs font-bold text-clinical-muted">
+                {searchTopicIds.length === 0
+                  ? isArabic ? 'لا توجد مواضيع مطابقة — جرّب: الحماض الكيتوني، قصور القلب.' : 'No matching topics — try DKA or heart failure.'
+                  : isArabic ? `مواضيع مطابقة (${searchTopicIds.length}):` : `Matching topics (${searchTopicIds.length}):`}
+              </div>
+              {catalog.filter(item => searchTopicIds.includes(item.id)).slice(0, 6).map(item => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelectTopic(item.id)}
+                  className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--clinical-radius-box,10px)] border border-clinical-border px-3 py-2 text-start text-xs font-semibold text-clinical-text hover:bg-clinical-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-focus"
+                >
+                  <span className="min-w-0 truncate">{isArabic ? item.arabicName : item.englishName}</span>
+                  <span style={{ fontFamily: 'var(--clinical-font-numbers, "Readex Pro", ui-monospace, monospace)' }} className="shrink-0 text-[11px] tabular-nums text-clinical-muted">{item.contributingSourceCount} {isArabic ? 'مراجع' : 'sources'}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <ClinicalTopicHeader topic={topic} lang={lang} isFavorite={favorites.includes(topic.id)} onToggleFavorite={() => toggleFavorite(topic.id)} onOpenTopics={() => setMobileTopicDrawerOpen(true)} />
+      </>}
       sectionNavigation={<TopicSectionNavigation sections={populatedSections} activeSection={activeSectionKey} lang={lang} onNavigate={handleNavigateSection} />}
     >
-      {populatedSections.length ? populatedSections.map(section => (
-        <ClinicalSectionRenderer
-          key={`${topic.id}-${section.id}`}
-          topic={topic}
-          section={section}
-          lang={lang}
-          active={activeSectionKey === section.sectionKey}
-          canResolveUri={canResolveUri}
-          onOpenReference={onOpenReference}
-          onOpenTopicTarget={handleOpenKnowledgeTarget}
-        />
-      )) : (
+      {populatedSections.length ? (
+        <div className="space-y-8">
+          {populatedSections.map(section => (
+            <ClinicalSectionRenderer
+              key={`${topic.id}-${section.id}`}
+              topic={topic}
+              section={section}
+              lang={lang}
+              active={activeSectionKey === section.sectionKey}
+              isSummary={section.sectionKey === 'overview_definition'}
+              canResolveUri={canResolveUri}
+              onOpenReference={onOpenReference}
+              onOpenTopicTarget={handleOpenKnowledgeTarget}
+            />
+          ))}
+          {/* Sequential prev/next section navigation (Zation-style pages):
+              one section at a time, step forward/back instead of scrolling
+              through a crowded page. */}
+          {(() => {
+            const currentIndex = populatedSections.findIndex(s => s.sectionKey === currentSectionKey);
+            const prevSection = currentIndex > 0 ? populatedSections[currentIndex - 1] : undefined;
+            const nextSection =
+              currentIndex >= 0 && currentIndex < populatedSections.length - 1
+                ? populatedSections[currentIndex + 1]
+                : undefined;
+            return (
+              <div className="mt-4 flex items-stretch justify-between gap-2 border-t border-clinical-border pt-4">
+                <button
+                  type="button"
+                  disabled={!prevSection}
+                  onClick={() => prevSection && handleNavigateSection(prevSection.sectionKey)}
+                  className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-[var(--clinical-radius-box,10px)] border border-clinical-border bg-clinical-surface px-3 py-2 text-xs font-bold text-clinical-text hover:bg-clinical-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-focus disabled:opacity-40"
+                >
+                  <span aria-hidden="true">‹</span>
+                  <span className="line-clamp-2 text-start">
+                    {prevSection
+                      ? `${isArabic ? 'السابق: ' : 'Previous: '}${isArabic ? prevSection.titleAr : prevSection.titleEn}`
+                      : isArabic ? 'السابق' : 'Previous'}
+                  </span>
+                </button>
+                {/* LTR isolate: without it, "1 / 19" displays as "19 / 1" in RTL. */}
+                <span dir="ltr" style={{ fontFamily: 'var(--clinical-font-numbers, "Readex Pro", ui-monospace, monospace)' }} className="shrink-0 self-center text-xs tabular-nums text-clinical-muted">
+                  {currentIndex >= 0 ? `${currentIndex + 1} / ${populatedSections.length}` : ''}
+                </span>
+                <button
+                  type="button"
+                  disabled={!nextSection}
+                  onClick={() => nextSection && handleNavigateSection(nextSection.sectionKey)}
+                  className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-[var(--clinical-radius-box,10px)] bg-clinical-blue px-4 py-2 text-xs font-bold text-white hover:bg-clinical-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-focus disabled:opacity-40"
+                >
+                  <span className="line-clamp-2 text-start">
+                    {nextSection
+                      ? `${isArabic ? 'التالي: ' : 'Next: '}${isArabic ? nextSection.titleAr : nextSection.titleEn}`
+                      : isArabic ? 'التالي' : 'Next'}
+                  </span>
+                  <span aria-hidden="true">›</span>
+                </button>
+              </div>
+            );
+          })()}
+        </div>
+      ) : (
         <ClinicalEmptyState title={isArabic ? 'لا توجد أقسام بمحتوى متاح حاليًا' : 'No populated sections available'} description={isArabic ? 'لم تُنشأ أقسام بديلة أو موضوعات تجريبية.' : 'No placeholder sections or topics were created.'} icon={<BookOpen />} />
       )}
     </ClinicalTopicLayout>

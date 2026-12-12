@@ -118,7 +118,7 @@ export function DriveOAuthBridgeView() {
   return (
     <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
       <div className="max-w-md w-full p-6 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl space-y-4 text-center">
-        <div className="w-12 h-12 rounded-2xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center mx-auto text-teal-300 font-bold text-lg">
+        <div className="w-12 h-12 rounded-2xl bg-blue-600/20 border border-blue-400/30 flex items-center justify-center mx-auto text-blue-300 font-bold text-lg">
           G
         </div>
         <h1 className="text-base font-bold">
@@ -149,7 +149,7 @@ export function DriveOAuthBridgeView() {
             type="button"
             onClick={() => void startAuth()}
             disabled={status === 'signing_in' || !validatedCallerOrigin || !hasOpener}
-            className="w-full py-3 px-4 rounded-xl bg-teal-500 hover:bg-teal-400 disabled:opacity-50 text-slate-950 font-black text-xs sm:text-sm transition cursor-pointer"
+            className="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-400 disabled:opacity-50 text-slate-950 font-black text-xs sm:text-sm transition cursor-pointer"
           >
             {status === 'signing_in'
               ? 'جاري فتح نافذة Google...'

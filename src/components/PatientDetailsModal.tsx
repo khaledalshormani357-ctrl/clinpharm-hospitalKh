@@ -317,13 +317,13 @@ export function PatientDetailsModal({
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in">
       <div className="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl max-w-5xl w-full h-[93dvh] sm:h-auto sm:max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
         {/* Modal Top Bar (Android Bottom-Sheet Drag Handle + Compact Header) */}
-        <div className="bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 text-white px-4 pt-2.5 pb-4 sm:p-5 border-b border-teal-500/30">
+        <div className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white px-4 pt-2.5 pb-4 sm:p-5 border-b border-blue-600/30">
           <div className="w-12 h-1.5 bg-white/30 rounded-full mx-auto mb-2.5 sm:hidden" />
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-3 min-w-0">
               <div
                 dir="ltr"
-                className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-teal-500/20 text-teal-300 border border-teal-400/30 flex items-center justify-center font-bold text-base sm:text-lg shrink-0"
+                className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-blue-600/20 text-blue-300 border border-blue-400/30 flex items-center justify-center font-bold text-base sm:text-lg shrink-0"
               >
                 {patient.age}y
               </div>
@@ -334,7 +334,7 @@ export function PatientDetailsModal({
                   </h3>
                   <span
                     dir="ltr"
-                    className="text-[11px] bg-teal-400/20 text-teal-200 px-2 py-0.5 rounded-full font-mono font-bold"
+                    className="text-[11px] bg-blue-400/20 text-blue-200 px-2 py-0.5 rounded-full font-mono font-bold"
                   >
                     {patient.mrn}
                   </span>
@@ -342,7 +342,7 @@ export function PatientDetailsModal({
                     {t.status[patient.status]}
                   </span>
                 </div>
-                <p className="text-[11px] sm:text-xs text-teal-100/70 mt-0.5 truncate">
+                <p className="text-[11px] sm:text-xs text-blue-100/70 mt-0.5 truncate">
                   {patient.ward} • {patient.room} / {patient.bed} • {patient.attendingPhysician}
                 </p>
                 {isDemoData && <DemoDataBadge lang={lang} className="mt-2" />}
@@ -352,7 +352,7 @@ export function PatientDetailsModal({
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 onClick={() => onOpenInterventionModal(patient)}
-                className="min-h-[40px] px-3 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs transition shadow-md whitespace-nowrap"
+                className="min-h-[40px] px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-400 text-slate-950 font-bold text-xs transition shadow-md whitespace-nowrap"
               >
                 {lang === 'ar' ? '+ توثيق DRP' : '+ Log DRP'}
               </button>
@@ -372,11 +372,11 @@ export function PatientDetailsModal({
             onClick={() => setActiveTab('case_report')}
             className={`py-3 border-b-2 whitespace-nowrap transition flex items-center gap-1.5 ${
               activeTab === 'case_report'
-                ? 'border-teal-600 text-teal-600 dark:text-teal-400'
+                ? 'border-blue-700 text-blue-700 dark:text-blue-400'
                 : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
-            <FileText className="w-4 h-4 text-teal-600" />
+            <FileText className="w-4 h-4 text-blue-700" />
             {lang === 'ar' ? '📋 تقرير الحالة الشامل (e-Casebook Report)' : '📋 Full e-Casebook Report'}
           </button>
 
@@ -384,7 +384,7 @@ export function PatientDetailsModal({
             onClick={() => setActiveTab('profile')}
             className={`py-3 border-b-2 whitespace-nowrap transition flex items-center gap-1.5 ${
               activeTab === 'profile'
-                ? 'border-teal-600 text-teal-600 dark:text-teal-400'
+                ? 'border-blue-700 text-blue-700 dark:text-blue-400'
                 : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -396,7 +396,7 @@ export function PatientDetailsModal({
             onClick={() => setActiveTab('mar')}
             className={`py-3 border-b-2 whitespace-nowrap transition flex items-center gap-1.5 ${
               activeTab === 'mar'
-                ? 'border-teal-600 text-teal-600 dark:text-teal-400'
+                ? 'border-blue-700 text-blue-700 dark:text-blue-400'
                 : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -408,13 +408,13 @@ export function PatientDetailsModal({
             onClick={() => setActiveTab('references')}
             className={`py-3 border-b-2 whitespace-nowrap transition flex items-center gap-1.5 ${
               activeTab === 'references'
-                ? 'border-teal-600 text-teal-600 dark:text-teal-400'
+                ? 'border-blue-700 text-blue-700 dark:text-blue-400'
                 : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
-            <BookOpen className="w-4 h-4 text-teal-600" />
+            <BookOpen className="w-4 h-4 text-blue-700" />
             {lang === 'ar' ? '🧬 محاكاة المراجع (DiPiro / ACCP)' : '🧬 Case Reference Extract'}
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300">
+            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-900 dark:text-blue-300">
               {caseReferenceSim.immediateActions.length}
             </span>
           </button>
@@ -423,7 +423,7 @@ export function PatientDetailsModal({
             onClick={() => setActiveTab('safety')}
             className={`py-3 border-b-2 whitespace-nowrap transition flex items-center gap-1.5 ${
               activeTab === 'safety'
-                ? 'border-teal-600 text-teal-600 dark:text-teal-400'
+                ? 'border-blue-700 text-blue-700 dark:text-blue-400'
                 : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -438,7 +438,7 @@ export function PatientDetailsModal({
             onClick={() => setActiveTab('labs')}
             className={`py-3 border-b-2 whitespace-nowrap transition flex items-center gap-1.5 ${
               activeTab === 'labs'
-                ? 'border-teal-600 text-teal-600 dark:text-teal-400'
+                ? 'border-blue-700 text-blue-700 dark:text-blue-400'
                 : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -453,9 +453,9 @@ export function PatientDetailsModal({
           {activeTab === 'case_report' && (
             <div className="space-y-4 text-xs">
               {/* Top Action Bar */}
-              <div className="p-3.5 rounded-2xl bg-gradient-to-r from-teal-950 via-slate-900 to-teal-950 text-white border border-teal-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div className="p-3.5 rounded-2xl bg-gradient-to-r from-blue-950 via-slate-900 to-blue-950 text-white border border-blue-600/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div>
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-teal-300 block">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-blue-300 block">
                     Schwinghammer Pharmacotherapy Casebook Standard (JCPP PPCP)
                   </span>
                   <h4 className="font-extrabold text-sm sm:text-base mt-0.5">
@@ -467,7 +467,7 @@ export function PatientDetailsModal({
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     onClick={handlePrintCaseReportPdf}
-                    className="px-3 py-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-[11px] flex items-center gap-1.5 transition cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-400 text-slate-950 font-bold text-[11px] flex items-center gap-1.5 transition cursor-pointer"
                   >
                     <Printer className="w-3.5 h-3.5" />
                     <span>{lang === 'ar' ? 'طباعة / PDF' : 'Print / PDF'}</span>
@@ -498,7 +498,7 @@ export function PatientDetailsModal({
 
               {/* I. Demographic & Administrative Information */}
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
-                <h5 className="font-extrabold text-teal-700 dark:text-teal-400 flex items-center gap-1.5 text-xs sm:text-sm">
+                <h5 className="font-extrabold text-blue-800 dark:text-blue-400 flex items-center gap-1.5 text-xs sm:text-sm">
                   <User className="w-4 h-4" />
                   {lang === 'ar'
                     ? 'أولاً: المعلومات الديموغرافية والإدارية (Demographic & Administrative Data)'
@@ -508,7 +508,7 @@ export function PatientDetailsModal({
                   <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
                     <span className="text-[10px] text-slate-400 block">Patient Name / MRN</span>
                     <span className="font-bold text-slate-900 dark:text-slate-100 block">{patient.name}</span>
-                    <span dir="ltr" className="text-[11px] font-mono text-teal-600">{patient.nameEn} • {patient.mrn}</span>
+                    <span dir="ltr" className="text-[11px] font-mono text-blue-700">{patient.nameEn} • {patient.mrn}</span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
                     <span className="text-[10px] text-slate-400 block">Age / Sex / Anthropometrics</span>
@@ -539,15 +539,15 @@ export function PatientDetailsModal({
 
               {/* II. Subjective: Chief Complaint (CC), HOP (HPI) & Review of Systems (ROS) */}
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
-                <h5 className="font-extrabold text-teal-700 dark:text-teal-400 flex items-center gap-1.5 text-xs sm:text-sm">
+                <h5 className="font-extrabold text-blue-800 dark:text-blue-400 flex items-center gap-1.5 text-xs sm:text-sm">
                   <ClipboardList className="w-4 h-4" />
                   {lang === 'ar'
                     ? 'ثانياً: البيانات الذاتية، الشكوى الرئيسية وتاريخ المرض الحالي (Subjective: CC, HOP / HPI & ROS)'
                     : 'II. Subjective: Chief Complaint (CC), HOP (HPI) & Review of Systems (ROS)'}
                 </h5>
 
-                <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-teal-200/80 dark:border-teal-900/60">
-                  <span className="text-[10px] font-extrabold uppercase text-teal-600 dark:text-teal-400 block mb-0.5">
+                <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-blue-200/80 dark:border-blue-950/60">
+                  <span className="text-[10px] font-extrabold uppercase text-blue-700 dark:text-blue-400 block mb-0.5">
                     Chief Complaint (CC) — الشكوى الرئيسية:
                   </span>
                   <p className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">
@@ -577,7 +577,7 @@ export function PatientDetailsModal({
                         dir="ltr"
                         className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800"
                       >
-                        <span className="text-[10px] font-extrabold uppercase text-teal-700 dark:text-teal-400 block">
+                        <span className="text-[10px] font-extrabold uppercase text-blue-800 dark:text-blue-400 block">
                           ROS • {sysKey}
                         </span>
                         <span className="text-[11px] text-slate-700 dark:text-slate-300 mt-0.5 block">{val}</span>
@@ -589,7 +589,7 @@ export function PatientDetailsModal({
 
               {/* III. Medical History (MH: PMH, PSH, FH, SH, Allergies & Immunizations) */}
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
-                <h5 className="font-extrabold text-teal-700 dark:text-teal-400 flex items-center gap-1.5 text-xs sm:text-sm">
+                <h5 className="font-extrabold text-blue-800 dark:text-blue-400 flex items-center gap-1.5 text-xs sm:text-sm">
                   <Stethoscope className="w-4 h-4" />
                   {lang === 'ar'
                     ? 'ثالثاً: التاريخ المرضي والجراحي والعائلي والاجتماعي والحساسية (Medical History — MH, PMH, PSH, FH, SH & Allergies)'
@@ -598,13 +598,13 @@ export function PatientDetailsModal({
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div dir="ltr" className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
-                    <span className="text-[10px] font-extrabold uppercase text-teal-600 block mb-1">
+                    <span className="text-[10px] font-extrabold uppercase text-blue-700 block mb-1">
                       Past Medical History (MH / PMH):
                     </span>
                     <ul className="space-y-1 text-slate-800 dark:text-slate-200">
                       {(patient.caseReport?.pastMedicalHistory || patient.diagnoses).map((item, i) => (
                         <li key={i} className="flex items-start gap-1.5">
-                          <span className="w-1.5 h-1.5 rounded-full bg-teal-500 mt-1.5 shrink-0" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-blue-600 mt-1.5 shrink-0" />
                           <span>{item}</span>
                         </li>
                       ))}
@@ -661,7 +661,7 @@ export function PatientDetailsModal({
               {/* IV. Objective Data: Vital Signs & Physical Examination (PE) */}
               {patient.caseReport && (
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
-                  <h5 className="font-extrabold text-teal-700 dark:text-teal-400 flex items-center gap-1.5 text-xs sm:text-sm">
+                  <h5 className="font-extrabold text-blue-800 dark:text-blue-400 flex items-center gap-1.5 text-xs sm:text-sm">
                     <HeartPulse className="w-4 h-4" />
                     {lang === 'ar'
                       ? 'رابعاً: البيانات الموضوعية — العلامات الحيوية والفحص السريري (Objective: Vital Signs & Physical Exam)'
@@ -695,7 +695,7 @@ export function PatientDetailsModal({
                     </div>
                     <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
                       <span className="text-[10px] text-slate-400 block">SpO2 & O2</span>
-                      <span className="font-bold font-mono text-teal-600 dark:text-teal-400">
+                      <span className="font-bold font-mono text-blue-700 dark:text-blue-400">
                         {patient.caseReport.vitals.spo2}
                       </span>
                     </div>
@@ -722,7 +722,7 @@ export function PatientDetailsModal({
                         key={peKey}
                         className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800"
                       >
-                        <span className="text-[10px] font-extrabold uppercase text-teal-700 dark:text-teal-400 block">
+                        <span className="text-[10px] font-extrabold uppercase text-blue-800 dark:text-blue-400 block">
                           PE • {peKey}
                         </span>
                         <span className="text-[11px] text-slate-700 dark:text-slate-300 mt-0.5 block">{peVal}</span>
@@ -734,7 +734,7 @@ export function PatientDetailsModal({
 
               {/* V. Comprehensive Lab Results & Diagnostics */}
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
-                <h5 className="font-extrabold text-teal-700 dark:text-teal-400 flex items-center gap-1.5 text-xs sm:text-sm">
+                <h5 className="font-extrabold text-blue-800 dark:text-blue-400 flex items-center gap-1.5 text-xs sm:text-sm">
                   <Activity className="w-4 h-4" />
                   {lang === 'ar'
                     ? 'خامساً: نتائج المختبر الشاملة والفحوصات التشخيصية (Lab Results, Biomarkers, ABG & Diagnostics)'
@@ -786,14 +786,14 @@ export function PatientDetailsModal({
                 </div>
 
                 {patient.labs.tdmSummary && (
-                  <div dir="ltr" className="p-2.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 font-mono text-[11px] text-teal-900 dark:text-teal-200">
+                  <div dir="ltr" className="p-2.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 font-mono text-[11px] text-blue-950 dark:text-blue-200">
                     <strong>TDM / PK Dosing Note:</strong> {patient.labs.tdmSummary}
                   </div>
                 )}
 
                 {patient.labs.customLabs && patient.labs.customLabs.length > 0 && (
                   <div className="pt-1 space-y-1.5">
-                    <span className="text-[10px] font-extrabold uppercase text-teal-700 dark:text-teal-300 block">
+                    <span className="text-[10px] font-extrabold uppercase text-blue-800 dark:text-blue-300 block">
                       {lang === 'ar'
                         ? `الفحوصات المخبرية الإضافية والمخصصة (Custom / Additional Labs: ${patient.labs.customLabs.length}):`
                         : `Additional / Custom Laboratory Tests (${patient.labs.customLabs.length}):`}
@@ -860,8 +860,8 @@ export function PatientDetailsModal({
                       {patient.caseReport.problemListAssessment}
                     </p>
                   </div>
-                  <div dir="ltr" className="p-3.5 rounded-2xl bg-teal-50/50 dark:bg-teal-950/20 border border-teal-200 dark:border-teal-900/50">
-                    <span className="text-[10px] font-extrabold uppercase text-teal-700 dark:text-teal-400 block mb-1">
+                  <div dir="ltr" className="p-3.5 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-950/50">
+                    <span className="text-[10px] font-extrabold uppercase text-blue-800 dark:text-blue-400 block mb-1">
                       Pharmacotherapy Care Plan
                     </span>
                     <p className="text-slate-800 dark:text-slate-200 whitespace-pre-line leading-relaxed">
@@ -890,7 +890,7 @@ export function PatientDetailsModal({
                   <span dir="ltr" className="font-bold text-slate-900 dark:text-slate-100 font-mono text-sm">
                     {patient.weight} kg / {patient.height} cm
                   </span>
-                  <span dir="ltr" className="block text-[11px] text-teal-600 mt-1">
+                  <span dir="ltr" className="block text-[11px] text-blue-700 mt-1">
                     IBW: {ibwText}
                   </span>
                 </div>
@@ -907,7 +907,7 @@ export function PatientDetailsModal({
 
                 <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
                   <span className="text-slate-400 block mb-0.5">CrCl (Cockcroft-Gault)</span>
-                  <span dir="ltr" className="font-bold text-teal-600 dark:text-teal-400 font-mono text-sm">
+                  <span dir="ltr" className="font-bold text-blue-700 dark:text-blue-400 font-mono text-sm">
                     {crclText}
                   </span>
                   <span className="block text-[10px] text-slate-500 mt-1">{crclCalc === null ? '—' : crclCalc.weightType}</span>
@@ -945,13 +945,13 @@ export function PatientDetailsModal({
 
                 <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40">
                   <h4 className="font-bold text-slate-800 dark:text-slate-200 mb-2 flex items-center gap-1.5">
-                    <Stethoscope className="w-4 h-4 text-teal-600" />
+                    <Stethoscope className="w-4 h-4 text-blue-700" />
                     Active Diagnoses:
                   </h4>
                   <ul className="space-y-1 text-slate-600 dark:text-slate-400">
                     {patient.diagnoses.map((d, i) => (
                       <li key={i} dir="ltr" className="flex items-center gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-teal-500 shrink-0"></span>
+                        <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0"></span>
                         <span>{d}</span>
                       </li>
                     ))}
@@ -960,9 +960,9 @@ export function PatientDetailsModal({
               </div>
 
               {/* Quick Preview of Case Reference Extract */}
-              <div className="p-4 rounded-2xl bg-teal-50/60 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-900/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div className="p-4 rounded-2xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-950/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div>
-                  <span className="text-[11px] font-extrabold text-teal-700 dark:text-teal-300 block">
+                  <span className="text-[11px] font-extrabold text-blue-800 dark:text-blue-300 block">
                     Patient-Tailored Reference Extract (DiPiro 13th Ed + ACCP Cardiology 2026):
                   </span>
                   <p className="text-xs font-bold text-slate-800 dark:text-slate-200 mt-0.5">
@@ -971,7 +971,7 @@ export function PatientDetailsModal({
                 </div>
                 <button
                   onClick={() => setActiveTab('references')}
-                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shrink-0 transition"
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold shrink-0 transition"
                 >
                   {lang === 'ar' ? 'عرض التوصيات & Quick Tables' : 'View Tailored Extract & Tables'}
                 </button>
@@ -988,7 +988,7 @@ export function PatientDetailsModal({
                 </h4>
                 <button
                   onClick={() => setIsAddingMed(true)}
-                  className="min-h-[38px] px-3 py-1.5 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-xs font-bold transition flex items-center gap-1"
+                  className="min-h-[38px] px-3 py-1.5 bg-blue-700 hover:bg-blue-600 text-white rounded-xl text-xs font-bold transition flex items-center gap-1"
                 >
                   <Plus className="w-4 h-4" />
                   {lang === 'ar' ? '+ إضافة Order' : '+ Add Order'}
@@ -1024,7 +1024,7 @@ export function PatientDetailsModal({
                       <div className="sm:text-right">
                         <span
                           dir="ltr"
-                          className="inline-block font-bold font-mono text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 px-2.5 py-1 rounded-lg border border-teal-200 dark:border-teal-900"
+                          className="inline-block font-bold font-mono text-blue-800 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-950"
                         >
                           {m.dose} • {m.route}
                         </span>
@@ -1052,8 +1052,8 @@ export function PatientDetailsModal({
               </div>
 
               {isAddingMed && (
-                <div className="p-4 rounded-xl border border-teal-500 bg-teal-50/30 dark:bg-teal-950/20 text-xs space-y-3">
-                  <h5 className="font-bold text-teal-800 dark:text-teal-300">Add New Inpatient Medication Order</h5>
+                <div className="p-4 rounded-xl border border-blue-600 bg-blue-50/30 dark:bg-blue-950/20 text-xs space-y-3">
+                  <h5 className="font-bold text-blue-900 dark:text-blue-300">Add New Inpatient Medication Order</h5>
                   <form onSubmit={handleAddMedSubmit} className="space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
@@ -1140,7 +1140,7 @@ export function PatientDetailsModal({
                         </button>
                         <button
                           type="submit"
-                          className="min-h-[38px] px-3 py-1.5 bg-teal-600 hover:bg-teal-500 text-white rounded-lg font-bold"
+                          className="min-h-[38px] px-3 py-1.5 bg-blue-700 hover:bg-blue-600 text-white rounded-lg font-bold"
                         >
                           Add Order
                         </button>
@@ -1155,14 +1155,14 @@ export function PatientDetailsModal({
           {/* 3. Case Reference Extraction Tab */}
           {activeTab === 'references' && (
             <div className="space-y-5 text-xs">
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-teal-900 to-slate-900 text-white space-y-2">
-                <div className="text-[11px] font-bold text-teal-300">
+              <div className="p-4 rounded-2xl bg-gradient-to-r from-blue-950 to-slate-900 text-white space-y-2">
+                <div className="text-[11px] font-bold text-blue-300">
                   Patient-Specific Clinical Extraction Across All 5 Accredited Reference Textbooks
                 </div>
                 <h4 className="font-extrabold text-sm">
                   {lang === 'ar' ? caseReferenceSim.headlineAr : caseReferenceSim.headlineEn}
                 </h4>
-                <div className="p-2.5 rounded-xl bg-white/10 font-mono text-[11px] text-teal-100">
+                <div className="p-2.5 rounded-xl bg-white/10 font-mono text-[11px] text-blue-100">
                   <GitBranch className="w-3.5 h-3.5 inline mr-1 text-amber-400" />
                   {(lang === 'ar'
                     ? caseReferenceSim.activeAlgorithmBranchAr
@@ -1184,17 +1184,17 @@ export function PatientDetailsModal({
                     className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-extrabold text-teal-700 dark:text-teal-300">
+                      <span className="font-extrabold text-blue-800 dark:text-blue-300">
                         [{lang === 'ar' ? act.priorityLabelAr : act.priorityLabelEn}] {act.drugOrTarget}
                       </span>
                       <button
                         type="button"
                         onClick={() => onOpenLocalReference?.(act.sourceUrl)}
                         dir="ltr"
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900 text-[10px] font-mono font-bold text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 transition cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-950 text-[10px] font-mono font-bold text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-900 transition cursor-pointer"
                         title={lang === 'ar' ? 'فتح الاستدلال من قاعدة البيانات المحلية' : 'Open inference in local reference database'}
                       >
-                        <Database className="w-3 h-3 text-teal-600 shrink-0" />
+                        <Database className="w-3 h-3 text-blue-700 shrink-0" />
                         <span>{act.citationBadge}</span>
                       </button>
                     </div>
@@ -1208,15 +1208,15 @@ export function PatientDetailsModal({
                       <button
                         type="button"
                         onClick={() => onOpenLocalReference?.(act.sourceUrl)}
-                        className="min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300 text-[11px] font-bold hover:bg-teal-50 transition cursor-pointer"
+                        className="min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-900 text-blue-800 dark:text-blue-300 text-[11px] font-bold hover:bg-blue-50 transition cursor-pointer"
                       >
-                        <BookOpen className="w-3 h-3 text-teal-600" />
+                        <BookOpen className="w-3 h-3 text-blue-700" />
                         <span>{lang === 'ar' ? 'فتح الفصل المرجعي محلياً' : 'Open Local Chapter'}</span>
                       </button>
                       {onAddIntervention && (
                         <button
                           onClick={() => handleLogReferenceAction(idx)}
-                          className="min-h-[36px] inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-bold transition cursor-pointer"
+                          className="min-h-[36px] inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-blue-700 hover:bg-blue-600 text-white text-[11px] font-bold transition cursor-pointer"
                         >
                           {loggedIdx === idx ? (
                             <>
@@ -1244,18 +1244,18 @@ export function PatientDetailsModal({
               {/* Side-by-Side Textbook Extracts */}
               <div className="space-y-2.5">
                 <h5 className="font-extrabold text-slate-900 dark:text-slate-100 text-xs flex items-center gap-1.5">
-                  <Library className="w-4 h-4 text-teal-600" />
+                  <Library className="w-4 h-4 text-blue-700" />
                   {lang === 'ar' ? 'المقتطفات المخصصة لحالة المريض من قاعدة البيانات المحلية:' : 'Tailored Extracts from Local Reference Database:'}
                 </h5>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {caseReferenceSim.referenceExtracts.map((ext, i) => (
                     <div
                       key={i}
-                      className="p-3.5 rounded-xl border border-teal-500/30 bg-teal-50/30 dark:bg-teal-950/20 space-y-1.5 flex flex-col justify-between"
+                      className="p-3.5 rounded-xl border border-blue-600/30 bg-blue-50/30 dark:bg-blue-950/20 space-y-1.5 flex flex-col justify-between"
                     >
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-teal-800 dark:text-teal-300">
+                          <span className="font-bold text-blue-900 dark:text-blue-300">
                             {lang === 'ar' ? ext.sourceBadgeAr : ext.sourceBadge}
                           </span>
                           <span dir="ltr" className="text-[10px] font-mono text-slate-500">
@@ -1268,20 +1268,20 @@ export function PatientDetailsModal({
                         <ul className="space-y-1">
                           {(lang === 'ar' ? ext.tailoredExtractAr : ext.tailoredExtractEn).map((line, lIdx) => (
                             <li key={lIdx} className="text-slate-700 dark:text-slate-200 leading-relaxed flex items-start gap-1.5">
-                              <span className="text-teal-600 font-bold">•</span>
+                              <span className="text-blue-700 font-bold">•</span>
                               <span>{line}</span>
                             </li>
                           ))}
                         </ul>
                       </div>
-                      <div className="pt-2 border-t border-teal-500/20 flex items-center justify-between gap-2">
-                        <span dir="ltr" className="text-[10px] font-mono text-teal-700 dark:text-teal-400 truncate">
+                      <div className="pt-2 border-t border-blue-600/20 flex items-center justify-between gap-2">
+                        <span dir="ltr" className="text-[10px] font-mono text-blue-800 dark:text-blue-400 truncate">
                           {ext.sourceUrl}
                         </span>
                         <button
                           type="button"
                           onClick={() => onOpenLocalReference?.(ext.sourceUrl)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-[10px] font-bold transition cursor-pointer shrink-0"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-700 hover:bg-blue-600 text-white text-[10px] font-bold transition cursor-pointer shrink-0"
                         >
                           <Database className="w-3 h-3" />
                           <span>{lang === 'ar' ? 'فتح الفصل محلياً' : 'Open Local DB'}</span>
@@ -1296,7 +1296,7 @@ export function PatientDetailsModal({
               {caseReferenceSim.quickDosingTables.length > 0 && (
                 <div className="space-y-2">
                   <h5 className="font-extrabold text-slate-900 dark:text-slate-100 text-xs flex items-center gap-1.5">
-                    <Table className="w-4 h-4 text-teal-600" />
+                    <Table className="w-4 h-4 text-blue-700" />
                     Quick Reference Dosing Table:
                   </h5>
                   {caseReferenceSim.quickDosingTables.slice(0, 1).map((tbl, tIdx) => (
@@ -1373,9 +1373,9 @@ export function PatientDetailsModal({
                     {safetyReport.renalAdjustments.map((r, i) => (
                       <div
                         key={i}
-                        className="p-3 rounded-lg bg-teal-50/70 dark:bg-teal-950/40 text-slate-800 dark:text-slate-200 border border-teal-200 dark:border-teal-800"
+                        className="p-3 rounded-lg bg-blue-50/70 dark:bg-blue-950/40 text-slate-800 dark:text-slate-200 border border-blue-200 dark:border-blue-900"
                       >
-                        <div className="font-bold text-teal-800 dark:text-teal-300" dir="ltr">
+                        <div className="font-bold text-blue-900 dark:text-blue-300" dir="ltr">
                           {r.drug} ({r.currentDose})
                         </div>
                         <p className="mt-1">{r.recommendedAdjustment}</p>
@@ -1394,7 +1394,7 @@ export function PatientDetailsModal({
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2.5">
                   <h4 className="font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                    <FlaskConical className="w-4 h-4 text-teal-600" />
+                    <FlaskConical className="w-4 h-4 text-blue-700" />
                     {lang === 'ar'
                       ? 'الفحوصات المخبرية الأساسية (Core Renal, Electrolytes, Hepatic, CBC & Coagulation Panel)'
                       : 'Core Laboratory Panel (Renal, Electrolytes, Hepatic, CBC & Coagulation)'}
@@ -1410,7 +1410,7 @@ export function PatientDetailsModal({
                     <span dir="ltr" className="font-bold text-sm font-mono text-slate-900 dark:text-white">
                       {patient.labs.serumCreatinine} mg/dL
                     </span>
-                    <span dir="ltr" className="block text-[10px] text-teal-600 font-mono mt-0.5">
+                    <span dir="ltr" className="block text-[10px] text-blue-700 font-mono mt-0.5">
                       CrCl: {crclText}
                     </span>
                   </div>
@@ -1460,11 +1460,11 @@ export function PatientDetailsModal({
               </div>
 
               {/* ADD CUSTOM / ADDITIONAL LABORATORY TESTS INSIDE PATIENT FILE */}
-              <div className="p-4 rounded-2xl bg-teal-50/40 dark:bg-teal-950/20 border border-teal-200 dark:border-teal-800 space-y-3">
+              <div className="p-4 rounded-2xl bg-blue-50/40 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <h5 className="font-extrabold text-teal-800 dark:text-teal-300 flex items-center gap-1.5">
-                      <Plus className="w-4 h-4 text-teal-600" />
+                    <h5 className="font-extrabold text-blue-900 dark:text-blue-300 flex items-center gap-1.5">
+                      <Plus className="w-4 h-4 text-blue-700" />
                       {lang === 'ar'
                         ? 'إضافة فحوصات مخبرية إضافية لملف المريض (Add Custom Laboratory Tests / TDM / Biomarkers)'
                         : 'Add Custom / Additional Laboratory Tests & TDM Levels'}
@@ -1475,7 +1475,7 @@ export function PatientDetailsModal({
                         : 'Add specialized lab tests or TDM levels directly to this patient chart and e-Casebook Case Report.'}
                     </p>
                   </div>
-                  <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-teal-600 text-white self-start sm:self-auto">
+                  <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-blue-700 text-white self-start sm:self-auto">
                     {(patient.labs.customLabs || []).length} {lang === 'ar' ? 'فحوصات إضافية' : 'Custom Labs'}
                   </span>
                 </div>
@@ -1518,7 +1518,7 @@ export function PatientDetailsModal({
                         });
                       }}
                       dir="ltr"
-                      className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-teal-600 hover:text-white text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-mono font-bold transition shrink-0 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-blue-700 hover:text-white text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-mono font-bold transition shrink-0 cursor-pointer"
                     >
                       + {preset.name}
                     </button>
@@ -1613,7 +1613,7 @@ export function PatientDetailsModal({
                         setNewLabRange('');
                         setNewLabAbnormal(false);
                       }}
-                      className="w-full py-2 px-3 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs flex items-center justify-center gap-1 transition cursor-pointer"
+                      className="w-full py-2 px-3 rounded-lg bg-blue-700 hover:bg-blue-600 text-white font-bold text-xs flex items-center justify-center gap-1 transition cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>{lang === 'ar' ? 'إضافة' : 'Add'}</span>
@@ -1645,7 +1645,7 @@ export function PatientDetailsModal({
                               </span>
                             )}
                           </div>
-                          <div className="font-mono text-xs font-extrabold text-teal-700 dark:text-teal-300 mt-0.5">
+                          <div className="font-mono text-xs font-extrabold text-blue-800 dark:text-blue-300 mt-0.5">
                             {cl.value} <span className="text-[10px] font-normal">{cl.unit}</span>
                           </div>
                           {cl.referenceRange && (

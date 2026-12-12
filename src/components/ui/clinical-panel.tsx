@@ -32,19 +32,19 @@ export function ClinicalPanel({
       data-surface={surface}
       aria-labelledby={title ? headingId : undefined}
       className={cn(
-        "min-w-0 overflow-hidden rounded-clinical border border-clinical-border shadow-clinical",
+        "min-w-0 overflow-hidden rounded-[var(--clinical-radius-card,16px)] border border-clinical-border shadow-clinical",
         surface === "default" ? "bg-clinical-surface" : "bg-clinical-surface-subtle",
         className
       )}
       {...props}
     >
       {hasHeader && (
-        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-clinical-border px-4 py-3 sm:px-5">
+        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-clinical-border px-6 py-4">
           <div className="min-w-0">
             {title && (
               <Heading
                 id={headingId}
-                className="text-sm font-semibold leading-6 text-clinical-text sm:text-base"
+                className="font-[family-name:var(--clinical-font-display,serif)] text-sm font-bold leading-6 text-clinical-text sm:text-base"
               >
                 {title}
               </Heading>
@@ -53,10 +53,13 @@ export function ClinicalPanel({
               <p className="mt-0.5 text-sm leading-6 text-clinical-muted">{description}</p>
             )}
           </div>
-          {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+          {/* Redesign: actions must shrink and wrap instead of clipping at
+              the panel edge on a 390px phone (the "إدخال مريض" button was
+              cut off at the left edge in RTL). */}
+          {actions && <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div>}
         </header>
       )}
-      <div className={cn("min-w-0 p-4 sm:p-5", contentClassName)}>{children}</div>
+      <div className={cn("min-w-0 p-6", contentClassName)}>{children}</div>
     </section>
   );
 }

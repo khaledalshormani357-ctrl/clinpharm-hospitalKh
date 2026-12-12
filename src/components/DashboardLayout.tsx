@@ -63,6 +63,8 @@ import { MobileBottomNavigation } from './navigation/MobileBottomNavigation';
 import { MobileNavigationDrawer } from './navigation/MobileNavigationDrawer';
 import { PrimarySidebar } from './navigation/PrimarySidebar';
 import { ClinicalEncyclopediaPage } from './clinical-encyclopedia/ClinicalEncyclopediaPage';
+import { ClinicalHomePage } from './ClinicalHomePage';
+import { DrugMonographsPage } from './workspace/DrugMonographsPage';
 import { ClinicalEmptyState } from './ui/clinical';
 
 interface Props {
@@ -209,7 +211,7 @@ export function DashboardLayout({
             'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800 shadow-2xs',
           dotClass: 'bg-emerald-500',
           solidDotClass: 'bg-emerald-500',
-          avatarClass: 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300 ring-2 ring-emerald-300/50 dark:ring-emerald-800/50',
+          avatarClass: 'bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-300 ring-2 ring-emerald-300/50 dark:ring-emerald-800/50',
           cardBorderClass: 'border-s-4 border-s-emerald-500 border-slate-200/90 dark:border-slate-800'
         };
     }
@@ -315,7 +317,7 @@ export function DashboardLayout({
               aria-label={lang === 'ar' ? 'أذونات Android وPDF' : 'Android and PDF permissions'}
               className="inline-flex min-h-10 items-center gap-2 rounded-clinical border border-clinical-border px-3 text-xs font-semibold text-clinical-text hover:bg-clinical-surface-subtle"
             >
-              <ShieldCheck aria-hidden="true" className="size-4 text-clinical-teal" />
+              <ShieldCheck aria-hidden="true" className="size-4 text-clinical-blue" />
               <span>{lang === 'ar' ? 'أذونات Android' : 'Android permissions'}</span>
             </button>
             <button
@@ -324,7 +326,7 @@ export function DashboardLayout({
               aria-label={lang === 'ar' ? 'تثبيت التطبيق وإصدار GitHub' : 'Install app and GitHub release'}
               className="inline-flex min-h-10 items-center gap-2 rounded-clinical border border-clinical-border px-3 text-xs font-semibold text-clinical-text hover:bg-clinical-surface-subtle"
             >
-              <Download aria-hidden="true" className="size-4 text-clinical-teal" />
+              <Download aria-hidden="true" className="size-4 text-clinical-blue" />
               <span>{lang === 'ar' ? 'تثبيت / GitHub' : 'Install / GitHub'}</span>
             </button>
             <button
@@ -333,7 +335,7 @@ export function DashboardLayout({
               aria-label={lang === 'ar' ? 'قائمة المزامنة دون اتصال' : 'Offline sync queue'}
               className="inline-flex min-h-10 items-center gap-2 rounded-clinical border border-clinical-border px-3 text-xs font-semibold text-clinical-text hover:bg-clinical-surface-subtle"
             >
-              <Activity aria-hidden="true" className="size-4 text-clinical-teal" />
+              <Activity aria-hidden="true" className="size-4 text-clinical-blue" />
               <span>{lang === 'ar' ? 'قائمة المزامنة' : 'Sync queue'}</span>
               {syncQueue.hasPendingSync() && <span className="rounded-full bg-clinical-warning-soft px-1.5 text-clinical-warning">{syncQueue.getPendingCount()}</span>}
             </button>
@@ -343,7 +345,7 @@ export function DashboardLayout({
               aria-label={lang === 'ar' ? 'قفل الجلسة' : 'Lock session'}
               className="inline-flex min-h-10 items-center gap-2 rounded-clinical border border-clinical-border px-3 text-xs font-semibold text-clinical-text hover:bg-clinical-surface-subtle"
             >
-              <Lock aria-hidden="true" className="size-4 text-clinical-teal" />
+              <Lock aria-hidden="true" className="size-4 text-clinical-blue" />
               <span>{lang === 'ar' ? 'قفل' : 'Lock'}</span>
             </button>
             <button
@@ -353,7 +355,7 @@ export function DashboardLayout({
               aria-label={lang === 'ar' ? 'تسجيل الخروج' : 'Sign out'}
               className="inline-flex min-h-10 items-center gap-2 rounded-clinical border border-clinical-border px-3 text-xs font-semibold text-clinical-text hover:bg-clinical-surface-subtle disabled:opacity-50"
             >
-              <LogOut aria-hidden="true" className="size-4 text-clinical-teal" />
+              <LogOut aria-hidden="true" className="size-4 text-clinical-blue" />
               <span>{lang === 'ar' ? 'تسجيل الخروج' : 'Sign out'}</span>
             </button>
           </GlobalHeader>
@@ -365,8 +367,9 @@ export function DashboardLayout({
             activeTab={activeTab}
             lang={lang}
             labels={{
+              home: t.mobileNav.home,
               patients: t.mobileNav.patients,
-              guidelines: t.mobileNav.guidelines,
+              encyclopedia: t.mobileNav.encyclopedia,
               calculators: t.mobileNav.calculators,
               alerts: t.mobileNav.alerts,
               more: lang === 'ar' ? 'المزيد' : 'More'
@@ -386,23 +389,23 @@ export function DashboardLayout({
             utilityActions={
               <>
                 <button type="button" onClick={() => { setIsAndroidPermissionsOpen(true); closeMobileDrawer(); }} className="flex min-h-11 items-center gap-2 rounded-clinical border border-clinical-border px-3 text-start text-sm text-clinical-text">
-                  <ShieldCheck aria-hidden="true" className="size-4 text-clinical-teal" />
+                  <ShieldCheck aria-hidden="true" className="size-4 text-clinical-blue" />
                   {lang === 'ar' ? 'أذونات Android وPDF' : 'Android and PDF permissions'}
                 </button>
                 <button type="button" onClick={() => { setIsGitHubReleaseOpen(true); closeMobileDrawer(); }} className="flex min-h-11 items-center gap-2 rounded-clinical border border-clinical-border px-3 text-start text-sm text-clinical-text">
-                  <Download aria-hidden="true" className="size-4 text-clinical-teal" />
+                  <Download aria-hidden="true" className="size-4 text-clinical-blue" />
                   {lang === 'ar' ? 'تثبيت التطبيق / GitHub' : 'Install app / GitHub'}
                 </button>
                 <button type="button" onClick={() => { setIsSyncAuditOpen(true); closeMobileDrawer(); }} className="flex min-h-11 items-center gap-2 rounded-clinical border border-clinical-border px-3 text-start text-sm text-clinical-text">
-                  <Activity aria-hidden="true" className="size-4 text-clinical-teal" />
+                  <Activity aria-hidden="true" className="size-4 text-clinical-blue" />
                   {lang === 'ar' ? 'قائمة المزامنة' : 'Sync queue'}
                 </button>
                 <button type="button" onClick={() => { lockSession(); closeMobileDrawer(); }} className="flex min-h-11 items-center gap-2 rounded-clinical border border-clinical-border px-3 text-start text-sm text-clinical-text">
-                  <Lock aria-hidden="true" className="size-4 text-clinical-teal" />
+                  <Lock aria-hidden="true" className="size-4 text-clinical-blue" />
                   {lang === 'ar' ? 'قفل الجلسة' : 'Lock session'}
                 </button>
                 <button type="button" onClick={() => { closeMobileDrawer(); void handleSignOut(false); }} className="flex min-h-11 items-center gap-2 rounded-clinical border border-clinical-border px-3 text-start text-sm text-clinical-text">
-                  <LogOut aria-hidden="true" className="size-4 text-clinical-teal" />
+                  <LogOut aria-hidden="true" className="size-4 text-clinical-blue" />
                   {lang === 'ar' ? 'تسجيل الخروج' : 'Sign out'}
                 </button>
               </>
@@ -417,6 +420,25 @@ export function DashboardLayout({
         {demoMode && (
           <DemoDataBadge lang={lang} className="mb-4 w-full" />
         )}
+        {/* HOME: search-first gateway (Zation-style). The crowded dashboard
+            action grid is gone — one search, 4 quick links, recently viewed. */}
+        {activeTab === 'home' && (
+          <ClinicalHomePage
+            lang={lang}
+            patients={patients}
+            onNavigate={setActiveTab}
+            onOpenPatient={patient => {
+              setSelectedPatient(patient);
+              setActiveTab('patients');
+            }}
+          />
+        )}
+
+        {/* Monographs: dedicated per-drug pages (ported Zation data/engine). */}
+        {activeTab === 'monographs' && (
+          <DrugMonographsPage lang={lang} onNavigate={setActiveTab} />
+        )}
+
         {/* TAB 1: Patients & Inpatient Rounds */}
         {activeTab === 'patients' && (
           <div className="space-y-4 sm:space-y-6">
@@ -439,7 +461,7 @@ export function DashboardLayout({
                       onClick={() => setSelectedWard(w)}
                       className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition border ${
                         selectedWard === w
-                          ? 'bg-slate-900 text-white dark:bg-teal-600 dark:text-white border-transparent shadow-xs'
+                          ? 'bg-slate-900 text-white dark:bg-blue-700 dark:text-white border-transparent shadow-xs'
                           : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100'
                       }`}
                     >
@@ -455,7 +477,7 @@ export function DashboardLayout({
                     placeholder={t.actions.search}
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
-                    className="w-full min-h-[42px] text-xs pl-3 pr-9 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-xs"
+                    className="w-full min-h-[42px] text-xs pl-3 pr-9 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600 shadow-xs"
                   />
                 </div>
               </div>
@@ -490,7 +512,7 @@ export function DashboardLayout({
                       onClick={() => setSelectedStatus(isSelected ? 'all' : st)}
                       className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
                         style.badgeClass
-                      } ${isSelected ? 'ring-2 ring-offset-1 ring-slate-900 dark:ring-teal-400 scale-[1.02]' : 'opacity-85 hover:opacity-100'}`}
+                      } ${isSelected ? 'ring-2 ring-offset-1 ring-slate-900 dark:ring-blue-400 scale-[1.02]' : 'opacity-85 hover:opacity-100'}`}
                     >
                       <span className="relative flex h-2 w-2">
                         {st === 'critical' && (
@@ -516,7 +538,7 @@ export function DashboardLayout({
                 title={lang === 'ar' ? 'لا توجد نتائج مطابقة' : 'No matching patients'}
                 description={lang === 'ar' ? 'جرّب تغيير الجناح أو حالة المريض أو عبارة البحث.' : 'Try changing the ward, patient status, or search term.'}
                 action={
-                  <button type="button" onClick={() => { setSelectedWard('all'); setSelectedStatus('all'); setSearchQuery(''); }} className="min-h-10 rounded-clinical bg-clinical-teal px-4 text-xs font-semibold text-white hover:brightness-95">
+                  <button type="button" onClick={() => { setSelectedWard('all'); setSelectedStatus('all'); setSearchQuery(''); }} className="min-h-10 rounded-clinical bg-clinical-blue px-4 text-xs font-semibold text-white hover:brightness-95">
                     {lang === 'ar' ? 'مسح الفلاتر' : 'Clear filters'}
                   </button>
                 }
@@ -641,7 +663,7 @@ export function DashboardLayout({
       <div className="fixed bottom-20 md:bottom-6 left-4 md:left-6 z-30">
         <button
           onClick={() => setIsCopilotOpen(true)}
-          className="flex items-center gap-2 min-h-[44px] px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white font-bold text-xs shadow-xl shadow-teal-600/30 transition hover:scale-105 active:scale-95"
+          className="flex items-center gap-2 min-h-[44px] px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl bg-gradient-to-r from-blue-700 to-blue-900 hover:from-blue-600 hover:to-blue-800 text-white font-bold text-xs shadow-xl shadow-blue-700/30 transition hover:scale-105 active:scale-95"
         >
           <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
           <span className="hidden sm:inline">
@@ -690,14 +712,14 @@ export function DashboardLayout({
       {/* GLOBAL IN-APP LOCAL REFERENCE DATABASE READER MODAL */}
       {resolvedLocalRef && (
         <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl max-w-4xl w-full max-h-[92dvh] shadow-2xl border border-teal-500/40 flex flex-col overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl max-w-4xl w-full max-h-[92dvh] shadow-2xl border border-blue-600/40 flex flex-col overflow-hidden">
             {/* Modal Header */}
-            <div className="bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 text-white px-4 sm:px-6 pt-3 pb-4 border-b border-teal-500/30 shrink-0">
+            <div className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white px-4 sm:px-6 pt-3 pb-4 border-b border-blue-600/30 shrink-0">
               <div className="w-12 h-1.5 bg-white/30 rounded-full mx-auto mb-2.5 sm:hidden" />
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-teal-500/20 text-teal-300 border border-teal-400/30">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-blue-600/20 text-blue-300 border border-blue-400/30">
                       <Database className="w-3 h-3" />
                       <span>
                         {lang === 'ar' ? resolvedLocalRef.source.badgeAr : resolvedLocalRef.source.badge}
@@ -729,13 +751,13 @@ export function DashboardLayout({
               {/* Related Chapters Switcher within the same Local Reference Book */}
               {resolvedLocalRef.relatedChapters.length > 0 && (
                 <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                  <span className="text-[10px] font-bold text-teal-300 whitespace-nowrap shrink-0">
+                  <span className="text-[10px] font-bold text-blue-300 whitespace-nowrap shrink-0">
                     {lang === 'ar' ? 'فصول أخرى في هذا المرجع المحلي:' : 'Other Chapters in Book:'}
                   </span>
                   <button
                     type="button"
                     onClick={() => setActiveLocalRefUri(resolvedLocalRef.chapter.sourceUrl)}
-                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-teal-500 text-slate-950 transition cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-blue-600 text-slate-950 transition cursor-pointer"
                   >
                     {lang === 'ar' ? resolvedLocalRef.chapter.categoryAr : resolvedLocalRef.chapter.category} ({resolvedLocalRef.chapter.pages})
                   </button>
@@ -757,7 +779,7 @@ export function DashboardLayout({
             <div className="p-4 sm:p-6 overflow-y-auto space-y-5 text-xs">
               {/* Clinical Summary & Pathophysiology */}
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-2">
-                <div className="font-extrabold text-teal-700 dark:text-teal-400">
+                <div className="font-extrabold text-blue-800 dark:text-blue-400">
                   {lang === 'ar'
                     ? 'الملخص الإكلينيكي والأساس الفيزيولوجي المرضي (Clinical Summary):'
                     : 'Clinical Summary & Pathophysiologic Basis:'}
@@ -778,7 +800,7 @@ export function DashboardLayout({
               {((lang === 'ar' ? resolvedLocalRef.chapter.algorithmStepsAr : resolvedLocalRef.chapter.algorithmSteps) ||
                 resolvedLocalRef.chapter.algorithmSteps)?.length ? (
                 <div className="p-4 rounded-2xl bg-slate-900 text-white space-y-2.5">
-                  <div className="font-bold text-teal-300 flex items-center gap-2">
+                  <div className="font-bold text-blue-300 flex items-center gap-2">
                     <GitBranch className="w-4 h-4" />
                     <span>
                       {lang === 'ar'
@@ -813,7 +835,7 @@ export function DashboardLayout({
                     className="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden"
                   >
                     <div className="bg-slate-100 dark:bg-slate-800 px-4 py-2.5 font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                      <Table className="w-4 h-4 text-teal-600" />
+                      <Table className="w-4 h-4 text-blue-700" />
                       <span>{lang === 'ar' ? tbl.titleAr : tbl.title}</span>
                     </div>
                     <div className="overflow-x-auto">
@@ -835,7 +857,7 @@ export function DashboardLayout({
                                   key={cIdx}
                                   className={`p-2.5 ${
                                     cIdx === 0
-                                      ? 'font-bold text-teal-700 dark:text-teal-300'
+                                      ? 'font-bold text-blue-800 dark:text-blue-300'
                                       : 'text-slate-700 dark:text-slate-300'
                                   }`}
                                 >
@@ -853,9 +875,9 @@ export function DashboardLayout({
 
               {/* Key Recommendations & Clinical Pearls */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-4 rounded-2xl bg-teal-50/50 dark:bg-teal-950/20 border border-teal-200/60 dark:border-teal-900/40 space-y-2">
-                  <div className="font-extrabold text-teal-900 dark:text-teal-300 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-teal-600" />
+                <div className="p-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-950/40 space-y-2">
+                  <div className="font-extrabold text-blue-950 dark:text-blue-300 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-blue-700" />
                     <span>
                       {lang === 'ar'
                         ? 'التوصيات الإكلينيكية المعتمدة (Key Recommendations):'
@@ -868,7 +890,7 @@ export function DashboardLayout({
                       : resolvedLocalRef.chapter.keyRecommendations
                     ).map((rec, idx) => (
                       <li key={idx} className="leading-relaxed flex items-start gap-1.5">
-                        <span className="font-bold text-teal-600">{idx + 1}.</span>
+                        <span className="font-bold text-blue-700">{idx + 1}.</span>
                         <span>{rec}</span>
                       </li>
                     ))}
@@ -909,7 +931,7 @@ export function DashboardLayout({
                     setIsCopilotOpen(false);
                     setActiveTab('guidelines');
                   }}
-                  className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold transition cursor-pointer"
+                  className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-extrabold transition cursor-pointer"
                 >
                   <BookOpen className="w-3.5 h-3.5" />
                   <span>
@@ -987,7 +1009,7 @@ export function DashboardLayout({
             <div className="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-teal-500/20 text-teal-600 rounded-xl">
+                <div className="p-2 bg-blue-600/20 text-blue-700 rounded-xl">
                   <Activity className="w-5 h-5" />
                 </div>
                 <div>
@@ -1016,7 +1038,7 @@ export function DashboardLayout({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                <span className="text-[10px] uppercase font-bold text-teal-600 dark:text-teal-400 block mb-1">
+                <span className="text-[10px] uppercase font-bold text-blue-700 dark:text-blue-400 block mb-1">
                   P0 Idempotency
                 </span>
                 <span className="font-bold text-slate-900 dark:text-slate-100 block">Deterministic UUIDs</span>
@@ -1026,7 +1048,7 @@ export function DashboardLayout({
               </div>
 
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                <span className="text-[10px] uppercase font-bold text-teal-600 dark:text-teal-400 block mb-1">
+                <span className="text-[10px] uppercase font-bold text-blue-700 dark:text-blue-400 block mb-1">
                   P0 Safe Sign-Out
                 </span>
                 <span className="font-bold text-slate-900 dark:text-slate-100 block">Zero Silent Data Loss</span>
@@ -1036,7 +1058,7 @@ export function DashboardLayout({
               </div>
 
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                <span className="text-[10px] uppercase font-bold text-teal-600 dark:text-teal-400 block mb-1">
+                <span className="text-[10px] uppercase font-bold text-blue-700 dark:text-blue-400 block mb-1">
                   P1 Conflict Guard
                 </span>
                 <span className="font-bold text-slate-900 dark:text-slate-100 block">Revision Versioning</span>
@@ -1047,7 +1069,7 @@ export function DashboardLayout({
             </div>
 
             {auditNotice && (
-              <div className="p-3 rounded-xl bg-teal-50 dark:bg-teal-950/40 text-teal-900 dark:text-teal-200 border border-teal-200 dark:border-teal-900 text-xs font-semibold">
+              <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-950 dark:text-blue-200 border border-blue-200 dark:border-blue-950 text-xs font-semibold">
                 {auditNotice}
               </div>
             )}
@@ -1102,7 +1124,7 @@ export function DashboardLayout({
                           : 'Exported safe backup of pending queue operations (JSON)!'
                       );
                     }}
-                    className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg border border-teal-300 dark:border-teal-800 text-teal-700 dark:text-teal-300"
+                    className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg border border-blue-300 dark:border-blue-900 text-blue-800 dark:text-blue-300"
                   >
                     Export JSON Backup
                   </button>
@@ -1115,7 +1137,7 @@ export function DashboardLayout({
                           : 'All queue operations flushed successfully!'
                       );
                     }}
-                    className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-teal-600 hover:bg-teal-500 text-white"
+                    className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-blue-700 hover:bg-blue-600 text-white"
                   >
                     Flush Queue
                   </button>
@@ -1137,7 +1159,7 @@ export function DashboardLayout({
                     >
                       <div>
                         <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                          <span className="uppercase text-[10px] px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300 font-bold">
+                          <span className="uppercase text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-300 font-bold">
                             {item.operation}
                           </span>
                           <span>{item.table}</span>
@@ -1145,13 +1167,13 @@ export function DashboardLayout({
                         </div>
                       </div>
                       <div className="text-right text-[11px] flex items-center gap-3">
-                        <span className="font-mono text-teal-600 dark:text-teal-400 font-bold">v{item.version || 1}</span>
+                        <span className="font-mono text-blue-700 dark:text-blue-400 font-bold">v{item.version || 1}</span>
                         <button
                           onClick={() => {
                             syncQueue.resetAttempts(item.id);
                             setAuditNotice(lang === 'ar' ? 'تمت إعادة تفعيل المحاولة.' : 'Attempts reset.');
                           }}
-                          className="text-[10px] underline text-teal-600 font-bold"
+                          className="text-[10px] underline text-blue-700 font-bold"
                         >
                           Retry
                         </button>

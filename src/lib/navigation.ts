@@ -1,4 +1,5 @@
 export const APP_TABS = [
+  'home',
   'patients',
   'reconciliation',
   'calculators',
@@ -7,12 +8,14 @@ export const APP_TABS = [
   'handover',
   'guidelines',
   'encyclopedia',
+  'monographs',
   'training',
   'users_admin',
 ] as const;
 
 export type AppTab = (typeof APP_TABS)[number];
 export type NavigationIcon =
+  | 'home'
   | 'patients'
   | 'reconciliation'
   | 'calculators'
@@ -21,6 +24,7 @@ export type NavigationIcon =
   | 'handover'
   | 'guidelines'
   | 'encyclopedia'
+  | 'monographs'
   | 'training'
   | 'users_admin';
 
@@ -32,6 +36,7 @@ export interface NavigationEntry {
 }
 
 export const TAB_ROUTES: Record<AppTab, string> = {
+  home: '/',
   patients: '/patients',
   reconciliation: '/reconciliation',
   calculators: '/calculators',
@@ -40,6 +45,7 @@ export const TAB_ROUTES: Record<AppTab, string> = {
   handover: '/handover',
   guidelines: '/guidelines',
   encyclopedia: '/encyclopedia',
+  monographs: '/monographs',
   training: '/training',
   users_admin: '/users-admin',
 };
@@ -53,7 +59,9 @@ export function tabFromHash(hash: string): AppTab | null {
   const normalized = path.split('?')[0].replace(/\/$/, '') || '/';
   const entry = APP_TABS.find(tab => TAB_ROUTES[tab] === normalized);
   if (entry) return entry;
-  return normalized.startsWith(`${TAB_ROUTES.encyclopedia}/`) ? 'encyclopedia' : null;
+  if (normalized.startsWith(`${TAB_ROUTES.encyclopedia}/`)) return 'encyclopedia';
+  if (normalized.startsWith(`${TAB_ROUTES.monographs}/`)) return 'monographs';
+  return null;
 }
 
 export function buildNavigationEntries(

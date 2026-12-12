@@ -1,4 +1,5 @@
 import { useCitationProvenance } from '../../hooks/useClinicalKnowledgeGraph';
+import { BidiText } from '../../lib/bidiText';
 import type { KnowledgeStatement } from '../../types/knowledgeGraph';
 import type { Language } from '../../types/clinical';
 import { ContentProvenanceBadge, SourceLayerBadge } from '../ui/clinical';
@@ -35,7 +36,7 @@ export function EvidenceStatement({ statement, lang, canResolveUri, onOpenRefere
   const recordSource = knowledgeGraphRecordProvenance();
 
   return (
-    <article className="space-y-3 rounded-clinical border border-clinical-border bg-clinical-surface p-4 sm:p-5" data-testid="evidence-statement">
+    <article className="space-y-3 rounded-[var(--clinical-radius-card,16px)] border border-clinical-border bg-clinical-surface p-4 shadow-clinical sm:p-5" data-testid="evidence-statement">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <SourceLayerBadge layer={recordSource.layer} lang={lang} />
@@ -45,14 +46,17 @@ export function EvidenceStatement({ statement, lang, canResolveUri, onOpenRefere
         </div>
         <span className="text-xs text-clinical-muted">{statement.citations.length} {isArabic ? 'استشهادات' : 'citations'}</span>
       </div>
-      <p className="text-sm font-medium leading-7 text-clinical-text" dir={isArabic ? 'rtl' : 'ltr'}>{title || (isArabic ? 'النص غير متاح' : 'Text unavailable')}</p>
+      {/* Bidi isolation: Arabic statement text mixes in Latin thresholds
+          ("pH < 6.90", "K+ >= 3.3") whose operators mirror in RTL and
+          render inverted without an LTR isolate — see src/lib/bidiText. */}
+      <p className="text-sm font-medium leading-7 text-clinical-text" dir={isArabic ? 'rtl' : 'ltr'}>{title ? <BidiText text={title} /> : (isArabic ? 'النص غير متاح' : 'Text unavailable')}</p>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-clinical-muted">
         <span>{isArabic ? 'مستوى الدليل' : 'Evidence level'}: {statement.evidenceLevel || (isArabic ? 'غير متاح' : 'Unavailable')}</span>
         {statement.recommendationStrength && <span>{isArabic ? 'قوة التوصية' : 'Recommendation strength'}: {statement.recommendationStrength}</span>}
         {statement.verificationStatus === 'conflicting_evidence' && <span className="font-semibold text-clinical-warning">{isArabic ? 'التعارض مسجل في السجل' : 'Conflict is recorded in the source record'}</span>}
       </div>
       {hasRecordedReview && reviewNote && (
-        <div className="space-y-2 rounded-clinical border border-clinical-info/30 bg-clinical-info-soft p-3">
+        <div className="space-y-2 rounded-[var(--clinical-radius-box,10px)] border border-clinical-info/30 bg-clinical-info-soft p-3">
           <p className="text-xs font-semibold text-clinical-info">{isArabic ? `ملاحظة مراجعة مسجلة: ${statement.reviewedBySpecialist} · ${statement.reviewedAt}` : `Recorded reviewer note: ${statement.reviewedBySpecialist} · ${statement.reviewedAt}`}</p>
           <p className="text-sm leading-6 text-clinical-text">{reviewNote}</p>
         </div>
