@@ -124,6 +124,10 @@ export function ClinicalLibraryViewer({
   const [fontSize, setFontSize] = useState<'sm' | 'base' | 'lg'>('base');
   const [isFullWidth, setIsFullWidth] = useState(false);
   const [mobileTocOpen, setMobileTocOpen] = useState(false);
+  // Redesign: reader chrome declutter — font size, width and copy actions
+  // live one level deeper in a "Reader tools" menu instead of competing
+  // in the toolbar row.
+  const [readerToolsOpen, setReaderToolsOpen] = useState(false);
   const [copiedChapter, setCopiedChapter] = useState(false);
   const [copiedCitation, setCopiedCitation] = useState(false);
   const [activeSectionId, setActiveSectionId] = useState<string>('');
@@ -239,7 +243,7 @@ export function ClinicalLibraryViewer({
   ];
 
   return (
-    <div className="flex flex-col h-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
+    <div className="flex flex-col h-full bg-[var(--clinical-page,#f7f6f2)] text-[var(--clinical-text,#172b3a)] rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] overflow-hidden shadow-xs">
       <LibraryWorkspaceHeader
         lang={lang}
         bookCount={books.length}
@@ -253,15 +257,15 @@ export function ClinicalLibraryViewer({
       />
 
       {/* Switch between topic records and reference-book records. */}
-      <div className="bg-slate-900 text-slate-200 px-4 py-2 sm:px-6 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-[var(--clinical-navy,#173b57)] text-[var(--clinical-band-sub,#c8d6e2)] px-4 py-2 sm:px-6 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
             onClick={() => setLibraryEntryMode('clinical_topics')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-2 cursor-pointer ${
+            className={`px-3.5 py-1.5 rounded-[var(--clinical-radius-box,10px)] text-xs font-extrabold transition flex items-center gap-2 cursor-pointer ${
               libraryEntryMode === 'clinical_topics'
-                ? 'bg-teal-500 text-slate-950 shadow-xs'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                ? 'bg-[var(--clinical-blue,#2456a6)] text-slate-950 shadow-xs'
+                : 'bg-[var(--clinical-surface,#ffffff)]/10 text-[var(--clinical-band-sub,#c8d6e2)] hover:bg-[var(--clinical-surface,#ffffff)]/20'
             }`}
           >
             <Network className="w-3.5 h-3.5" />
@@ -274,10 +278,10 @@ export function ClinicalLibraryViewer({
           <button
             type="button"
             onClick={() => setLibraryEntryMode('verbatim_books')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-2 cursor-pointer ${
+            className={`px-3.5 py-1.5 rounded-[var(--clinical-radius-box,10px)] text-xs font-extrabold transition flex items-center gap-2 cursor-pointer ${
               libraryEntryMode === 'verbatim_books'
-                ? 'bg-teal-500 text-slate-950 shadow-xs'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                ? 'bg-[var(--clinical-blue,#2456a6)] text-slate-950 shadow-xs'
+                : 'bg-[var(--clinical-surface,#ffffff)]/10 text-[var(--clinical-band-sub,#c8d6e2)] hover:bg-[var(--clinical-surface,#ffffff)]/20'
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" />
@@ -288,7 +292,7 @@ export function ClinicalLibraryViewer({
             </span>
           </button>
         </div>
-        <div className="text-[11px] text-teal-300/90 font-mono">
+        <div className="text-[11px] text-[var(--clinical-band-sub,#c8d6e2)]/90 font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums">
           {lang === 'ar'
             ? 'المبدأ: كل طبقة مصدر تُعرض على حدة'
             : 'Source layers are labeled independently'}
@@ -316,16 +320,16 @@ export function ClinicalLibraryViewer({
       ) : (
         <>
           {/* Filter and Search Bar */}
-          <div className="p-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+          <div className="p-3 bg-[var(--clinical-surface,#ffffff)] border-b border-[var(--clinical-border,#e3e0d8)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         {/* Book Selector Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none text-xs">
           <button
             type="button"
             onClick={() => setSelectedBookId('all')}
-            className={`px-3 py-1.5 rounded-xl font-bold transition whitespace-nowrap cursor-pointer ${
+            className={`px-3 py-1.5 rounded-[var(--clinical-radius-box,10px)] font-bold transition whitespace-nowrap cursor-pointer ${
               selectedBookId === 'all'
-                ? 'bg-teal-600 text-white shadow-xs'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
+                ? 'bg-[var(--clinical-blue,#2456a6)] text-white shadow-xs'
+                : 'bg-[var(--clinical-surface-subtle,#f8fafb)] text-[var(--clinical-text,#172b3a)] hover:bg-[var(--clinical-divider,#e2e2dc)]'
             }`}
           >
             {lang === 'ar'
@@ -346,18 +350,18 @@ export function ClinicalLibraryViewer({
                   }
                 }
               }}
-              className={`px-3 py-1.5 rounded-xl font-bold transition whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-[var(--clinical-radius-box,10px)] font-bold transition whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
                 selectedBookId === b.id
-                  ? 'bg-teal-600 text-white shadow-xs'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
+                  ? 'bg-[var(--clinical-blue,#2456a6)] text-white shadow-xs'
+                  : 'bg-[var(--clinical-surface-subtle,#f8fafb)] text-[var(--clinical-text,#172b3a)] hover:bg-[var(--clinical-divider,#e2e2dc)]'
               }`}
             >
               <span>{lang === 'ar' ? b.badgeAr : b.badge}</span>
               <span
                 className={`px-1.5 py-0.2 rounded-full text-[10px] ${
                   selectedBookId === b.id
-                    ? 'bg-white/20 text-white'
-                    : 'bg-teal-500/15 text-teal-700 dark:text-teal-300'
+                    ? 'bg-[var(--clinical-surface,#ffffff)]/20 text-white'
+                    : 'bg-[var(--clinical-icon-box,#eaf0f8)] text-[var(--clinical-blue,#2456a6)]'
                 }`}
               >
                 {b.chapters.length} {lang === 'ar' ? 'فصول' : 'Ch'}
@@ -368,7 +372,7 @@ export function ClinicalLibraryViewer({
 
         {/* Live Search Input */}
         <div className="relative min-w-[240px] md:w-80">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--clinical-muted,#657786)]" />
           <input
             type="text"
             value={searchQuery}
@@ -378,13 +382,13 @@ export function ClinicalLibraryViewer({
                 ? 'بحث في نصوص المراجع المتاحة...'
                 : 'Search available in-app reference text...'
             }
-            className="w-full pl-9 pr-8 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-teal-500"
+            className="w-full pl-9 pr-8 py-1.5 bg-[var(--clinical-surface-subtle,#f8fafb)] border border-[var(--clinical-border,#e3e0d8)] rounded-[var(--clinical-radius-box,10px)] text-xs placeholder:text-[var(--clinical-muted,#657786)] focus:outline-hidden focus:ring-2 focus:ring-[var(--clinical-blue,#2456a6)]"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--clinical-muted,#657786)] hover:text-[var(--clinical-text,#172b3a)] text-xs font-bold"
             >
               ✕
             </button>
@@ -397,32 +401,32 @@ export function ClinicalLibraryViewer({
         {/* Left Sidebar: Table of Contents & Chapter Navigator */}
         <aside
           className={`${
-            mobileTocOpen ? 'fixed inset-0 z-40 bg-white dark:bg-slate-900 flex' : 'hidden'
-          } lg:flex lg:relative lg:w-80 xl:w-96 flex-col border-r border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 shrink-0 overflow-hidden`}
+            mobileTocOpen ? 'fixed inset-0 z-40 bg-[var(--clinical-surface,#ffffff)] flex' : 'hidden'
+          } lg:flex lg:relative lg:w-80 xl:w-96 flex-col border-r border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)]/50 dark:bg-[var(--clinical-navy,#173b57)]/50 shrink-0 overflow-hidden`}
         >
           {/* Mobile Close Header */}
-          <div className="lg:hidden p-3 bg-slate-100 dark:bg-slate-800 flex items-center justify-between border-b border-slate-200 dark:border-slate-700">
+          <div className="lg:hidden p-3 bg-[var(--clinical-surface-subtle,#f8fafb)] flex items-center justify-between border-b border-[var(--clinical-border,#e3e0d8)]">
             <span className="font-bold text-xs">
               {lang === 'ar' ? 'فهرس الفصول والأقسام' : 'Table of Contents & Chapters'}
             </span>
             <button
               type="button"
               onClick={() => setMobileTocOpen(false)}
-              className="p-1 rounded-lg text-slate-500 hover:text-slate-700"
+              className="p-1 rounded-[var(--clinical-radius-box,10px)] text-[var(--clinical-muted,#657786)] hover:text-[var(--clinical-text,#172b3a)]"
             >
               ✕
             </button>
           </div>
 
           {/* Specialty Filter Dropdown inside sidebar */}
-          <div className="p-3 border-b border-slate-200 dark:border-slate-800">
-            <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1.5">
+          <div className="p-3 border-b border-[var(--clinical-border,#e3e0d8)]">
+            <label className="text-[10px] uppercase font-bold text-[var(--clinical-muted,#657786)] block mb-1.5">
               {lang === 'ar' ? 'تصنيف التخصص الطبي' : 'Filter by Medical Specialty'}
             </label>
             <select
               value={selectedCategory}
               onChange={e => setSelectedCategory(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-teal-500"
+              className="w-full px-2.5 py-1.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)] border border-[var(--clinical-border,#e3e0d8)] text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-[var(--clinical-blue,#2456a6)]"
             >
               {categories.map(c => (
                 <option key={c.key} value={c.key}>
@@ -434,12 +438,12 @@ export function ClinicalLibraryViewer({
 
           {/* Search Result Matches Dropdown if Search is Active */}
           {searchQuery.trim() && (
-            <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border-b border-amber-200 dark:border-amber-900/50">
-              <div className="flex items-center justify-between text-xs font-bold text-amber-900 dark:text-amber-200 mb-1.5">
+            <div className="p-3 bg-[var(--clinical-warning-soft,#fff5db)] border-b border-[var(--clinical-border,#e3e0d8)]">
+              <div className="flex items-center justify-between text-xs font-bold text-[var(--clinical-warning,#805600)] mb-1.5">
                 <span>
                   {lang === 'ar' ? `نتائج البحث (${searchResults.length})` : `Matches (${searchResults.length})`}
                 </span>
-                <span className="text-[10px] font-normal text-amber-700 dark:text-amber-300">
+                <span className="text-[10px] font-normal text-[var(--clinical-warning,#805600)] dark:text-[var(--clinical-amber,#d9a441)]">
                   {lang === 'ar' ? 'انقر للانتقال' : 'Click to jump'}
                 </span>
               </div>
@@ -457,24 +461,24 @@ export function ClinicalLibraryViewer({
                         scrollToSection(match.section.id);
                       }
                     }}
-                    className="w-full text-left p-2 rounded-lg bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900 text-[11px] hover:border-amber-400 transition"
+                    className="w-full text-left p-2 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)] border border-[var(--clinical-border,#e3e0d8)] text-[11px] hover:border-amber-400 transition"
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className="font-bold text-slate-800 dark:text-slate-200 truncate">
+                      <span className="font-bold text-[var(--clinical-text,#172b3a)] truncate">
                         {match.chapter.title}
                       </span>
                       {match.originalPageNumber && (
-                        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-700 dark:text-teal-300 shrink-0">
+                        <span className="text-[9px] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums px-1.5 py-0.5 rounded bg-[var(--clinical-icon-box,#eaf0f8)] text-[var(--clinical-blue,#2456a6)] shrink-0">
                           p.{match.originalPageNumber}
                         </span>
                       )}
                     </div>
                     {match.section && (
-                      <div className="text-teal-600 dark:text-teal-400 font-semibold text-[10px]">
+                      <div className="text-[var(--clinical-blue,#2456a6)] font-semibold text-[10px]">
                         § {match.section.number} {match.section.heading}
                       </div>
                     )}
-                    <p className="text-[10px] text-slate-500 line-clamp-2 mt-0.5">{match.snippet}</p>
+                    <p className="text-[10px] text-[var(--clinical-muted,#657786)] line-clamp-2 mt-0.5">{match.snippet}</p>
                   </button>
                 ))}
               </div>
@@ -483,7 +487,7 @@ export function ClinicalLibraryViewer({
 
           {/* Chapter List & Accordion */}
           <div className="flex-1 overflow-y-auto p-3 space-y-2">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">
+            <div className="text-[10px] font-bold  text-[var(--clinical-muted,#657786)] px-1">
               {lang === 'ar' ? 'فصول المراجع المتاحة' : 'Available Library Chapters'} ({filteredChapters.length})
             </div>
 
@@ -494,10 +498,10 @@ export function ClinicalLibraryViewer({
               return (
                 <div
                   key={ch.id}
-                  className={`rounded-xl border transition ${
+                  className={`rounded-[var(--clinical-radius-box,10px)] border transition ${
                     isSelected
-                      ? 'bg-white dark:bg-slate-800/90 border-teal-500/50 shadow-xs'
-                      : 'bg-white/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 hover:border-slate-300'
+                      ? 'bg-[var(--clinical-surface,#ffffff)] border-[var(--clinical-blue,#2456a6)]/50 shadow-xs'
+                      : 'bg-[var(--clinical-surface,#ffffff)]/60 border-[var(--clinical-border,#e3e0d8)] hover:border-[var(--clinical-divider,#e2e2dc)]'
                   }`}
                 >
                   <button
@@ -512,29 +516,34 @@ export function ClinicalLibraryViewer({
                     className="w-full text-left p-3 flex flex-col gap-1 cursor-pointer"
                   >
                     <div className="flex items-center justify-between gap-1 text-[10px] font-bold">
-                      <span className="text-teal-700 dark:text-teal-300 px-1.5 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/60 border border-teal-200/50">
+                      <span className="text-[var(--clinical-blue,#2456a6)] px-1.5 py-0.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-icon-box,#eaf0f8)] border border-[var(--clinical-border,#e3e0d8)]/50">
                         {bookOfCh ? (lang === 'ar' ? bookOfCh.badgeAr : bookOfCh.badge) : ch.bookId}
                       </span>
-                      <span className="text-slate-400">{ch.pageRange}</span>
+                      <span className="flex items-center gap-1.5">
+                        <span className="px-1.5 py-0.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)] text-[var(--clinical-muted,#657786)]">
+                          {ch.toc.length} {lang === 'ar' ? 'أقسام' : 'sections'}
+                        </span>
+                        <span className="text-[var(--clinical-muted,#657786)]">{ch.pageRange}</span>
+                      </span>
                     </div>
 
                     <h4
                       className={`text-xs font-bold leading-snug ${
-                        isSelected ? 'text-teal-800 dark:text-teal-200' : 'text-slate-800 dark:text-slate-200'
+                        isSelected ? 'text-[var(--clinical-blue,#2456a6)]' : 'text-[var(--clinical-text,#172b3a)]'
                       }`}
                     >
                       {ch.title}
                     </h4>
 
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                    <div className="text-[10px] text-[var(--clinical-muted,#657786)] line-clamp-1">
                       {lang === 'ar' ? ch.titleAr : ch.authors}
                     </div>
                   </button>
 
                   {/* If selected, show deep interactive Table of Contents anchors */}
                   {isSelected && (
-                    <div className="px-3 pb-3 pt-1 border-t border-slate-100 dark:border-slate-700/60 space-y-1">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                    <div className="px-3 pb-3 pt-1 border-t border-[var(--clinical-divider,#e2e2dc)] space-y-1">
+                      <div className="text-[10px] font-bold  text-[var(--clinical-muted,#657786)] mb-1">
                         {lang === 'ar' ? 'أقسام الفصل (انقر للقفز)' : 'Sections (Click to jump)'}
                       </div>
                       {ch.toc.map(item => (
@@ -542,13 +551,13 @@ export function ClinicalLibraryViewer({
                           key={item.id}
                           type="button"
                           onClick={() => scrollToSection(item.id)}
-                          className={`w-full text-left px-2 py-1.5 rounded-lg text-[11px] font-medium flex items-center gap-1.5 transition cursor-pointer ${
+                          className={`w-full text-left px-2 py-1.5 rounded-[var(--clinical-radius-box,10px)] text-[11px] font-medium flex items-center gap-1.5 transition cursor-pointer ${
                             activeSectionId === item.id
-                              ? 'bg-teal-500/15 text-teal-700 dark:text-teal-300 font-bold'
-                              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                              ? 'bg-[var(--clinical-icon-box,#eaf0f8)] text-[var(--clinical-blue,#2456a6)] font-bold'
+                              : 'text-[var(--clinical-muted,#657786)] hover:bg-[var(--clinical-surface-subtle,#f8fafb)]'
                           }`}
                         >
-                          <span className="font-mono text-[10px] text-teal-600 dark:text-teal-400 font-bold shrink-0">
+                          <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-[10px] text-[var(--clinical-blue,#2456a6)] font-bold shrink-0">
                             {item.number}
                           </span>
                           <span className="truncate">{item.title}</span>
@@ -565,17 +574,17 @@ export function ClinicalLibraryViewer({
         {/* Main reference reader. */}
         <main
           ref={mainScrollRef}
-          className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-8 bg-white dark:bg-slate-900 scroll-smooth"
+          className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-8 bg-[var(--clinical-surface,#ffffff)] scroll-smooth"
         >
           {/* Reader Top Controls (Font size, density, copy, citation) */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div className="relative flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--clinical-border,#e3e0d8)]">
             {/* Left: Breadcrumbs & Source Identifier */}
             <div className="flex items-center gap-2 text-xs">
-              <span className="font-bold text-teal-700 dark:text-teal-400">
+              <span className="font-bold text-[var(--clinical-blue,#2456a6)]">
                 {lang === 'ar' ? activeBook.titleAr : activeBook.title}
               </span>
-              <span className="text-slate-300 dark:text-slate-700">/</span>
-              <span className="text-slate-500 font-medium truncate max-w-xs sm:max-w-md">
+              <span className="text-[var(--clinical-divider,#e2e2dc)]">/</span>
+              <span className="text-[var(--clinical-muted,#657786)] font-medium truncate max-w-xs sm:max-w-md">
                 Ch. {activeChapter.chapterNumber}: {activeChapter.title}
               </span>
             </div>
@@ -585,14 +594,14 @@ export function ClinicalLibraryViewer({
               {/* If this book has a synced Full PDF in IndexedDB, show View Mode toggle & Page Jump */}
               {syncedFullBookRecord && (
                 <>
-                  <div className="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 text-xs">
+                  <div className="inline-flex items-center rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)] p-0.5 text-xs">
                     <button
                       type="button"
                       onClick={() => setReaderViewMode('verbatim_text')}
-                      className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-[var(--clinical-radius-box,10px)] font-bold transition cursor-pointer ${
                         readerViewMode === 'verbatim_text'
-                          ? 'bg-teal-600 text-white shadow-xs'
-                          : 'text-slate-600 dark:text-slate-300'
+                          ? 'bg-[var(--clinical-blue,#2456a6)] text-white shadow-xs'
+                          : 'text-[var(--clinical-muted,#657786)]'
                       }`}
                     >
                       {lang === 'ar' ? 'النص المستخرج' : 'Extracted Text'}
@@ -600,10 +609,10 @@ export function ClinicalLibraryViewer({
                     <button
                       type="button"
                       onClick={() => setReaderViewMode('pdf_canvas')}
-                      className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer flex items-center gap-1 ${
+                      className={`px-2.5 py-1 rounded-[var(--clinical-radius-box,10px)] font-bold transition cursor-pointer flex items-center gap-1 ${
                         readerViewMode === 'pdf_canvas'
-                          ? 'bg-teal-600 text-white shadow-xs'
-                          : 'text-slate-600 dark:text-slate-300'
+                          ? 'bg-[var(--clinical-blue,#2456a6)] text-white shadow-xs'
+                          : 'text-[var(--clinical-muted,#657786)]'
                       }`}
                     >
                       <FileText className="w-3 h-3" />
@@ -612,10 +621,10 @@ export function ClinicalLibraryViewer({
                     <button
                       type="button"
                       onClick={() => setReaderViewMode('side_by_side')}
-                      className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer flex items-center gap-1 ${
+                      className={`px-2.5 py-1 rounded-[var(--clinical-radius-box,10px)] font-bold transition cursor-pointer flex items-center gap-1 ${
                         readerViewMode === 'side_by_side'
-                          ? 'bg-teal-600 text-white shadow-xs'
-                          : 'text-slate-600 dark:text-slate-300'
+                          ? 'bg-[var(--clinical-blue,#2456a6)] text-white shadow-xs'
+                          : 'text-[var(--clinical-muted,#657786)]'
                       }`}
                     >
                       <Columns2 className="w-3 h-3" />
@@ -662,9 +671,9 @@ export function ClinicalLibraryViewer({
                         }
                       }
                     }}
-                    className="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-xl text-xs font-mono"
+                    className="inline-flex items-center gap-1 bg-[var(--clinical-surface-subtle,#f8fafb)] px-2 py-1 rounded-[var(--clinical-radius-box,10px)] text-xs font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums"
                   >
-                    <span className="text-slate-500">
+                    <span className="text-[var(--clinical-muted,#657786)]">
                       {lang === 'ar' ? 'صفحة:' : 'Go to p.'}
                     </span>
                     <input
@@ -672,105 +681,129 @@ export function ClinicalLibraryViewer({
                       value={pageJumpInput}
                       onChange={e => setPageJumpInput(e.target.value)}
                       placeholder={`1-${syncedFullBookRecord.totalPages}`}
-                      className="w-16 px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-center font-bold text-xs"
+                      className="w-16 px-1.5 py-0.5 rounded bg-[var(--clinical-surface,#ffffff)] border border-[var(--clinical-divider,#e2e2dc)] text-center font-bold text-xs"
                     />
                   </form>
                 </>
               )}
 
-              {/* Font Size Selector */}
-              <div className="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-0.5 text-xs">
+              {/* Redesign: secondary reader tools live one level deeper in a
+                  "Reader tools" menu; the toolbar row keeps only the primary
+                  reading controls (view mode + page jump). */}
+              <div className="relative">
                 <button
                   type="button"
-                  onClick={() => setFontSize('sm')}
-                  className={`px-2 py-1 rounded-lg font-bold transition ${
-                    fontSize === 'sm' ? 'bg-white dark:bg-slate-700 shadow-xs text-teal-600' : 'text-slate-500'
-                  }`}
-                  title="Small Font"
+                  onClick={() => setReaderToolsOpen(value => !value)}
+                  aria-expanded={readerToolsOpen}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] text-[var(--clinical-text,#172b3a)] hover:bg-[var(--clinical-surface-subtle,#f8fafb)] text-xs font-semibold transition"
                 >
-                  A-
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFontSize('base')}
-                  className={`px-2 py-1 rounded-lg font-bold transition ${
-                    fontSize === 'base' ? 'bg-white dark:bg-slate-700 shadow-xs text-teal-600' : 'text-slate-500'
-                  }`}
-                  title="Standard Font"
-                >
-                  A
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFontSize('lg')}
-                  className={`px-2 py-1 rounded-lg font-bold transition ${
-                    fontSize === 'lg' ? 'bg-white dark:bg-slate-700 shadow-xs text-teal-600' : 'text-slate-500'
-                  }`}
-                  title="Large Font"
-                >
-                  A+
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>{lang === 'ar' ? 'أدوات القارئ' : 'Reader tools'}</span>
                 </button>
               </div>
-
-              {/* Full Width Toggle */}
-              <button
-                type="button"
-                onClick={() => setIsFullWidth(!isFullWidth)}
-                className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-                title={isFullWidth ? 'Standard Reading Width' : 'Full Width Reader'}
-              >
-                {isFullWidth ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-              </button>
-
-              {/* Copy Citation Button */}
-              <button
-                type="button"
-                onClick={handleCopyCitation}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition"
-                title="Copy Formal Citation"
-              >
-                {copiedCitation ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-500" />
-                    <span>{lang === 'ar' ? 'تم النسخ' : 'Copied'}</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>{lang === 'ar' ? 'نسخ التوثيق' : 'Cite'}</span>
-                  </>
-                )}
-              </button>
-
-              {/* Copy Monograph Button */}
-              <button
-                type="button"
-                onClick={handleCopyChapterText}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border border-teal-200/50 hover:bg-teal-100 text-xs font-bold transition"
-                title="Copy full chapter text as Markdown"
-              >
-                {copiedChapter ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>{lang === 'ar' ? 'تم نسخ الفصل' : 'Copied Full Text'}</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>{lang === 'ar' ? 'نسخ النص كاملاً' : 'Copy Text'}</span>
-                  </>
-                )}
-              </button>
             </div>
+                    {readerToolsOpen && (
+                      <>
+                        <button
+                          type="button"
+                          aria-label={lang === 'ar' ? 'إغلاق أدوات القارئ' : 'Close reader tools'}
+                          onClick={() => setReaderToolsOpen(false)}
+                          className="fixed inset-0 z-10 cursor-default"
+                        />
+                        <div className="absolute left-0 top-full z-20 mt-2 w-72 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface,#ffffff)] p-3.5 shadow-xl space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-[var(--clinical-text,#172b3a)]">
+                              {lang === 'ar' ? 'حجم الخط' : 'Font size'}
+                            </span>
+                            <div className="inline-flex items-center rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)] p-0.5 text-xs">
+                              <button
+                                type="button"
+                                onClick={() => setFontSize('sm')}
+                                className={`px-2 py-1 rounded-[var(--clinical-radius-box,10px)] font-bold transition ${
+                                  fontSize === 'sm' ? 'bg-[var(--clinical-surface,#ffffff)] shadow-xs text-[var(--clinical-blue,#2456a6)]' : 'text-[var(--clinical-muted,#657786)]'
+                                }`}
+                                title="Small Font"
+                              >
+                                A-
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setFontSize('base')}
+                                className={`px-2 py-1 rounded-[var(--clinical-radius-box,10px)] font-bold transition ${
+                                  fontSize === 'base' ? 'bg-[var(--clinical-surface,#ffffff)] shadow-xs text-[var(--clinical-blue,#2456a6)]' : 'text-[var(--clinical-muted,#657786)]'
+                                }`}
+                                title="Standard Font"
+                              >
+                                A
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setFontSize('lg')}
+                                className={`px-2 py-1 rounded-[var(--clinical-radius-box,10px)] font-bold transition ${
+                                  fontSize === 'lg' ? 'bg-[var(--clinical-surface,#ffffff)] shadow-xs text-[var(--clinical-blue,#2456a6)]' : 'text-[var(--clinical-muted,#657786)]'
+                                }`}
+                                title="Large Font"
+                              >
+                                A+
+                              </button>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setIsFullWidth(!isFullWidth)}
+                            className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] px-3 py-2 text-xs font-semibold text-[var(--clinical-text,#172b3a)] hover:bg-[var(--clinical-surface-subtle,#f8fafb)] transition"
+                          >
+                            <span>{isFullWidth ? (lang === 'ar' ? 'عرض القراءة القياسي' : 'Standard reading width') : (lang === 'ar' ? 'عرض كامل للقارئ' : 'Full width reader')}</span>
+                            {isFullWidth ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleCopyCitation}
+                            className="flex min-h-[40px] w-full items-center gap-2 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-border,#e3e0d8)] px-3 py-2 text-xs font-semibold text-[var(--clinical-text,#172b3a)] hover:bg-[var(--clinical-surface-subtle,#f8fafb)] transition"
+                            title="Copy Formal Citation"
+                          >
+                            {copiedCitation ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-[var(--clinical-blue,#2456a6)]" />
+                                <span>{lang === 'ar' ? 'تم النسخ' : 'Copied'}</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3.5 h-3.5" />
+                                <span>{lang === 'ar' ? 'نسخ التوثيق' : 'Cite'}</span>
+                              </>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleCopyChapterText}
+                            className="flex min-h-[40px] w-full items-center gap-2 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-icon-box,#eaf0f8)] text-[var(--clinical-blue,#2456a6)] border border-[var(--clinical-border,#e3e0d8)]/50 hover:brightness-95 px-3 py-2 text-xs font-bold transition"
+                            title="Copy full chapter text as Markdown"
+                          >
+                            {copiedChapter ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-[var(--clinical-blue,#2456a6)]" />
+                                <span>{lang === 'ar' ? 'تم نسخ الفصل' : 'Copied Full Text'}</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3.5 h-3.5" />
+                                <span>{lang === 'ar' ? 'نسخ النص كاملاً' : 'Copy Text'}</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </>
+                    )}
           </div>
 
           {/* Reader Body Container */}
           <div className={`${isFullWidth ? 'max-w-none' : 'max-w-4xl mx-auto'} space-y-8`}>
             {/* Full-Book Verification Status Callout Strip */}
             {!syncedFullBookRecord ? (
-              <div className="p-3.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div className="flex items-center gap-2.5 text-slate-700 dark:text-slate-200">
-                  <CloudDownload className="w-4 h-4 text-teal-600 shrink-0" />
+              <div className="p-3.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)]/80 border border-[var(--clinical-divider,#e2e2dc)] flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="flex items-center gap-2.5 text-[var(--clinical-text,#172b3a)]">
+                  <CloudDownload className="w-4 h-4 text-[var(--clinical-blue,#2456a6)] shrink-0" />
                   <span>
                     {lang === 'ar'
                       ? 'ملخص مضمّن — ليس نص المصدر الأصلي. لم يُستورد ملف PDF بعد؛ تُعرض الآن الفصول الملخصة المتاحة داخل التطبيق. لاستيراد PDF وفهرسة صفحاته:'
@@ -780,7 +813,7 @@ export function ClinicalLibraryViewer({
                 <button
                   type="button"
                   onClick={() => setDriveSyncModalOpen(true)}
-                  className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold whitespace-nowrap cursor-pointer"
+                  className="px-3 py-1.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-blue,#2456a6)] hover:brightness-95 text-white font-bold whitespace-nowrap cursor-pointer"
                 >
                   {lang === 'ar' ? 'استيراد ملف PDF الأصلي' : 'Import Original PDF'}
                 </button>
@@ -794,13 +827,13 @@ export function ClinicalLibraryViewer({
                 const isEmbedded = syncedFullBookRecord.sourceType === 'embedded_synthetic';
                 return (
                   <div
-                    className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 text-xs ${
+                    className={`p-3 rounded-[var(--clinical-radius-box,10px)] border flex flex-wrap items-center justify-between gap-3 text-xs ${
                       syncedFullBookRecord.processingStatus === 'verified_complete'
-                        ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70'
-                        : 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/70'
+                        ? 'bg-[var(--clinical-icon-box,#eaf0f8)]/70 border-[var(--clinical-border,#e3e0d8)]/70'
+                        : 'bg-[var(--clinical-warning-soft,#fff5db)] border-[var(--clinical-border,#e3e0d8)]'
                     }`}
                   >
-                    <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-slate-100 font-mono flex-wrap">
+                    <div className="flex items-center gap-2 font-semibold text-[var(--clinical-text,#172b3a)] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums flex-wrap">
                       <span
                         className={`px-2 py-0.5 rounded border text-[10px] font-sans font-bold ${statusMeta.badgeClass}`}
                       >
@@ -823,7 +856,7 @@ export function ClinicalLibraryViewer({
                         <button
                           type="button"
                           onClick={() => void downloadOfflinePdfFromVault(activeBook.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-blue,#2456a6)] hover:brightness-95 text-white font-bold cursor-pointer"
                         >
                           <FileDown className="w-3.5 h-3.5" />
                           <span>
@@ -834,7 +867,7 @@ export function ClinicalLibraryViewer({
                       <button
                         type="button"
                         onClick={() => setDriveSyncModalOpen(true)}
-                        className="text-teal-700 dark:text-teal-300 font-bold hover:underline cursor-pointer"
+                        className="text-[var(--clinical-blue,#2456a6)] font-bold hover:underline cursor-pointer"
                       >
                         {lang === 'ar' ? 'إدارة وفحص الاستيراد' : 'Manage & Verify Import'}
                       </button>
@@ -862,8 +895,8 @@ export function ClinicalLibraryViewer({
                     onPageChange={p => setActivePdfPage(p)}
                   />
                   {readerViewMode === 'side_by_side' && (
-                    <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 space-y-3">
-                      <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2 text-xs font-bold">
+                    <div className="p-4 rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)]/70 dark:bg-[var(--clinical-navy,#173b57)] space-y-3">
+                      <div className="flex items-center justify-between border-b border-[var(--clinical-border,#e3e0d8)] pb-2 text-xs font-bold">
                         <span>
                           {lang === 'ar'
                             ? `النص المستخرج المقابل للصفحة رقم ${activePdfPage}`
@@ -874,7 +907,7 @@ export function ClinicalLibraryViewer({
                             p => p.pageNumber === activePdfPage
                           );
                           return (
-                            <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-teal-500/15 text-teal-700 dark:text-teal-300">
+                            <span className="font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-[10px] px-2 py-0.5 rounded bg-[var(--clinical-icon-box,#eaf0f8)] text-[var(--clinical-blue,#2456a6)]">
                               {pRec?.extractionMethod || 'native_text'} (
                               {pRec?.extractionStatus || 'extracted'})
                             </span>
@@ -905,7 +938,7 @@ export function ClinicalLibraryViewer({
                         }
                         if (!fallbackText) {
                           return (
-                            <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs">
+                            <div className="p-4 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-warning-soft,#fff5db)] border border-[var(--clinical-border,#e3e0d8)] text-[var(--clinical-warning,#805600)] dark:text-[var(--clinical-amber,#d9a441)] text-xs">
                               {lang === 'ar'
                                 ? `الصفحة رقم ${activePdfPage} لا تحتوي على طبقة نصية مستخرجة (${
                                     pRec?.extractionStatus === 'blank'
@@ -931,42 +964,42 @@ export function ClinicalLibraryViewer({
                 </div>
               )}
             {/* Chapter Header Block */}
-            <div className="space-y-3 pb-6 border-b border-slate-100 dark:border-slate-800">
+            <div className="space-y-3 pb-6 border-b border-[var(--clinical-divider,#e2e2dc)]">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-200/60">
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-icon-box,#eaf0f8)] text-[var(--clinical-blue,#2456a6)] dark:text-[var(--clinical-band-sub,#c8d6e2)] border border-[var(--clinical-border,#e3e0d8)]/60">
                   {activeChapter.systemCategory}
                 </span>
-                <span className="text-[11px] font-semibold text-slate-500">
+                <span className="text-[11px] font-semibold text-[var(--clinical-muted,#657786)]">
                   {activeChapter.edition} • {activeChapter.pageRange}
                 </span>
                 {activeChapter.uan && (
-                  <span className="text-[10px] font-mono text-slate-400">
+                  <span className="text-[10px] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-[var(--clinical-muted,#657786)]">
                     {activeChapter.uan}
                   </span>
                 )}
               </div>
 
       {/* Title from the selected reference record. */}
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 dark:text-slate-50 tracking-tight leading-snug">
+              <h1 className="font-[family-name:var(--clinical-font-display,serif)] text-xl sm:text-2xl lg:text-3xl font-bold text-[var(--clinical-text,#172b3a)] tracking-tight leading-snug">
                 {activeChapter.title}
               </h1>
 
               {/* Arabic Subtitle Tag */}
-              <div className="text-sm font-semibold text-teal-700 dark:text-teal-400">
+              <div className="text-sm font-semibold text-[var(--clinical-blue,#2456a6)]">
                 {activeChapter.titleAr}
               </div>
 
-              <div className="text-xs text-slate-500 dark:text-slate-400">
-                <strong className="text-slate-700 dark:text-slate-300">Authors:</strong> {activeChapter.authors}
+              <div className="text-xs text-[var(--clinical-muted,#657786)]">
+                <strong className="text-[var(--clinical-text,#172b3a)]">Authors:</strong> {activeChapter.authors}
               </div>
 
               {/* Formal Citation Box */}
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-600 dark:text-slate-300 flex items-center justify-between gap-3">
+              <div className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)]/50 border border-[var(--clinical-border,#e3e0d8)] text-xs font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-[var(--clinical-muted,#657786)] flex items-center justify-between gap-3">
                 <span className="truncate">{activeChapter.citation}</span>
                 <button
                   type="button"
                   onClick={handleCopyCitation}
-                  className="shrink-0 p-1 text-slate-400 hover:text-teal-600"
+                  className="shrink-0 p-1 text-[var(--clinical-muted,#657786)] hover:text-[var(--clinical-blue,#2456a6)]"
                 >
                   <Copy className="w-3.5 h-3.5" />
                 </button>
@@ -975,8 +1008,8 @@ export function ClinicalLibraryViewer({
 
             {/* High-Yield Board Pearls Banner */}
             {activeChapter.boardPearls.length > 0 && (
-              <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/30 space-y-3">
-                <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200 font-extrabold text-sm">
+              <div className="p-4 sm:p-5 rounded-[var(--clinical-radius-card,16px)] bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-transparent border border-[var(--clinical-amber,#d9a441)]/30 space-y-3">
+                <div className="flex items-center gap-2 text-[var(--clinical-warning,#805600)] font-extrabold text-sm">
                   <span className="text-base">💎</span>
                   <h3>
                     {lang === 'ar'
@@ -988,11 +1021,11 @@ export function ClinicalLibraryViewer({
                   {activeChapter.boardPearls.map((pearl, pIdx) => (
                     <div
                       key={pIdx}
-                      className="p-3 rounded-xl bg-white/80 dark:bg-slate-800/80 border border-amber-200 dark:border-amber-900/60 text-xs sm:text-sm text-slate-800 dark:text-slate-200 space-y-1"
+                      className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface,#ffffff)]/80 border border-[var(--clinical-border,#e3e0d8)] text-xs sm:text-sm text-[var(--clinical-text,#172b3a)] space-y-1"
                     >
                       <p className="leading-relaxed font-medium">{pearl}</p>
                       {activeChapter.boardPearlsAr[pIdx] && (
-                        <p className="text-teal-700 dark:text-teal-400 text-xs font-semibold pt-1 border-t border-slate-100 dark:border-slate-700/50">
+                        <p className="text-[var(--clinical-blue,#2456a6)] text-xs font-semibold pt-1 border-t border-[var(--clinical-divider,#e2e2dc)]">
                           {activeChapter.boardPearlsAr[pIdx]}
                         </p>
                       )}
@@ -1005,8 +1038,8 @@ export function ClinicalLibraryViewer({
             {/* Quick Reference Tables (Dosing, Titration, Hemodynamics) */}
             {activeChapter.quickTables.length > 0 && (
               <div className="space-y-4">
-                <div className="flex items-center gap-2 text-slate-900 dark:text-slate-100 font-bold text-sm">
-                  <Table className="w-4 h-4 text-teal-600" />
+                <div className="flex items-center gap-2 text-[var(--clinical-text,#172b3a)] font-bold text-sm">
+                  <Table className="w-4 h-4 text-[var(--clinical-blue,#2456a6)]" />
                   <h3>
                     {lang === 'ar'
                       ? 'جداول الجرعات والخوارزميات السريعة (Indexed Dosing Tables)'
@@ -1017,26 +1050,26 @@ export function ClinicalLibraryViewer({
                 {activeChapter.quickTables.map((tbl, tIdx) => (
                   <div
                     key={tIdx}
-                    className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs"
+                    className="overflow-hidden rounded-[var(--clinical-radius-card,16px)] border border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface,#ffffff)] shadow-xs"
                   >
-                    <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                      <div className="font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-200">
+                    <div className="px-4 py-3 bg-[var(--clinical-surface-subtle,#f8fafb)]/80 border-b border-[var(--clinical-border,#e3e0d8)] flex items-center justify-between">
+                      <div className="font-bold text-xs sm:text-sm text-[var(--clinical-text,#172b3a)]">
                         {tbl.title}
                       </div>
-                      <span className="text-[10px] text-teal-600 dark:text-teal-400 font-semibold">
+                      <span className="text-[10px] text-[var(--clinical-blue,#2456a6)] font-semibold">
                         {tbl.titleAr}
                       </span>
                     </div>
 
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs">
-                        <thead className="bg-slate-100/70 dark:bg-slate-800/40 text-slate-600 dark:text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-200 dark:border-slate-800">
+                        <thead className="bg-[var(--clinical-surface-subtle,#f8fafb)]/70 text-[var(--clinical-muted,#657786)] uppercase text-[10px] tracking-wider border-b border-[var(--clinical-border,#e3e0d8)]">
                           <tr>
                             {tbl.headers.map((h, hIdx) => (
                               <th key={hIdx} className="px-3 py-2 font-bold whitespace-nowrap">
                                 <div>{h}</div>
                                 {tbl.headersAr?.[hIdx] && (
-                                  <div className="text-[9px] font-normal text-teal-600 lowercase">
+                                  <div className="text-[9px] font-normal text-[var(--clinical-blue,#2456a6)] lowercase">
                                     {tbl.headersAr[hIdx]}
                                   </div>
                                 )}
@@ -1044,17 +1077,17 @@ export function ClinicalLibraryViewer({
                             ))}
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                        <tbody className="divide-y divide-[var(--clinical-divider,#e2e2dc)] text-[var(--clinical-text,#172b3a)]">
                           {tbl.rows.map((row, rIdx) => (
                             <tr
                               key={rIdx}
-                              className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition"
+                              className="hover:bg-[var(--clinical-surface-subtle,#f8fafb)]/70 transition"
                             >
                               {row.map((cell, cIdx) => (
                                 <td key={cIdx} className="px-3 py-2.5 align-top">
                                   <div className="font-medium">{cell}</div>
                                   {tbl.rowsAr?.[rIdx]?.[cIdx] && (
-                                    <div className="text-[10px] text-teal-700 dark:text-teal-400 mt-1 font-normal">
+                                    <div className="text-[10px] text-[var(--clinical-blue,#2456a6)] mt-1 font-normal">
                                       {tbl.rowsAr[rIdx][cIdx]}
                                     </div>
                                   )}
@@ -1072,14 +1105,14 @@ export function ClinicalLibraryViewer({
 
               {/* Reference sections; their presence does not establish verbatim fidelity. */}
             <div className="space-y-8 pt-4">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
+              <div className="flex items-center justify-between pb-2 border-b border-[var(--clinical-border,#e3e0d8)]">
                 <div className="flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-teal-600" />
-                  <h3 className="font-black text-sm uppercase tracking-wider text-slate-500">
+                  <BookOpen className="w-4 h-4 text-[var(--clinical-blue,#2456a6)]" />
+                  <h3 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-sm  text-[var(--clinical-muted,#657786)]">
                     {lang === 'ar' ? 'أقسام المرجع' : 'Reference sections'}
                   </h3>
                 </div>
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-[var(--clinical-muted,#657786)]">
                   {activeChapter.sections.length} {lang === 'ar' ? 'أقسام مفهرسة' : 'Sections Indexed'}
                 </span>
               </div>
@@ -1088,15 +1121,15 @@ export function ClinicalLibraryViewer({
                 <article
                   key={sec.id}
                   id={sec.id}
-                  className="space-y-3 scroll-mt-20 p-4 sm:p-5 rounded-2xl bg-slate-50/40 dark:bg-slate-800/20 border border-slate-200/80 dark:border-slate-800 hover:border-teal-500/30 transition"
+                  className="space-y-3 scroll-mt-20 p-4 sm:p-5 rounded-[var(--clinical-radius-card,16px)] bg-[var(--clinical-surface-subtle,#f8fafb)]/40 border border-[var(--clinical-border,#e3e0d8)] hover:border-[var(--clinical-blue,#2456a6)]/30 transition"
                 >
                   {/* Section Heading & Subtitle */}
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200/60 dark:border-slate-800 pb-2">
-                    <div className="flex items-baseline gap-2">
-                      <span className="font-mono text-sm sm:text-base font-black text-teal-600 dark:text-teal-400">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--clinical-border,#e3e0d8)] pb-2">
+                    <div className="flex items-center gap-3">
+                      <span className="flex size-[var(--clinical-disc-size,48px)] shrink-0 items-center justify-center rounded-full bg-[var(--clinical-blue,#2456a6)] text-lg text-white font-[family-name:var(--clinical-font-display,serif)]">
                         {sec.number}
                       </span>
-                      <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
+                      <h3 className="font-[family-name:var(--clinical-font-display,serif)] text-base sm:text-lg font-bold text-[var(--clinical-text,#172b3a)]">
                         {sec.heading}
                       </h3>
                     </div>
@@ -1109,7 +1142,7 @@ export function ClinicalLibraryViewer({
                             setActivePdfPage(sec.originalPageNumber!);
                             setReaderViewMode('side_by_side');
                           }}
-                          className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-teal-500/20 cursor-pointer"
+                          className="text-[10px] font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums font-bold px-2 py-0.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-divider,#e2e2dc)] text-[var(--clinical-text,#172b3a)] hover:brightness-95/20 cursor-pointer"
                         >
                           {lang === 'ar'
                             ? `عرض صفحة PDF #${sec.originalPageNumber}`
@@ -1120,10 +1153,10 @@ export function ClinicalLibraryViewer({
                         <span
                           className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                             sec.extractionStatus === 'needs_ocr'
-                              ? 'bg-orange-100 dark:bg-orange-950 text-orange-800 dark:text-orange-300 border-orange-300'
+                              ? 'bg-[var(--clinical-warning-soft,#fff5db)] text-[var(--clinical-warning,#805600)] border-[var(--clinical-border,#e3e0d8)]'
                               : sec.extractionMethod === 'ocr'
-                              ? 'bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border-sky-300'
-                              : 'bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border-teal-200/60'
+                              ? 'bg-[var(--clinical-icon-box,#eaf0f8)] text-[var(--clinical-blue,#2456a6)] dark:text-[var(--clinical-band-sub,#c8d6e2)] border-[var(--clinical-border,#e3e0d8)]'
+                              : 'bg-[var(--clinical-icon-box,#eaf0f8)] text-[var(--clinical-blue,#2456a6)] dark:text-[var(--clinical-band-sub,#c8d6e2)] border-[var(--clinical-border,#e3e0d8)]/60'
                           }`}
                         >
                           {sec.evidenceGrade}
@@ -1133,13 +1166,13 @@ export function ClinicalLibraryViewer({
                   </div>
 
                   {/* Dual-Language Tag */}
-                  <div className="text-xs font-semibold text-teal-700 dark:text-teal-400">
+                  <div className="text-xs font-semibold text-[var(--clinical-blue,#2456a6)]">
                     {sec.headingAr}
                   </div>
 
                   {/* Reference text or an unprocessed scanned-page notice. */}
                   {sec.extractionStatus === 'needs_ocr' && !sec.body && !sec.ocrBody ? (
-                    <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs flex items-center justify-between gap-2">
+                    <div className="p-3.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-warning-soft,#fff5db)] border border-[var(--clinical-border,#e3e0d8)] text-[var(--clinical-warning,#805600)] text-xs flex items-center justify-between gap-2">
                       <span>
                         {lang === 'ar'
                           ? `هذه الصفحة (رقم ${sec.originalPageNumber ?? '?'}) عبارة عن صفحة مصورة/تخطيطية بدون طبقة نصية وتحتاج إلى معالجة OCR.`
@@ -1152,7 +1185,7 @@ export function ClinicalLibraryViewer({
                             setActivePdfPage(sec.originalPageNumber!);
                             setReaderViewMode('pdf_canvas');
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-bold shrink-0 cursor-pointer"
+                          className="px-2.5 py-1 rounded-[var(--clinical-radius-box,10px)] bg-amber-600 text-white font-bold shrink-0 cursor-pointer"
                         >
                           {lang === 'ar' ? 'فتح صفحة PDF الأصلية' : 'Open PDF Page'}
                         </button>
@@ -1160,7 +1193,7 @@ export function ClinicalLibraryViewer({
                     </div>
                   ) : (
                     <div
-                      className={`leading-relaxed text-slate-800 dark:text-slate-200 font-serif whitespace-pre-line ${
+                      className={`leading-relaxed text-[var(--clinical-text,#172b3a)] font-serif whitespace-pre-line ${
                         fontSize === 'sm'
                           ? 'text-xs sm:text-sm'
                           : fontSize === 'lg'
@@ -1176,9 +1209,9 @@ export function ClinicalLibraryViewer({
             </div>
 
             {/* Bottom Citation & Monograph Footer */}
-            <div className="p-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-3">
+            <div className="p-4 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)] text-xs text-[var(--clinical-muted,#657786)] flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <Info className="w-4 h-4 text-teal-600" />
+                <Info className="w-4 h-4 text-[var(--clinical-blue,#2456a6)]" />
                 <span>
                     {lang === 'ar'
                       ? 'تعرض هذه الصفحة سجلات مرجعية مدمجة وأي صفحات PDF مستوردة متاحة. راجع بيانات المصدر عند ظهورها؛ وجود النص لا يعني أنه حرفي أو مُراجع سريريًا.'
@@ -1192,7 +1225,7 @@ export function ClinicalLibraryViewer({
                     mainScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
                   }
                 }}
-                className="text-teal-600 font-bold hover:underline"
+                className="text-[var(--clinical-blue,#2456a6)] font-bold hover:underline"
               >
                 {lang === 'ar' ? 'الرجوع للأعلى ↑' : 'Back to top ↑'}
               </button>

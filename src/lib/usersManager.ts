@@ -187,7 +187,7 @@ export const ROLE_LABELS: Record<
     labelAr: 'صيدلي إكلينيكي معتمد (Clinical Pharmacist)',
     labelEn: 'Board-Certified Clinical Pharmacist',
     badgeColor:
-      'bg-teal-500/20 text-teal-800 dark:text-teal-300 border-teal-500/40'
+      'bg-blue-600/20 text-blue-900 dark:text-blue-300 border-blue-600/40'
   },
   attending_physician: {
     labelAr: 'طبيب استشاري معالج (Attending Physician)',

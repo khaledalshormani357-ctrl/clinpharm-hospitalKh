@@ -146,7 +146,7 @@ export function ClinicalTopicEncyclopediaView({
                   }}
                   className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 border ${
                     isSelected
-                      ? 'bg-teal-700 text-white border-teal-600 shadow-xs'
+                      ? 'bg-blue-800 text-white border-blue-700 shadow-xs'
                       : 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-800'
                   }`}
                 >
@@ -173,7 +173,7 @@ export function ClinicalTopicEncyclopediaView({
                     ? 'ابحث في المواضيع أو الجرعات أو التعارضات...'
                     : 'Search topics, doses, conflicts...'
                 }
-                className="w-full ps-9 pe-3 py-1.5 text-xs sm:text-sm rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-teal-600"
+                className="w-full ps-9 pe-3 py-1.5 text-xs sm:text-sm rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-700"
               />
             </div>
 
@@ -183,7 +183,7 @@ export function ClinicalTopicEncyclopediaView({
                 onClick={() => setProvenanceMode('all_three')}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
                   provenanceMode === 'all_three'
-                    ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-2xs'
+                    ? 'bg-white dark:bg-slate-900 text-blue-800 dark:text-blue-300 shadow-2xs'
                     : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
@@ -194,7 +194,7 @@ export function ClinicalTopicEncyclopediaView({
                 onClick={() => setProvenanceMode('summary_only')}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
                   provenanceMode === 'summary_only'
-                    ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-2xs'
+                    ? 'bg-white dark:bg-slate-900 text-blue-800 dark:text-blue-300 shadow-2xs'
                     : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
@@ -205,7 +205,7 @@ export function ClinicalTopicEncyclopediaView({
                 onClick={() => setProvenanceMode('verbatim_only')}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
                   provenanceMode === 'verbatim_only'
-                    ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-2xs'
+                    ? 'bg-white dark:bg-slate-900 text-blue-800 dark:text-blue-300 shadow-2xs'
                     : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
@@ -227,7 +227,7 @@ export function ClinicalTopicEncyclopediaView({
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="text-teal-600 dark:text-teal-400 font-bold hover:underline"
+                className="text-blue-700 dark:text-blue-400 font-bold hover:underline"
               >
                 {lang === 'ar' ? 'إغلاق البحث' : 'Clear'}
               </button>
@@ -249,9 +249,9 @@ export function ClinicalTopicEncyclopediaView({
                       }
                       setSearchQuery('');
                     }}
-                    className="text-start p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-teal-500 transition-colors"
+                    className="text-start p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-blue-600 transition-colors"
                   >
-                    <div className="font-bold text-xs text-teal-700 dark:text-teal-300">
+                    <div className="font-bold text-xs text-blue-800 dark:text-blue-300">
                       {lang === 'ar' ? match.topic.arabicName : match.topic.englishName}
                     </div>
                     <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2 mt-1">
@@ -283,7 +283,7 @@ export function ClinicalTopicEncyclopediaView({
               <button
                 type="button"
                 onClick={handleClearSectionCache}
-                className="text-teal-600 dark:text-teal-400 hover:underline font-sans font-semibold"
+                className="text-blue-700 dark:text-blue-400 hover:underline font-sans font-semibold"
               >
                 {lang === 'ar' ? 'تفريغ الذاكرة' : 'Purge RAM'}
               </button>
@@ -304,7 +304,7 @@ export function ClinicalTopicEncyclopediaView({
                   onClick={() => setActiveSectionKey(sec.sectionKey)}
                   className={`w-full text-start px-3 py-2 rounded-xl text-xs transition-all flex items-center justify-between gap-2 ${
                     isCurrent
-                      ? 'bg-teal-700 text-white font-bold shadow-2xs'
+                      ? 'bg-blue-800 text-white font-bold shadow-2xs'
                       : isNotDocumented
                         ? 'text-slate-400 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800/50'
                         : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -349,7 +349,7 @@ export function ClinicalTopicEncyclopediaView({
           <header className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-1.5">
-                <div className="text-xs font-mono text-teal-700 dark:text-teal-400 tabular-nums">
+                <div className="text-xs font-mono text-blue-800 dark:text-blue-400 tabular-nums">
                   {activeTopic.hierarchyPath.join(' › ')} · ICD-10: {activeTopic.icd10Codes.join(', ')} · SNOMED-CT: {activeTopic.snomedCodes.join(', ')}
                 </div>
                 <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
@@ -370,7 +370,7 @@ export function ClinicalTopicEncyclopediaView({
                 {activeTopic.contributingSources.map((srcId, idx) => {
                   const src = getKnowledgeSourceById(srcId);
                   return (
-                    <span key={srcId} className="font-medium text-teal-700 dark:text-teal-300">
+                    <span key={srcId} className="font-medium text-blue-800 dark:text-blue-300">
                       {src ? (lang === 'ar' ? src.shortBadgeAr : src.shortBadgeEn) : srcId}
                       {idx < activeTopic.contributingSources.length - 1 ? ' · ' : ''}
                     </span>
@@ -396,7 +396,7 @@ export function ClinicalTopicEncyclopediaView({
                 <button
                   type="button"
                   onClick={() => setActiveSectionKey('related_topics')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-500/10 hover:bg-teal-500/20 text-teal-800 dark:text-teal-300 border border-teal-500/30 font-bold text-xs transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600/10 hover:bg-blue-600/20 text-blue-900 dark:text-blue-300 border border-blue-600/30 font-bold text-xs transition-colors"
                 >
                   <Network className="w-3.5 h-3.5" />
                   <span>
@@ -435,7 +435,7 @@ export function ClinicalTopicEncyclopediaView({
               'not_documented_in_current_sources' && (
               <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-2">
                 <div className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-200">
-                  <Database className="w-4 h-4 text-teal-600" />
+                  <Database className="w-4 h-4 text-blue-700" />
                   <span>
                     {lang === 'ar'
                       ? 'شفافية المصدر السريري (عدم اختلاق بيانات غير موجودة في المراجع)'
@@ -451,7 +451,7 @@ export function ClinicalTopicEncyclopediaView({
                   <button
                     type="button"
                     onClick={() => setActiveSectionKey('etiology_precipitants')}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-bold hover:bg-teal-800 transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-800 text-white text-xs font-bold hover:bg-blue-900 transition-colors"
                   >
                     <span>
                       {lang === 'ar'
@@ -493,7 +493,7 @@ export function ClinicalTopicEncyclopediaView({
                           className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5 flex flex-col justify-between"
                         >
                           <div className="space-y-2">
-                            <div className="text-xs font-mono text-teal-700 dark:text-teal-300 font-bold">
+                            <div className="text-xs font-mono text-blue-800 dark:text-blue-300 font-bold">
                               {lang === 'ar' ? pos.sourceBadgeAr : pos.sourceBadgeEn} · {pos.edition} ({pos.publicationYear}) · {pos.pageRange}
                             </div>
                             <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 leading-relaxed">
@@ -509,7 +509,7 @@ export function ClinicalTopicEncyclopediaView({
                             <button
                               type="button"
                               onClick={() => handleNavigateUri(pos.sourceLocationUri)}
-                              className="inline-flex items-center gap-1 font-bold text-teal-700 dark:text-teal-400 hover:underline"
+                              className="inline-flex items-center gap-1 font-bold text-blue-800 dark:text-blue-400 hover:underline"
                             >
                               <span>{lang === 'ar' ? 'فتح النص الأصلي' : 'Open Verbatim Source'}</span>
                               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -565,7 +565,7 @@ export function ClinicalTopicEncyclopediaView({
                   {/* Layer 1: Extracted Structured Clinical Statement */}
                   {(provenanceMode === 'all_three' || provenanceMode === 'summary_only') && (
                     <div className="space-y-1.5">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400 flex items-center gap-1.5">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800 dark:text-blue-400 flex items-center gap-1.5">
                         <Layers className="w-3.5 h-3.5" />
                         <span>
                           {lang === 'ar'
@@ -602,9 +602,9 @@ export function ClinicalTopicEncyclopediaView({
                   {/* Layer 3: Specialist Clinician-Reviewed Note (When Present) */}
                   {provenanceMode === 'all_three' &&
                     (stmt.clinicianReviewedNoteEn || stmt.clinicianReviewedNoteAr) && (
-                      <div className="p-3 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200/70 dark:border-teal-800/50 text-xs text-teal-950 dark:text-teal-200 space-y-1">
+                      <div className="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-900/50 text-xs text-blue-950 dark:text-blue-200 space-y-1">
                         <div className="font-bold flex items-center gap-1.5">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
                           <span>
                             {lang === 'ar'
                               ? `الطبقة 3: مراجعة المختص السريري (${stmt.reviewedBySpecialist || 'Clinical Specialist'})`
@@ -653,7 +653,7 @@ export function ClinicalTopicEncyclopediaView({
                             <button
                               type="button"
                               onClick={() => handleNavigateUri(cit.sourceLocationUri)}
-                              className="shrink-0 px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-bold text-[11px] inline-flex items-center gap-1 transition-colors"
+                              className="shrink-0 px-2.5 py-1.5 rounded-lg bg-blue-800 hover:bg-blue-900 text-white font-bold text-[11px] inline-flex items-center gap-1 transition-colors"
                             >
                               <BookOpen className="w-3 h-3" />
                               <span>{lang === 'ar' ? 'فتح المرجع' : 'Source'}</span>
@@ -671,7 +671,7 @@ export function ClinicalTopicEncyclopediaView({
             {activeSectionPayload.drugDosing.length > 0 && (
               <div className="space-y-4 pt-2">
                 <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Pill className="w-4 h-4 text-teal-600" />
+                  <Pill className="w-4 h-4 text-blue-700" />
                   <span>
                     {lang === 'ar'
                       ? 'بطاقات الجرعات المهيكلة وتعديلات الأعضاء وبوابات الأمان'
@@ -686,7 +686,7 @@ export function ClinicalTopicEncyclopediaView({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <h4 className="text-sm sm:text-base font-extrabold text-teal-800 dark:text-teal-300">
+                          <h4 className="text-sm sm:text-base font-extrabold text-blue-900 dark:text-blue-300">
                             {lang === 'ar' ? dosing.drugArabicName : dosing.drugGenericName}
                           </h4>
                           <div className="text-xs text-slate-500 font-mono">
@@ -696,7 +696,7 @@ export function ClinicalTopicEncyclopediaView({
                         <button
                           type="button"
                           onClick={() => handleNavigateUri(dosing.sourceLocationUri)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-teal-700 dark:text-teal-300 text-xs font-bold hover:underline"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-blue-800 dark:text-blue-300 text-xs font-bold hover:underline"
                         >
                           <span>{dosing.pageRange}</span>
                           <ArrowUpRight className="w-3.5 h-3.5" />
@@ -756,13 +756,13 @@ export function ClinicalTopicEncyclopediaView({
                     >
                       <div className="px-5 py-3.5 bg-slate-100/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2 font-extrabold text-sm text-slate-900 dark:text-white">
-                          <TableIcon className="w-4 h-4 text-teal-600" />
+                          <TableIcon className="w-4 h-4 text-blue-700" />
                           <span>{lang === 'ar' ? tbl.titleAr : tbl.titleEn}</span>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleNavigateUri(tbl.sourceLocationUri)}
-                          className="text-xs font-bold text-teal-700 dark:text-teal-300 inline-flex items-center gap-1 hover:underline"
+                          className="text-xs font-bold text-blue-800 dark:text-blue-300 inline-flex items-center gap-1 hover:underline"
                         >
                           <span>{tbl.pageRange}</span>
                           <ArrowUpRight className="w-3.5 h-3.5" />
@@ -820,7 +820,7 @@ export function ClinicalTopicEncyclopediaView({
                       key={rec.id}
                       className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-2"
                     >
-                      <div className="text-xs font-mono text-teal-700 dark:text-teal-400 font-bold">
+                      <div className="text-xs font-mono text-blue-800 dark:text-blue-400 font-bold">
                         {rec.issuingOrganization} ({rec.publicationYear}) · Class: {rec.recommendationClass} · Evidence: {rec.evidenceLevel} · Trials: {rec.landmarkTrials.join(', ')}
                       </div>
                       <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
@@ -850,7 +850,7 @@ export function ClinicalTopicEncyclopediaView({
                       className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between gap-3"
                     >
                       <div className="space-y-1.5">
-                        <div className="text-[11px] font-mono text-teal-700 dark:text-teal-400">
+                        <div className="text-[11px] font-mono text-blue-800 dark:text-blue-400">
                           {rel.relationshipType.toUpperCase()} · {rel.targetTopicType} · {rel.chapterReference}
                         </div>
                         <h4 className="text-sm font-extrabold text-slate-900 dark:text-white">
@@ -870,7 +870,7 @@ export function ClinicalTopicEncyclopediaView({
                         <button
                           type="button"
                           onClick={() => handleNavigateUri(rel.targetTopicUri)}
-                          className="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                          className="px-3 py-1.5 rounded-lg bg-blue-800 hover:bg-blue-900 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
                         >
                           <span>
                             {rel.targetTopicUri.startsWith('local://ref/topic/')

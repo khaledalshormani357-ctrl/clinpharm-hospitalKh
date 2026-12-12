@@ -8,6 +8,7 @@ import {
   ArrowLeftRight,
   FileCheck,
   GraduationCap,
+  Home,
   Network,
   ShieldAlert,
   Users,
@@ -17,6 +18,7 @@ import type { AppTab, NavigationEntry } from '../../lib/navigation';
 import type { Language } from '../../types/clinical';
 
 const ICONS: Record<NavigationEntry['icon'], LucideIcon> = {
+  home: Home,
   patients: Users,
   reconciliation: FileCheck,
   calculators: Calculator,

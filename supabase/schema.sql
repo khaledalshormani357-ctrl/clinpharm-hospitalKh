@@ -19,7 +19,7 @@ create table if not exists public.clinical_patients (
   ward text not null default 'Unassigned',
   issue text not null default 'New clinical assessment',
   status text not null default 'Needs review',
-  color text not null default 'bg-teal-100 text-teal-700',
+  color text not null default 'bg-blue-100 text-blue-800',
   sync_state text not null default 'synced' check (sync_state in ('synced','pending','failed')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

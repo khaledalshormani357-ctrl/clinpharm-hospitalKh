@@ -11,8 +11,12 @@ const labels = Object.fromEntries(APP_TABS.map(tab => [tab, `Demo ${tab}`])) as 
 
 describe('hash navigation map', () => {
   it('maps each available tab, including the encyclopedia, to a stable deep-link and back', () => {
-    expect(APP_TABS).toHaveLength(10);
+    expect(APP_TABS).toHaveLength(11);
+    expect(APP_TABS).toContain('home');
     expect(APP_TABS).toContain('encyclopedia');
+    // Drug-monograph data is held out of the design PR pending citation
+    // remediation (split from PR #14, 2026-12-12) — no monographs tab.
+    expect(APP_TABS).not.toContain('monographs');
     expect(APP_TABS).toContain('handover');
     for (const tab of APP_TABS) {
       const hash = hashForTab(tab);

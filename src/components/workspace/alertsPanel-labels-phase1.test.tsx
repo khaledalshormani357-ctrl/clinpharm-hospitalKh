@@ -116,6 +116,11 @@ describe('AlertsPanel Phase 1 — local-table DDI labels', () => {
       />
     );
 
+    // Redesign (2026-12-10): the panel is a stepped flow — the checker lives
+    // on step 2 ("Interaction checker"). Navigate there first; the clinical
+    // assertions below are unchanged.
+    fireEvent.click(screen.getByText('Interaction checker'));
+
     // Warfarin + Fluconazole is a hardcoded rule only (source
     // "hardcoded-rule"): it matches no seed-table entry. (Warfarin +
     // Amiodarone would hit the seed table first, so it cannot exercise
@@ -152,6 +157,10 @@ describe('AlertsPanel Phase 1 — local-table DDI labels', () => {
       />
     );
 
+    // Redesign (2026-12-10): the checker lives on step 2 ("فاحص التداخلات").
+    // Navigate there first; the clinical assertions below are unchanged.
+    fireEvent.click(screen.getByText('فاحص التداخلات'));
+
     fireEvent.change(screen.getByPlaceholderText('Drug 1 (e.g., Warfarin)'), {
       target: { value: 'Warfarin' },
     });
@@ -175,6 +184,11 @@ describe('AlertsPanel Phase 1 — local-table DDI labels', () => {
         onSelectPatientForIntervention={() => {}}
       />
     );
+
+    // Redesign (2026-12-10): the seed-table browser lives on step 3
+    // ("Interaction table"). Navigate there first; the clinical assertions
+    // below are unchanged.
+    fireEvent.click(screen.getByText('Interaction table'));
 
     // A known de-branded seed-table rating value is shown as a bare value.
     expect(

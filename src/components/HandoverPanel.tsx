@@ -142,18 +142,18 @@ export function HandoverPanel({ patients, lang }: HandoverPanelProps) {
   return (
     <div dir={lang === "ar" ? "rtl" : "ltr"} className="space-y-4 sm:space-y-6">
       {/* Header */}
-      <div className="rounded-2xl bg-gradient-to-l from-teal-900 via-slate-900 to-teal-950 text-white p-4 sm:p-5 border border-teal-500/30">
+      <div className="rounded-2xl bg-gradient-to-l from-blue-950 via-slate-900 to-blue-950 text-white p-4 sm:p-5 border border-blue-600/30">
         <h2 className="text-base sm:text-lg font-extrabold flex items-center gap-2">
-          <ArrowLeftRight className="w-5 h-5 text-teal-300" />
+          <ArrowLeftRight className="w-5 h-5 text-blue-300" />
           {lang === "ar" ? "تسليم المناوبة (I-PASS Handover)" : "Shift Handover (I-PASS)"}
         </h2>
-        <p className="text-teal-100/80 text-xs mt-1 leading-relaxed">
+        <p className="text-blue-100/80 text-xs mt-1 leading-relaxed">
           {lang === "ar"
             ? "يُسلّم الطبيب/الصيدلي المناوب مرضاه للمناوب القادم: الخطورة، الملخص، قائمة المهام، وخطة الطوارئ (إذا… ف…). الاستلام يُؤكَّد صراحةً باسم المستلم، والتسليمات السابقة للقراءة فقط — أي تعديل يكون تسليماً جديداً."
             : "The outgoing clinician hands patients over to the next shift: severity, summary, action list, and if-then contingency. Receipt is explicitly acknowledged under the receiver's name; past handovers are read-only — any change is a new handover."}
         </p>
         {clinician && (
-          <p className="text-[11px] text-teal-200/70 mt-2">
+          <p className="text-[11px] text-blue-200/70 mt-2">
             {lang === "ar"
               ? `مسجّل الدخول: ${clinician.nameAr} (${clinician.role})`
               : `Signed in: ${clinician.nameEn} (${clinician.role})`}
@@ -181,7 +181,7 @@ export function HandoverPanel({ patients, lang }: HandoverPanelProps) {
         className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4"
       >
         <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-          <Plus className="w-4 h-4 text-teal-600" />
+          <Plus className="w-4 h-4 text-blue-700" />
           {lang === "ar" ? "تسليم جديد (New Handover)" : "New Handover"}
         </h3>
 
@@ -285,7 +285,7 @@ export function HandoverPanel({ patients, lang }: HandoverPanelProps) {
           <button
             type="submit"
             disabled={!clinician}
-            className="bg-teal-600 text-white px-5 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold hover:bg-teal-500 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="bg-blue-700 text-white px-5 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {lang === "ar" ? "إنشاء التسليم" : "Create Handover"}
           </button>
@@ -295,7 +295,7 @@ export function HandoverPanel({ patients, lang }: HandoverPanelProps) {
       {/* Open handovers */}
       <div className="space-y-3">
         <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-          <Clock className="w-4 h-4 text-teal-600" />
+          <Clock className="w-4 h-4 text-blue-700" />
           {lang === "ar"
             ? `تسليمات مفتوحة بانتظار الاستلام (${openItems.length})`
             : `Open handovers awaiting receipt (${openItems.length})`}
@@ -334,7 +334,7 @@ export function HandoverPanel({ patients, lang }: HandoverPanelProps) {
                   <ul className="space-y-1">
                     {item.actionList.map((a, i) => (
                       <li key={i} className="text-xs text-slate-700 dark:text-slate-300 flex items-start gap-1.5">
-                        <span className="text-teal-600 font-bold">•</span>
+                        <span className="text-blue-700 font-bold">•</span>
                         <span>{a}</span>
                       </li>
                     ))}
@@ -363,7 +363,7 @@ export function HandoverPanel({ patients, lang }: HandoverPanelProps) {
                   type="button"
                   onClick={() => handleAcknowledge(item.id)}
                   disabled={!clinician}
-                  className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold transition disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Check className="w-4 h-4" />
                   {lang === "ar" ? "تأكيد الاستلام" : "Acknowledge Receipt"}

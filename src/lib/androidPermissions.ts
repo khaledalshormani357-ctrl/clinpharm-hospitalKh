@@ -383,13 +383,13 @@ export function printOrSaveClinicalPdf(options: {
     .map(rawLine => {
       const line = rawLine.replace(/</g, '&lt;').replace(/>/g, '&gt;');
       if (line.startsWith('# ')) {
-        return `<h1 style="font-size:18px;font-weight:800;color:#0f766e;border-bottom:2px solid #0f766e;padding-bottom:6px;margin-top:16px;">${line.slice(2)}</h1>`;
+        return `<h1 style="font-size:18px;font-weight:800;color:#2456A6;border-bottom:2px solid #2456A6;padding-bottom:6px;margin-top:16px;">${line.slice(2)}</h1>`;
       }
       if (line.startsWith('## ')) {
         return `<h2 style="font-size:14px;font-weight:800;color:#0f172a;background:#f1f5f9;padding:6px 10px;border-radius:6px;margin-top:14px;">${line.slice(3)}</h2>`;
       }
       if (line.startsWith('### ')) {
-        return `<h3 style="font-size:13px;font-weight:700;color:#0f766e;margin-top:10px;">${line.slice(4)}</h3>`;
+        return `<h3 style="font-size:13px;font-weight:700;color:#2456A6;margin-top:10px;">${line.slice(4)}</h3>`;
       }
       if (line.startsWith('- ')) {
         const formatted = line.slice(2).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
@@ -420,7 +420,7 @@ export function printOrSaveClinicalPdf(options: {
       padding: 0;
     }
     .header-banner {
-      border: 1px solid #0f766e;
+      border: 1px solid #2456A6;
       background: #f0fdfa;
       padding: 12px 16px;
       border-radius: 10px;
@@ -443,7 +443,7 @@ export function printOrSaveClinicalPdf(options: {
 <body>
   <div class="header-banner">
     <div>
-      <div style="font-size:16px;font-weight:800;color:#0f766e;">${safeTitle}</div>
+      <div style="font-size:16px;font-weight:800;color:#2456A6;">${safeTitle}</div>
       <div style="font-size:11px;color:#334155;margin-top:2px;">${safeSubtitle}</div>
     </div>
     <div style="font-size:10px;color:#475569;text-align:end;" dir="ltr">

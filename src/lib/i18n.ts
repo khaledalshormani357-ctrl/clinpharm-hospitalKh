@@ -8,6 +8,7 @@ export const translations = {
 
     // Navigation tabs (Medical Mix: Arabic syntax + English medical terms)
     tabs: {
+      home: 'الرئيسية (Clinical Home)',
       patients: 'الأجنحة (Inpatient Rounds)',
       reconciliation: 'مطابقة الأدوية (MedRec)',
       calculators: 'حاسبات الأطفال & DynaMedex',
@@ -23,13 +24,15 @@ export const translations = {
 
     // Short labels for Android Bottom Navigation Bar
     mobileNav: {
-      patients: 'Rounds',
+      home: 'الرئيسية',
+      patients: 'الأجنحة',
       guidelines: 'Library/Sim',
-      calculators: 'Peds/Calc',
+      calculators: 'الحاسبات',
       interventions: 'DRP & SOAP',
       handover: 'تسليم',
-      alerts: 'Safety/DDI',
+      alerts: 'السلامة',
       reconciliation: 'MedRec',
+      encyclopedia: 'الموسوعة',
       training: 'Cases',
       users_admin: 'المستخدمون',
       more: 'المستخدمون/المزيد',
@@ -124,6 +127,7 @@ export const translations = {
     shift: 'Shift: Morning (Critical Care & Inpatient Wards)',
 
     tabs: {
+      home: 'Clinical Home',
       patients: 'Patients & Rounds',
       reconciliation: 'Med Reconciliation',
       calculators: 'Peds & DynaMedex Calc',
@@ -138,6 +142,7 @@ export const translations = {
     },
 
     mobileNav: {
+      home: 'Home',
       patients: 'Rounds',
       guidelines: 'Library/Sim',
       calculators: 'Peds/Calc',
@@ -145,6 +150,7 @@ export const translations = {
       handover: 'Handover',
       alerts: 'Safety/DDI',
       reconciliation: 'MedRec',
+      encyclopedia: 'Topics',
       training: 'Cases',
       users_admin: 'Users/Admin',
       more: 'Users/More',

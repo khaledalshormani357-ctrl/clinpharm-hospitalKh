@@ -21,7 +21,7 @@ export default defineConfig(() => {
           short_name: 'ClinPharm',
           description:
             'نظام الصيدلة السريرية المتكامل للمستشفيات: الاستبراء الدوائي، الحاسبات الإكلينيكية، المكتبة المرجعية الكاملة، وإدارة التدخلات الصيدلانية',
-          theme_color: '#0f766e',
+          theme_color: '#2456a6',
           background_color: '#0f172a',
           display: 'standalone',
           start_url: './',

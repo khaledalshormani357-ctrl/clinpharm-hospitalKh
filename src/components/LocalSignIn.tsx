@@ -238,7 +238,7 @@ export function LocalSignIn({
     >
       <div className="w-full max-w-md p-6 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl space-y-5">
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center mx-auto text-teal-300 font-bold text-lg">
+          <div className="w-12 h-12 rounded-2xl bg-blue-600/20 border border-blue-400/30 flex items-center justify-center mx-auto text-blue-300 font-bold text-lg">
             {mode === 'locked' ? '🔒' : '⚕'}
           </div>
           <h1 className="text-lg font-bold">
@@ -263,7 +263,7 @@ export function LocalSignIn({
               value={selectedUser?.id ?? ''}
               disabled={busy}
               onChange={e => setSelectedUserId(e.target.value)}
-              className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:opacity-50"
+              className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-600 disabled:opacity-50"
             >
               {users.map(u => {
                 const userLocked = Boolean(
@@ -375,7 +375,7 @@ export function LocalSignIn({
                     disabled={busy}
                     onChange={e => setPin(e.target.value.replace(/[^0-9]/g, ''))}
                     placeholder="••••••"
-                    className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-3 text-center text-lg tracking-[0.5em] text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:opacity-50"
+                    className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-3 text-center text-lg tracking-[0.5em] text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-600 disabled:opacity-50"
                   />
                 </div>
                 <div className="space-y-2">
@@ -392,7 +392,7 @@ export function LocalSignIn({
                     disabled={busy}
                     onChange={e => setConfirmPin(e.target.value.replace(/[^0-9]/g, ''))}
                     placeholder="••••••"
-                    className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-3 text-center text-lg tracking-[0.5em] text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:opacity-50"
+                    className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-3 text-center text-lg tracking-[0.5em] text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-600 disabled:opacity-50"
                   />
                 </div>
               </>
@@ -411,7 +411,7 @@ export function LocalSignIn({
                   disabled={busy}
                   onChange={e => setPin(e.target.value.replace(/[^0-9]/g, ''))}
                   placeholder="••••••"
-                  className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-3 text-center text-lg tracking-[0.5em] text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:opacity-50"
+                  className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-3 text-center text-lg tracking-[0.5em] text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-600 disabled:opacity-50"
                 />
               </div>
             )}
@@ -431,7 +431,7 @@ export function LocalSignIn({
                   needsActivationCode &&
                   activationCode.length !== ACTIVATION_CODE_LENGTH)
               }
-              className="w-full py-3 px-4 rounded-xl bg-teal-500 hover:bg-teal-400 disabled:opacity-50 text-slate-950 font-black text-sm transition cursor-pointer"
+              className="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-400 disabled:opacity-50 text-slate-950 font-black text-sm transition cursor-pointer"
             >
               {busy
                 ? 'جارٍ التحقق...'

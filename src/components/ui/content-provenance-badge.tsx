@@ -21,32 +21,32 @@ const STATE_PRESENTATION: Record<ContentProvenanceState, { label: Record<Languag
   verbatim: {
     label: { ar: 'نص مستخرج من المرجع', en: 'Extracted source text' },
     icon: FileCheck2,
-    tone: 'border-teal-200 bg-teal-50 text-teal-800 dark:border-teal-900 dark:bg-teal-950/40 dark:text-teal-200'
+    tone: 'border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-icon-box,#eaf0f8)] text-[var(--clinical-blue,#2456a6)]'
   },
   summarized: {
     label: { ar: 'ملخص مضمّن — ليس النص الأصلي', en: 'Embedded summary — not original source text' },
     icon: Layers3,
-    tone: 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+    tone: 'border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-surface-subtle,#f8fafb)] text-[var(--clinical-muted,#657786)]'
   },
   'pharmacist-reviewed': {
     label: { ar: 'مراجعة صيدلي موثقة', en: 'Pharmacist-reviewed record' },
     icon: CheckCircle2,
-    tone: 'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200'
+    tone: 'border-[var(--clinical-success,#176b4d)]/40 bg-[var(--clinical-success-soft,#e9f5ef)] text-[var(--clinical-success,#176b4d)]'
   },
   'guideline-recommendation': {
     label: { ar: 'توصية من مصدر إرشادي', en: 'Guideline-source recommendation' },
     icon: BookCheck,
-    tone: 'border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200'
+    tone: 'border-[var(--clinical-border,#e3e0d8)] bg-[var(--clinical-icon-box,#eaf0f8)] text-[var(--clinical-blue,#2456a6)]'
   },
   'pending-review': {
     label: { ar: 'بانتظار المراجعة', en: 'Pending review' },
     icon: Clock3,
-    tone: 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200'
+    tone: 'border-[var(--clinical-amber,#d9a441)]/50 bg-[var(--clinical-warning-soft,#fff5db)] text-[var(--clinical-warning,#805600)]'
   },
   'source-metadata-unavailable': {
     label: { ar: 'بيانات المصدر غير متاحة', en: 'Source metadata unavailable' },
     icon: AlertCircle,
-    tone: 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200'
+    tone: 'border-[var(--clinical-danger,#a52a24)]/40 bg-[var(--clinical-danger-soft,#fff0ef)] text-[var(--clinical-danger,#a52a24)]'
   }
 };
 

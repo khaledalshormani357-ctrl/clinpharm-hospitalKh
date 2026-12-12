@@ -342,13 +342,13 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in">
-      <div className="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl max-w-3xl w-full h-[92dvh] sm:h-[720px] shadow-2xl border border-teal-500/30 flex flex-col overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl max-w-3xl w-full h-[92dvh] sm:h-[720px] shadow-2xl border border-blue-600/30 flex flex-col overflow-hidden">
         {/* Header with Android Drag Handle */}
-        <div className="bg-gradient-to-r from-teal-800 to-slate-900 text-white px-4 pt-2.5 pb-3.5 sm:p-4 border-b border-teal-500/30 shrink-0 space-y-2.5">
+        <div className="bg-gradient-to-r from-blue-900 to-slate-900 text-white px-4 pt-2.5 pb-3.5 sm:p-4 border-b border-blue-600/30 shrink-0 space-y-2.5">
           <div className="w-12 h-1.5 bg-white/30 rounded-full mx-auto mb-2 sm:hidden" />
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="p-2 rounded-xl bg-teal-500/20 text-teal-300 border border-teal-400/30 shrink-0">
+              <div className="p-2 rounded-xl bg-blue-600/20 text-blue-300 border border-blue-400/30 shrink-0">
                 <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div className="min-w-0">
@@ -384,7 +384,7 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
                     )}
                   </span>
                 </div>
-                <p className="text-[11px] text-teal-100/70 truncate">
+                <p className="text-[11px] text-blue-100/70 truncate">
                   {currentPatient
                     ? `Active Patient: ${currentPatient.name} (${currentPatient.mrn} • CrCl ${currentPatient.labs.crcl} mL/min)`
                     : `${allBooks.length} reference records • ${totalChaptersCount} chapter/table records`}
@@ -412,7 +412,7 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
           {/* Multi-Turn Clinical Role Selector Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10 text-[11px]">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-teal-200/80 font-bold">
+              <span className="text-blue-200/80 font-bold">
                 {lang === 'ar' ? 'التخصص:' : 'Role:'}
               </span>
               {[
@@ -438,8 +438,8 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
                   onClick={() => setRolePersona(role.id)}
                   className={`px-2 py-0.5 rounded-lg font-bold transition cursor-pointer ${
                     rolePersona === role.id
-                      ? 'bg-teal-400 text-slate-950'
-                      : 'bg-white/10 text-teal-100 hover:bg-white/20'
+                      ? 'bg-blue-400 text-slate-950'
+                      : 'bg-white/10 text-blue-100 hover:bg-white/20'
                   }`}
                 >
                   {lang === 'ar' ? role.labelAr : role.labelEn}
@@ -452,7 +452,7 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
         {/* Connected Local Reference Database Strip (All 7 Accredited Sources) */}
         <div className="px-3 sm:px-4 py-2 bg-slate-100/80 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar text-[11px] shrink-0">
           <span className="font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap flex items-center gap-1">
-            <Database className="w-3.5 h-3.5 text-teal-600" />
+            <Database className="w-3.5 h-3.5 text-blue-700" />
             <span>
               {lang === 'ar'
                 ? `مصادر NotebookLM (${allBooks.length} كتب / ${totalChaptersCount} فصلاً):`
@@ -465,12 +465,12 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
                 key={book.id}
                 type="button"
                 onClick={() => onOpenLocalReference?.(book.chapters[0]?.sourceUrl || `local://ref/source/${book.id}`)}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-teal-700 dark:text-teal-300 font-semibold hover:border-teal-500 whitespace-nowrap transition cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-blue-800 dark:text-blue-300 font-semibold hover:border-blue-600 whitespace-nowrap transition cursor-pointer"
                 title={`${book.title} (${book.chapters.length} Chapters)`}
               >
-                <BookOpen className="w-3 h-3 text-teal-600 shrink-0" />
+                <BookOpen className="w-3 h-3 text-blue-700 shrink-0" />
                 <span>{lang === 'ar' ? book.badgeAr : book.badge}</span>
-                <span className="text-[9px] px-1 rounded bg-teal-500/15 text-teal-700 dark:text-teal-300">
+                <span className="text-[9px] px-1 rounded bg-blue-600/15 text-blue-800 dark:text-blue-300">
                   {book.chapters.length}
                 </span>
               </button>
@@ -491,7 +491,7 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
                     ? 'bg-slate-800 text-white'
                     : m.isError
                     ? 'bg-rose-600 text-white'
-                    : 'bg-teal-600 text-white'
+                    : 'bg-blue-700 text-white'
                 }`}
               >
                 {m.sender === 'user' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
@@ -507,13 +507,13 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
                 }`}
               >
                 {m.modelBadge && m.sender === 'assistant' && (
-                  <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100 dark:border-slate-800/80 text-[10px] font-bold text-teal-600 dark:text-teal-400">
+                  <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100 dark:border-slate-800/80 text-[10px] font-bold text-blue-700 dark:text-blue-400">
                     <span className="inline-flex items-center gap-1">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                       {m.modelBadge}
                     </span>
                     {m.groundedSources && m.groundedSources.length > 0 && (
-                      <span className="px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200/60 dark:border-teal-800">
+                      <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border border-blue-200/60 dark:border-blue-900">
                         {lang === 'ar'
                           ? `${m.groundedSources.length} مصادر مرجعية مقتبسة`
                           : `${m.groundedSources.length} references cited`}
@@ -529,7 +529,7 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
                   <div className="pt-2.5 border-t border-slate-200 dark:border-slate-800 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                        <FileText className="w-3 h-3 text-teal-600" />
+                        <FileText className="w-3 h-3 text-blue-700" />
                         {lang === 'ar'
                           ? 'المصادر المرجعية المرقّمة (انقر لعرض المقطع المتاح أو فتح سجل الفصل):'
                           : 'Numbered reference sources (open to inspect the available passage or chapter record):'}
@@ -549,9 +549,9 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
                               <button
                                 type="button"
                                 onClick={() => setExpandedSourceKey(isExpanded ? null : cardKey)}
-                                className="flex items-center gap-1.5 text-left min-w-0 flex-1 cursor-pointer hover:text-teal-600 dark:hover:text-teal-300 transition"
+                                className="flex items-center gap-1.5 text-left min-w-0 flex-1 cursor-pointer hover:text-blue-700 dark:hover:text-blue-300 transition"
                               >
-                                <span className="px-1.5 py-0.5 rounded bg-teal-600 text-white font-bold text-[10px] shrink-0">
+                                <span className="px-1.5 py-0.5 rounded bg-blue-700 text-white font-bold text-[10px] shrink-0">
                                   [{src.sourceIndex}]
                                 </span>
                                 <span className="font-bold text-[11px] text-slate-700 dark:text-slate-200 truncate">
@@ -571,7 +571,7 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
                               <button
                                 type="button"
                                 onClick={() => onOpenLocalReference?.(src.sourceUrl)}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 text-[10px] font-bold hover:bg-teal-100 shrink-0 cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-900 text-[10px] font-bold hover:bg-blue-100 shrink-0 cursor-pointer"
                                 title={lang === 'ar' ? 'فتح الفصل الكامل في القارئ' : 'Open Full Chapter in Reader'}
                               >
                                 <ExternalLink className="w-2.5 h-2.5" />
@@ -581,15 +581,15 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
 
                             {isExpanded && (
                               <div className="px-3 py-2.5 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] space-y-2">
-                                <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-teal-700 dark:text-teal-300 font-semibold">
+                                <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-blue-800 dark:text-blue-300 font-semibold">
                                   <span>
                                     {src.bookTitle} • {src.pageRange}
                                   </span>
-                                  <span className="px-1.5 py-0.5 rounded bg-teal-500/10 border border-teal-500/20">
+                                  <span className="px-1.5 py-0.5 rounded bg-blue-600/10 border border-blue-600/20">
                                     {src.evidenceGrade}
                                   </span>
                                 </div>
-                                <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/80 border-l-2 border-teal-500 text-slate-700 dark:text-slate-200 font-mono text-[10.5px] leading-relaxed whitespace-pre-line max-h-56 overflow-y-auto">
+                                <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/80 border-l-2 border-blue-600 text-slate-700 dark:text-slate-200 font-mono text-[10.5px] leading-relaxed whitespace-pre-line max-h-56 overflow-y-auto">
                                   {src.verbatimBody}
                                 </div>
                                 {src.clinicalNotes.length > 0 && (
@@ -630,10 +630,10 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
                             key={idx}
                             type="button"
                             onClick={() => onOpenLocalReference?.(cit.url)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/50 border border-slate-200 dark:border-slate-700 text-[10px] font-semibold text-teal-700 dark:text-teal-300 transition cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/50 border border-slate-200 dark:border-slate-700 text-[10px] font-semibold text-blue-800 dark:text-blue-300 transition cursor-pointer"
                             title={cit.url}
                           >
-                            <Database className="w-2.5 h-2.5 text-teal-600 shrink-0" />
+                            <Database className="w-2.5 h-2.5 text-blue-700 shrink-0" />
                             <span className="truncate max-w-[220px]">{cit.title}</span>
                           </button>
                         ))}
@@ -648,7 +648,7 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
 
           {isLoading && (
             <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 text-xs py-2 px-1">
-              <Sparkles className="w-4 h-4 text-teal-500 animate-spin" />
+              <Sparkles className="w-4 h-4 text-blue-600 animate-spin" />
               <span>
                 {lang === 'ar'
                   ? `جاري البحث في سجلات المراجع المتاحة (${allBooks.length} سجلًا، ${totalChaptersCount} فصلًا/جدولًا) ومطابقة ما يتوفر من بيانات المصدر...`
@@ -683,7 +683,7 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
                   : 'Perform a complete source-grounded IESC Drug Therapy Problem audit and SOAP plan for the active patient'
               )
             }
-            className="px-2.5 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 hover:bg-teal-100 whitespace-nowrap transition font-bold cursor-pointer border border-teal-200/60"
+            className="px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 hover:bg-blue-100 whitespace-nowrap transition font-bold cursor-pointer border border-blue-200/60"
           >
             {lang === 'ar' ? 'مراجعة شاملة للمريض النشط (NotebookLM Audit)' : 'Full NotebookLM Audit of Patient'}
           </button>
@@ -696,7 +696,7 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
                   : 'Per DiPiro 13th Ed & ACCP Cardiology 2026, how to switch Ramipril to Entresto and what are the K+ rules?'
               )
             }
-            className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-950 whitespace-nowrap transition font-semibold cursor-pointer"
+            className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-950 whitespace-nowrap transition font-semibold cursor-pointer"
           >
             HFrEF & Entresto 36h Washout
           </button>
@@ -709,7 +709,7 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
                   : 'ACCP Cardiology 2026 algorithm for switching between Clopidogrel, Ticagrelor, and Cangrelor in ACS?'
               )
             }
-            className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-950 whitespace-nowrap transition font-semibold cursor-pointer"
+            className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-950 whitespace-nowrap transition font-semibold cursor-pointer"
           >
             P2Y12 Switching Matrix (BCCP 2026)
           </button>
@@ -722,7 +722,7 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
                   : 'DiPiro 13th & ACCP 2026 Vancomycin AUC24/MIC dosing for CrCl 24 mL/min?'
               )
             }
-            className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-950 whitespace-nowrap transition font-semibold cursor-pointer"
+            className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-950 whitespace-nowrap transition font-semibold cursor-pointer"
           >
             Vancomycin AUC24/MIC
           </button>
@@ -742,12 +742,12 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
                 ? `اسأل NotebookLM السريري (إجابات موثقة من ${allBooks.length} مراجع و ${totalChaptersCount} فصلاً بالترقيم [1]، [2])...`
                 : `Ask ClinPharm NotebookLM (strictly grounded in ${allBooks.length} books & ${totalChaptersCount} chapters)...`
             }
-            className="flex-1 min-h-[44px] text-xs py-2.5 px-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+            className="flex-1 min-h-[44px] text-xs py-2.5 px-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600"
           />
           <button
             type="submit"
             disabled={!input.trim() || isLoading}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center bg-teal-600 hover:bg-teal-500 disabled:opacity-40 text-white rounded-xl transition shadow-md cursor-pointer"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center bg-blue-700 hover:bg-blue-600 disabled:opacity-40 text-white rounded-xl transition shadow-md cursor-pointer"
           >
             <Send className="w-4 h-4" />
           </button>
