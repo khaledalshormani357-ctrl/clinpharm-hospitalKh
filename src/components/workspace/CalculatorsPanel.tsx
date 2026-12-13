@@ -42,6 +42,8 @@ import {
 
 interface Props {
   lang: Language;
+  /** Deep-link target: calculator selected (and opened) on mount. */
+  initialCalculator?: CalculatorTabId;
 }
 
 export type CalculatorTabId =
@@ -87,16 +89,16 @@ export const CALCULATOR_SHORT_LABELS: Record<string, { ar: string; en: string }>
   opioid: { ar: 'محول الأفيونات', en: 'Opioid Converter' }
 };
 
-export function CalculatorsPanel({ lang }: Props) {
+export function CalculatorsPanel({ lang, initialCalculator }: Props) {
   const [categoryFilter, setCategoryFilter] = useState<
     'all' | 'pediatrics' | 'pk_renal_electrolytes' | 'cardio_icu_hepatic' | 'converters'
   >('all');
-  const [activeTab, setActiveTab] = useState<CalculatorTabId>('peds_dosing');
+  const [activeTab, setActiveTab] = useState<CalculatorTabId>(initialCalculator ?? 'peds_dosing');
   // Redesign: stepped flow (one task per screen). Step 0: pick a calculator
   // from a structured grid (category filter lives in the header). Step 1:
   // the selected calculator's inputs + live result. All calculator state,
   // equations and results are unchanged — only the navigation is stepped.
-  const [calcStep, setCalcStep] = useState(0);
+  const [calcStep, setCalcStep] = useState(initialCalculator ? 1 : 0);
 
   // --- A. Pediatric Drug Dosing State ---
   const [pedsDrugId, setPedsDrugId] = useState<string>(PEDIATRIC_DRUG_FORMULARY[0].id);

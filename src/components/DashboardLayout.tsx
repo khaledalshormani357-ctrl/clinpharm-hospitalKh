@@ -31,7 +31,7 @@ import {
   LogOut
 } from 'lucide-react';
 import { ReconciliationPanel } from './workspace/ReconciliationPanel';
-import { CalculatorsPanel } from './workspace/CalculatorsPanel';
+import { CalculatorsPanel, CalculatorTabId } from './workspace/CalculatorsPanel';
 import { AlertsPanel } from './workspace/AlertsPanel';
 import { DocumentationPanel } from './workspace/DocumentationPanel';
 import { HandoverPanel } from './HandoverPanel';
@@ -103,6 +103,8 @@ export function DashboardLayout({
   const [lang, setLang] = useState<Language>('ar');
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [activeTab, setActiveTab] = useHashTabNavigation();
+  const [pendingCalculator, setPendingCalculator] = useState<CalculatorTabId | undefined>(undefined);
+  const openCalculator = (id: CalculatorTabId) => { setPendingCalculator(id); setActiveTab('calculators'); };
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [selectedWard, setSelectedWard] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<'all' | PatientStatus>('all');
@@ -430,6 +432,7 @@ export function DashboardLayout({
             lang={lang}
             patients={patients}
             onNavigate={setActiveTab}
+            onOpenCalculator={openCalculator}
             onOpenPatient={patient => {
               setSelectedPatient(patient);
               setActiveTab('patients');
@@ -573,7 +576,7 @@ export function DashboardLayout({
         )}
 
         {/* TAB 3: Clinical Calculators */}
-        {activeTab === 'calculators' && <CalculatorsPanel lang={lang} />}
+        {activeTab === 'calculators' && <CalculatorsPanel key={pendingCalculator ?? 'default'} lang={lang} initialCalculator={pendingCalculator} />}
 
         {/* TAB 4: Safety & Drug Alerts */}
         {activeTab === 'alerts' && (
