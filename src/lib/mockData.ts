@@ -1,5 +1,13 @@
 /** Synthetic development/demo fixtures only; see docs/SYNTHETIC_DATA.md. */
 import { Patient, ClinicalIntervention, ReconciliationDiscrepancy, ClinicalCase } from '../types/clinical';
+import { calculateCrCl } from './clinical';
+
+// H8: stored labs.crcl is DERIVED from the validated Cockcroft-Gault
+// function with the same inputs the calculators/alerts use — never a
+// hand-written number that can contradict the computed value (the old
+// fixtures stored 33/68.2/64.0/98.0 against computed 33/72/67/116).
+const derivedCrCl = (age: number, weightKg: number, scr: number, sex: 'male' | 'female') =>
+  calculateCrCl(age, weightKg, scr, sex) ?? undefined;
 
 export const INITIAL_PATIENTS: Patient[] = [
   {
@@ -57,7 +65,7 @@ export const INITIAL_PATIENTS: Patient[] = [
       paco2: 36,
       pao2: 68,
       anionGap: 18,
-      crcl: 28.5,
+      crcl: derivedCrCl(68, 78, 2.4, 'male'), // = 33 mL/min (30-50 band)
       tdmSummary: 'Vancomycin Pre-3rd Dose Trough: 23.4 mcg/mL (Estimated AUC24/MIC: 685 mg·h/L — Supratherapeutic!)'
     },
     caseReport: {
@@ -119,8 +127,8 @@ export const INITIAL_PATIENTS: Patient[] = [
         microbiologyCultures: 'Sputum Gram Stain: >25 PMNs/LPF, <10 epithelial cells, abundant Gram-positive cocci in clusters & Gram-negative rods (Final C&S pending). MRSA Nasal PCR: Positive. Blood Cultures x2 sets: Pending at 24h.',
         additionalTests: 'Urinalysis: Specific gravity 1.025, trace protein, muddy brown granular casts consistent with ATN/AKI.'
       },
-      problemListAssessment: '1. Severe HAP with high MRSA & Pseudomonas risk complicated by AKI Stage 2 (CrCl 28.5 mL/min): Both Vancomycin (1g q12h) and Meropenem (1g q8h) are supratherapeutic for current renal clearance.\n2. True IgE Penicillin Anaphylaxis: Avoid penicillins/cephalosporins; Meropenem (carbapenem) has <1% cross-reactivity and is tolerated.\n3. Major DDI (Amiodarone + Home Warfarin) & Unintentional Statin Omission.\n4. Inpatient Hyperglycemia (BG 196 mg/dL): Metformin appropriately held in AKI; manage with Basal-Bolus Insulin.',
-      pharmacotherapyCarePlan: '1. Adjust Vancomycin to 1000 mg IV q24h (hold next dose until trough < 15 mcg/mL) targeting Bayesian AUC24/MIC 400–600 mg·h/L.\n2. Adjust Meropenem to 500 mg IV q12h via 3-hour Extended Infusion (for CrCl < 30 mL/min).\n3. Adjust Enoxaparin VTE prophylaxis from 40 mg SC q24h to 30 mg SC q24h (or UFH 5000 U SC q8h) due to CrCl < 30 mL/min.\n4. Restart Atorvastatin 40 mg PO qHS; keep Metformin and Warfarin held during acute ICU AKI.',
+      problemListAssessment: '1. Severe HAP with high MRSA & Pseudomonas risk complicated by AKI Stage 2 (CrCl 33 mL/min): Both Vancomycin (1g q12h) and Meropenem (1g q8h) are supratherapeutic for current renal clearance.\n2. True IgE Penicillin Anaphylaxis: Avoid penicillins/cephalosporins; Meropenem (carbapenem) has <1% cross-reactivity and is tolerated.\n3. Major DDI (Amiodarone + Home Warfarin) & Unintentional Statin Omission.\n4. Inpatient Hyperglycemia (BG 196 mg/dL): Metformin appropriately held in AKI; manage with Basal-Bolus Insulin.',
+      pharmacotherapyCarePlan: '1. Adjust Vancomycin interval to q12h–q24h guided by Bayesian AUC24/MIC 400–600 mg·h/L (CrCl 33 mL/min, 30–50 band).\n2. Adjust Meropenem to 1000 mg IV q12h via 3-hour Extended Infusion (CrCl 33 mL/min, 30–50 band; 500 mg q12h applies only below CrCl 30).\n3. Continue Enoxaparin VTE prophylaxis 40 mg SC q24h with bleeding/anti-Xa monitoring (CrCl 33 mL/min; reduction to 30 mg q24h applies only below CrCl 30).\n4. Restart Atorvastatin 40 mg PO qHS; keep Metformin and Warfarin held during acute ICU AKI.',
       monitoringParameters: 'Daily SCr, BUN, Urine Output (hourly), Serum K+ (target 4.0–4.8 mEq/L), Vancomycin TDM levels, WBC & fever curve, 48–72h Sputum/Blood Culture sensitivities for antibiotic de-escalation.'
     },
     activeMedications: [
@@ -136,7 +144,7 @@ export const INITIAL_PATIENTS: Patient[] = [
         isHighAlert: true,
         requiresRenalAdjustment: true,
         requiresTDM: true,
-        notes: 'CrCl is 28.5 mL/min — Standard q12h causes high Nephrotoxicity & accumulation risk!'
+        notes: 'CrCl is 33 mL/min — Standard q12h causes high Nephrotoxicity & accumulation risk!'
       },
       {
         id: 'med-102',
@@ -144,11 +152,11 @@ export const INITIAL_PATIENTS: Patient[] = [
         genericName: 'Meropenem IV',
         dose: '1000 mg',
         route: 'IV Infusion',
-        frequency: 'Every 8 hours (q8h) [Adjust to 500 mg q12h Extended Infusion]',
+        frequency: 'Every 8 hours (q8h) [Adjust to 1000 mg q12h Extended Infusion]',
         startDate: '2026-10-09',
         indication: 'Pseudomonas aeruginosa / MDR Gram-Negative Coverage',
         requiresRenalAdjustment: true,
-        notes: 'Dose must be reduced to 500 mg IV q12h (3h Extended Infusion) for CrCl < 30 mL/min'
+        notes: 'Renal adjustment at CrCl 33 mL/min (30–50 band): 1000 mg IV q12h (3h Extended Infusion); 500 mg q12h applies only below CrCl 30 mL/min'
       },
       {
         id: 'med-103',
@@ -173,7 +181,7 @@ export const INITIAL_PATIENTS: Patient[] = [
         indication: 'VTE Prophylaxis',
         isHighAlert: true,
         requiresRenalAdjustment: true,
-        notes: 'Renal dose adjustment required: 30 mg SC q24h or switch to UFH IV/SC when CrCl < 30 mL/min'
+        notes: 'CrCl 33 mL/min (30–50 band): monitor bleeding/anti-Xa on treatment doses; prophylaxis reduction to 30 mg SC q24h applies only below CrCl 30 mL/min'
       },
       {
         id: 'med-105',
@@ -263,7 +271,7 @@ export const INITIAL_PATIENTS: Patient[] = [
       inr: 1.0,
       troponin: '1,420 ng/L (Peak post-NSTEMI, trending down)',
       bnp: 'NT-proBNP: 2,850 pg/mL',
-      crcl: 68.2
+      crcl: derivedCrCl(54, 64, 0.9, 'female'), // = 72 mL/min
     },
     caseReport: {
       historySourceAndReliability: 'المريضة نفسها وتقرير قسطرة القلب التداخلية (موثوق تماماً - Highly Reliable)',
@@ -421,7 +429,7 @@ export const INITIAL_PATIENTS: Patient[] = [
       hgb: 11.4,
       platelets: 92,
       inr: 1.6,
-      crcl: 64.0
+      crcl: derivedCrCl(72, 85, 1.2, 'male'), // = 67 mL/min
     },
     caseReport: {
       historySourceAndReliability: 'ابنه المرافق وملف عيادة أمراض الكبد (موثوق؛ المريض كان يعاني من تشوش ذهني بسيط عند الدخول وتحسن الآن)',
@@ -559,7 +567,7 @@ export const INITIAL_PATIENTS: Patient[] = [
       hgb: 13.1,
       platelets: 265,
       inr: 1.0,
-      crcl: 98.0
+      crcl: derivedCrCl(42, 70, 0.7, 'female'), // = 116 mL/min
     },
     caseReport: {
       historySourceAndReliability: 'المريضة نفسها وسجل العمليات الجراحية (موثوق - Reliable)',
@@ -657,7 +665,7 @@ export const INITIAL_INTERVENTIONS: ClinicalIntervention[] = [
     date: '2026-10-12',
     drpType: 'dosage_too_high',
     medicationInvolved: 'Vancomycin IV',
-    clinicalIssue: 'جرعة Vancomycin IV الحالية (1000 mg IV q12h) مرتفعة جداً لأن CrCl للمريض 28.5 mL/min مع وجود Acute Kidney Injury (AKI).',
+    clinicalIssue: 'جرعة Vancomycin IV الحالية (1000 mg IV q12h) مرتفعة جداً لأن CrCl للمريض 33 mL/min مع وجود Acute Kidney Injury (AKI).',
     proposedRecommendation: 'تعديل Maintenance Dose إلى 1000 mg IV q24h مع سحب Pre-dose Trough Level أو تطبيق Bayesian Two-Point TDM لاستهداف AUC24/MIC بين 400–600 mg·h/L.',
     rationale: 'تراكم Vancomycin يرفع خطر Nephrotoxicity الحاد ويفاقم AKI (ACCP Pharmacotherapy 2026 Vol. 2, Pharmacokinetics pp. 2-323 to 2-362).',
     severity: 'high',
@@ -680,8 +688,8 @@ export const INITIAL_INTERVENTIONS: ClinicalIntervention[] = [
     date: '2026-10-12',
     drpType: 'renal_dose_adjustment',
     medicationInvolved: 'Meropenem IV',
-    clinicalIssue: 'دواء Meropenem IV موصوف بجرعة 1000 mg IV q8h، بينما يستلزم Renal Dose Adjustment إلى 500 mg IV q12h لأن CrCl < 30 mL/min.',
-    proposedRecommendation: 'تخفيض جرعة Meropenem إلى 500 mg IV q12h عبر Extended Infusion على مدار 3 ساعات لتعظيم %fT>MIC.',
+    clinicalIssue: 'دواء Meropenem IV موصوف بجرعة 1000 mg IV q8h، بينما يستلزم Renal Dose Adjustment إلى 1000 mg IV q12h لأن CrCl 33 mL/min (نطاق 30–50).',
+    proposedRecommendation: 'تعديل جرعة Meropenem إلى 1000 mg IV q12h عبر Extended Infusion على مدار 3 ساعات لتعظيم %fT>MIC (جرعة 500 mg q12h تخص CrCl < 30 فقط).',
     rationale: 'منع تراكم Beta-Lactam وتجنب Neurotoxicity / Seizures مع الحفاظ على الفعالية القاتلة للبكتيريا ضد Pseudomonas (ACCP 2026 Vol. 1 ID pp. 1-193 & Vol. 2 Nephrology pp. 2-275).',
     severity: 'high',
     pharmacist: 'Dr. خالد الشورماني',
@@ -752,7 +760,7 @@ export const INITIAL_DISCREPANCIES: ReconciliationDiscrepancy[] = [
     hospitalOrder: 'Held on Admission (Intentional Hold)',
     clinicalSignificance: 'major',
     clarificationStatus: 'intentional',
-    pharmacistAction: 'Intentional Hold بسبب Acute Kidney Injury (CrCl 28.5 mL/min < 30 mL/min) لتجنب خطر Lactic Acidosis؛ تم استبداله بـ Inpatient Basal-Bolus Insulin.'
+    pharmacistAction: 'Intentional Hold بسبب Acute Kidney Injury (CrCl 33 mL/min، نطاق 30–50 مع AKI حاد) لتجنب خطر Lactic Acidosis؛ تم استبداله بـ Inpatient Basal-Bolus Insulin. (المنع المطلق للميتفورمين عند CrCl < 30 لا ينطبق هنا.)'
   },
   {
     id: 'rec-2',
@@ -785,9 +793,9 @@ export const CLINICAL_CASES: ClinicalCase[] = [
     titleEn: 'Vancomycin Dosing Optimization & AUC/MIC TDM in ICU Patient with AKI',
     ward: 'ICU',
     difficulty: 'Intermediate',
-    summary: 'مريض 68 سنة (الوزن 78 kg) منوم في الـ ICU بتشخيص Severe HAP مع ارتفاع SCr إلى 2.4 mg/dL (CrCl ~ 28.5 mL/min). وُصف له Vancomycin 1000 mg IV q12h.',
+    summary: 'مريض 68 سنة (الوزن 78 kg) منوم في الـ ICU بتشخيص Severe HAP مع ارتفاع SCr إلى 2.4 mg/dL (CrCl ~ 33 mL/min). وُصف له Vancomycin 1000 mg IV q12h.',
     patientBrief: 'ذكر، 68 سنة، يعاني من Fever و Leukocytosis (WBC 16.4 ×10³/µL) مع Acute-on-Chronic Kidney Injury.',
-    vitalsAndLabs: 'BP: 110/70 | HR: 95 | SCr: 2.4 mg/dL | BUN: 48 | K+: 5.3 mEq/L | CrCl: 28.5 mL/min',
+    vitalsAndLabs: 'BP: 110/70 | HR: 95 | SCr: 2.4 mg/dL | BUN: 48 | K+: 5.3 mEq/L | CrCl: 33 mL/min',
     currentRegimen: ['Vancomycin 1000 mg IV q12h', 'Meropenem 1000 mg IV q8h'],
     question: 'بصفتك الـ Clinical Pharmacist في جولة الـ ICU، ما هو التدخل الإكلينيكي (DRP Intervention) الأدق والأكثر أماناً؟',
     options: [
@@ -799,9 +807,9 @@ export const CLINICAL_CASES: ClinicalCase[] = [
       },
       {
         id: 'opt-2',
-        text: 'إعطاء Loading Dose 20–25 mg/kg، ثم تعديل الـ Maintenance Interval إلى 1000 mg IV q24h–q48h مع سحب TDM لاستهداف AUC24/MIC 400–600 mg·h/L.',
+        text: 'إعطاء Loading Dose 20–25 mg/kg، ثم تعديل الـ Maintenance Interval إلى q12h–q24h مع سحب TDM لاستهداف AUC24/MIC 400–600 mg·h/L.',
         isCorrect: true,
-        explanation: 'صحيح (ASHP/IDSA/ACCP 2026): في حالات CrCl < 30 mL/min ينخفض الـ Renal Clearance لـ Vancomycin بشدة ويجب مباعدة الـ Dosing Interval مع مراقبة TDM.'
+        explanation: 'صحيح (ASHP/IDSA/ACCP 2026): عند CrCl 33 mL/min (نطاق 30–50) ينخفض الـ Renal Clearance لـ Vancomycin ويجب ضبط الـ Dosing Interval مع مراقبة AUC/TDM.'
       },
       {
         id: 'opt-3',

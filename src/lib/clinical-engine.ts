@@ -153,6 +153,42 @@ const DRUG_CLASSES: Record<string, string[]> = {
     "co-trimoxazole",
     "cotrimoxazole",
   ],
+  // H7: classes the allergy engine needs so class-based matching covers
+  // cephalosporins, carbapenems, opioids and aspirin/NSAID sensitivity
+  // instead of the old hard-coded substring checks in analyzePatientSafety.
+  cephalosporin: [
+    "cefazolin",
+    "cephalexin",
+    "cefuroxime",
+    "ceftriaxone",
+    "cefotaxime",
+    "ceftazidime",
+    "cefepime",
+    "ceftaroline",
+    "cefiderocol",
+  ],
+  carbapenem: ["meropenem", "imipenem", "ertapenem", "doripenem"],
+  opioid: [
+    "morphine",
+    "oxycodone",
+    "hydromorphone",
+    "fentanyl",
+    "codeine",
+    "tramadol",
+    "pethidine",
+    "meperidine",
+  ],
+  nsaid_aspirin: [
+    "aspirin",
+    "ibuprofen",
+    "naproxen",
+    "diclofenac",
+    "ketorolac",
+    "indomethacin",
+    "meloxicam",
+    "celecoxib",
+    "etoricoxib",
+  ],
 };
 
 const DUPLICATION_CLASSES = [
@@ -183,19 +219,43 @@ const HIGH_ALERT_DEFAULT = [
   "potassium chloride",
 ];
 
-const ALLERGY_ALIASES: Record<string, string> = {
-  penicillin: "penicillin",
-  penicillins: "penicillin",
-  "beta-lactam": "penicillin",
-  sulfa: "sulfonamide_antibiotic",
-  sulfonamide: "sulfonamide_antibiotic",
-  sulfonamides: "sulfonamide_antibiotic",
+const ALLERGY_ALIASES: Record<string, string[]> = {
+  penicillin: ["penicillin"],
+  penicillins: ["penicillin"],
+  // "beta-lactam" as an allergy entry covers every beta-lactam class the
+  // engine knows — previously it silently mapped to penicillins only, so a
+  // cephalosporin or carbapenem order raised no alert.
+  "beta-lactam": ["penicillin", "cephalosporin", "carbapenem"],
+  "beta lactam": ["penicillin", "cephalosporin", "carbapenem"],
+  cephalosporin: ["cephalosporin"],
+  cephalosporins: ["cephalosporin"],
+  carbapenem: ["carbapenem"],
+  carbapenems: ["carbapenem"],
+  sulfa: ["sulfonamide_antibiotic"],
+  sulfonamide: ["sulfonamide_antibiotic"],
+  sulfonamides: ["sulfonamide_antibiotic"],
+  aspirin: ["nsaid_aspirin"],
+  nsaid: ["nsaid_aspirin"],
+  nsaids: ["nsaid_aspirin"],
+  morphine: ["opioid"],
+  opioid: ["opioid"],
+  opioids: ["opioid"],
 };
+
+/** Name-boundary match: "piperacillin" must match "piperacillin-tazobactam". */
+function nameMatches(normalizedName: string, member: string): boolean {
+  return (
+    normalizedName === member ||
+    normalizedName.startsWith(`${member} `) ||
+    normalizedName.startsWith(`${member}-`) ||
+    normalizedName.startsWith(`${member}/`)
+  );
+}
 
 export function drugClassesOf(name: string): string[] {
   const n = normalizeDrugName(name);
   return Object.entries(DRUG_CLASSES)
-    .filter(([, members]) => members.some((m) => n === m || n.startsWith(`${m} `)))
+    .filter(([, members]) => members.some((m) => nameMatches(n, m)))
     .map(([cls]) => cls);
 }
 
@@ -366,9 +426,9 @@ const INTERACTION_RULES: InteractionRule[] = [
 function matches(drugNames: string[], key: string): string[] {
   if (key.startsWith("class:")) {
     const members = DRUG_CLASSES[key.slice(6)] ?? [];
-    return drugNames.filter((n) => members.some((m) => n === m || n.startsWith(`${m} `)));
+    return drugNames.filter((n) => members.some((m) => nameMatches(n, m)));
   }
-  return drugNames.filter((n) => n === key || n.startsWith(`${key} `));
+  return drugNames.filter((n) => nameMatches(n, key));
 }
 
 export function findInteractions(medicationNames: string[]): DrugRelatedProblem[] {
@@ -474,24 +534,37 @@ export function detectDrugRelatedProblems(
       })
     );
 
-  // Allergies: exact name or class (cross-reactivity is NOT evaluated).
+  // Allergies: exact name or class (cross-reactivity is NOT evaluated here;
+  // analyzePatientSafety adds the penicillin/cephalosporin notice).
   for (const rawAllergy of patient.allergies) {
     const allergy = normalizeDrugName(rawAllergy);
     if (!allergy || ["nkda", "none", "no known allergies", "nka"].includes(allergy)) continue;
-    const cls = ALLERGY_ALIASES[allergy] ?? (DRUG_CLASSES[allergy] ? allergy : undefined);
-    const hit = names.find(
+    const classes =
+      ALLERGY_ALIASES[allergy] ?? (DRUG_CLASSES[allergy] ? [allergy] : undefined);
+    const hits = names.filter(
       (n) =>
-        n === allergy ||
-        n.startsWith(`${allergy} `) ||
-        (cls && matches([n], `class:${cls}`).length > 0)
+        nameMatches(n, allergy) ||
+        (classes?.some((cls) => matches([n], `class:${cls}`).length > 0) ?? false)
     );
-    if (hit) {
+    if (hits.length > 0) {
+      for (const hit of hits) {
+        problems.push({
+          code: "CONTRAINDICATION",
+          severity: "high",
+          title: "Allergy conflict",
+          detail: `${hit} matches the documented allergy "${rawAllergy.trim()}". Reconcile before dispensing/administration.`,
+          rule: "allergy-match",
+        });
+      }
+    } else if (!classes) {
+      // Unknown allergen: the engine cannot classify it, so it must say so
+      // instead of silently reporting no allergy problem (unknown ≠ safe).
       problems.push({
-        code: "CONTRAINDICATION",
-        severity: "high",
-        title: "Allergy conflict",
-        detail: `${hit} matches the documented allergy "${rawAllergy.trim()}". Reconcile before dispensing/administration.`,
-        rule: "allergy-match",
+        code: "MONITORING",
+        severity: "medium",
+        title: "Allergy not recognised by class engine",
+        detail: `Documented allergy "${rawAllergy.trim()}" is not in the allergy class table and matched no prescribed drug by name. Verify manually against every order — absence of an alert here is not evidence of safety.`,
+        rule: "allergy-unknown",
       });
     }
   }
@@ -822,7 +895,7 @@ export function calculateChildPugh(
       classGrade: "A",
       mortality1Year: "100% 1-year survival (Mild impairment)",
       doseRecommendation:
-        "Normal or mild dosage adjustment for hepatically metabolized drugs.",
+        "No universal hepatic dose reduction applies. Check the drug-specific hepatic dosing in the drug reference before prescribing.",
     };
   } else if (score <= 9) {
     return {
@@ -830,7 +903,7 @@ export function calculateChildPugh(
       classGrade: "B",
       mortality1Year: "80% 1-year survival (Moderate impairment)",
       doseRecommendation:
-        "Reduce dose by 25% to 50% for high first-pass clearance drugs; avoid sedatives and hepatotoxins.",
+        "No universal percentage reduction applies in Child-Pugh B. Use the drug-specific hepatic dose factor from the drug reference (high first-pass drugs are affected most); avoid sedatives and hepatotoxins.",
     };
   } else {
     return {
@@ -838,7 +911,7 @@ export function calculateChildPugh(
       classGrade: "C",
       mortality1Year: "45% 1-year survival (Severe hepatic dysfunction)",
       doseRecommendation:
-        "Significant dose reduction (50% or more); contraindicated for many hepatic drugs; strict TDM.",
+        "No universal percentage reduction applies in Child-Pugh C. Many hepatically cleared drugs need major drug-specific reduction or avoidance — check the drug reference for each agent; strict TDM where applicable.",
     };
   }
 }
@@ -868,6 +941,23 @@ export function convertOpioid(
     equivalentDose: Math.round(targetRaw * 10) / 10,
     adjustedForTolerance: Math.round(adjusted * 10) / 10,
   };
+}
+
+/**
+ * H8: the one CrCl value for a patient — always derived from the validated
+ * Cockcroft–Gault function, never read from a stored labs.crcl that can
+ * contradict the inputs. Returns null for implausible inputs (unknown,
+ * never a fabricated number).
+ */
+export function patientCrCl(patient: Patient): number | null {
+  const result = calculateCrCl(
+    patient.age,
+    patient.weight,
+    patient.height,
+    patient.gender,
+    patient.labs.serumCreatinine
+  );
+  return result === null ? null : result.crcl;
 }
 
 export function analyzePatientSafety(patient: Patient): PatientSafetyReport {
@@ -902,48 +992,54 @@ export function analyzePatientSafety(patient: Patient): PatientSafetyReport {
     warnings.push(RENAL_NOT_ASSESSED_WARNING);
   }
 
-  patient.allergies.forEach((allergy) => {
-    const lowerAllergy = allergy.toLowerCase();
-    meds.forEach((med) => {
-      const lowerName = (med.name + " " + med.genericName).toLowerCase();
-      if (
-        lowerAllergy.includes("penicillin") &&
-        (lowerName.includes("penicillin") ||
-          lowerName.includes("amoxicillin") ||
-          lowerName.includes("ampicillin") ||
-          lowerName.includes("augmentin"))
-      ) {
-        allergyWarnings.push(
-          `⚠️ True IgE Allergy Alert: المريض لديه حساسية موثقة لـ ${allergy} وتم وصف ${med.name}!`
-        );
-      }
-      if (
-        lowerAllergy.includes("penicillin") &&
-        (lowerName.includes("ceftriaxone") ||
-          lowerName.includes("cefepime") ||
-          lowerName.includes("cefazolin"))
-      ) {
+  // H7: allergy alerts come from the class-based engine
+  // (detectDrugRelatedProblems) — the old hard-coded substring checks here
+  // missed piperacillin, sulfa and cephalosporin allergy entries and could
+  // contradict the engine. One engine, one set of alerts.
+  const allergyProblems = detectDrugRelatedProblems(
+    meds.map((med) => ({ name: `${med.genericName} ${med.name}` })),
+    {
+      egfr: crcl,
+      allergies: patient.allergies,
+      diagnoses: patient.diagnoses ?? [],
+    }
+  ).filter((pr) => pr.rule === "allergy-match" || pr.rule === "allergy-unknown");
+  for (const problem of allergyProblems) {
+    if (problem.rule === "allergy-match") {
+      allergyWarnings.push(`⚠️ Allergy Alert: ${problem.detail}`);
+    } else {
+      warnings.push(`⚠️ ${problem.title}: ${problem.detail}`);
+    }
+  }
+  // Penicillin ↔ cephalosporin cross-reactivity notice (not a direct class
+  // match): kept as an explicit warning so the reaction type is checked.
+  const allergyText = patient.allergies.map((a) => normalizeDrugName(a));
+  const hasPenicillinAllergy = allergyText.some(
+    (a) => a.includes("penicillin") || a === "beta-lactam" || a === "beta lactam"
+  );
+  const hasCephalosporinAllergy = allergyText.some((a) => a.includes("cephalosporin"));
+  if (hasPenicillinAllergy && !allergyText.some((a) => a.startsWith("beta"))) {
+    meds
+      .filter((med) =>
+        drugClassesOf(`${med.genericName} ${med.name}`).includes("cephalosporin")
+      )
+      .forEach((med) => {
         warnings.push(
           `Beta-Lactam Cross-Reactivity Notice: حساسية Penicillin مع وصف Cephalosporin (${med.name}) — تحقق من نوع التفاعل السابق (IgE Anaphylaxis vs Delayed Rash).`
         );
-      }
-      if (
-        lowerAllergy.includes("aspirin") &&
-        (lowerName.includes("aspirin") ||
-          lowerName.includes("ibuprofen") ||
-          lowerName.includes("ketorolac"))
-      ) {
-        allergyWarnings.push(
-          `⚠️ NSAID / Aspirin Cross-Sensitivity Alert: تم وصف ${med.name} لمريض يعاني من ${allergy}!`
+      });
+  }
+  if (hasCephalosporinAllergy) {
+    meds
+      .filter((med) =>
+        drugClassesOf(`${med.genericName} ${med.name}`).includes("penicillin")
+      )
+      .forEach((med) => {
+        warnings.push(
+          `Beta-Lactam Cross-Reactivity Notice: حساسية Cephalosporin مع وصف Penicillin (${med.name}) — تحقق من نوع التفاعل السابق (IgE Anaphylaxis vs Delayed Rash).`
         );
-      }
-      if (lowerAllergy.includes("morphine") && lowerName.includes("morphine")) {
-        allergyWarnings.push(
-          `⚠️ Opioid Allergy / Intolerance Alert: تم وصف ${med.name} لمريض مسجل لديه تحسس من Morphine.`
-        );
-      }
-    });
-  });
+      });
+  }
 
   meds.forEach((med) => {
     const lowerName = (med.name + " " + med.genericName).toLowerCase();
