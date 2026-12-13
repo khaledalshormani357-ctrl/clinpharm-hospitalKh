@@ -24,15 +24,18 @@ import { useClinicalKnowledgeGraph } from '../hooks/useClinicalKnowledgeGraph';
 import { useTopicHistory } from '../hooks/useTopicHistory';
 import { clinicalTopicHash } from '../lib/knowledgeGraph/topicRoutes';
 import { ClinicalEmptyState, ClinicalPanel } from './ui/clinical';
+import { CALCULATOR_SHORT_LABELS, CalculatorTabId } from './workspace/CalculatorsPanel';
 
 interface Props {
   lang: Language;
   patients: Patient[];
   onNavigate: (tab: AppTab) => void;
   onOpenPatient: (patient: Patient) => void;
+  /** Deep-link: open calculators page with this calculator selected. */
+  onOpenCalculator?: (id: CalculatorTabId) => void;
 }
 
-export function ClinicalHomePage({ lang, patients, onNavigate, onOpenPatient }: Props) {
+export function ClinicalHomePage({ lang, patients, onNavigate, onOpenPatient, onOpenCalculator }: Props) {
   const isArabic = lang === 'ar';
   const { catalog, search } = useClinicalKnowledgeGraph();
   const { recentTopics } = useTopicHistory();
@@ -225,6 +228,24 @@ export function ClinicalHomePage({ lang, patients, onNavigate, onOpenPatient }: 
           );
         })}
       </div>
+
+      {/* Calculator deep-link chips: open the exact calculator, not just
+          the calculators page (previously the chip opened the page and
+          left the default calculator selected). */}
+      {onOpenCalculator && (
+        <div className="flex flex-wrap gap-2" aria-label={isArabic ? 'حاسبات سريعة' : 'Quick calculators'}>
+          {(['crcl', 'vanco', 'childpugh', 'opioid'] as CalculatorTabId[]).map(id => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onOpenCalculator(id)}
+              className="min-h-11 rounded-[var(--clinical-radius-pill,999px)] border border-clinical-border bg-clinical-surface px-4 py-2 text-sm font-semibold text-clinical-text shadow-clinical transition-colors hover:border-clinical-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-focus"
+            >
+              {isArabic ? CALCULATOR_SHORT_LABELS[id]?.ar ?? id : CALCULATOR_SHORT_LABELS[id]?.en ?? id}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Recently viewed topics */}
       <ClinicalPanel title={isArabic ? 'شوهد مؤخرًا' : 'Recently viewed'} className="rounded-[var(--clinical-radius-card,16px)]">

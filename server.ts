@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 import crypto from 'crypto';
 import express from 'express';
 import fs from 'fs';
@@ -212,6 +212,41 @@ function getServerApiTokenFromRequest(
   return null;
 }
 
+
+// Failed-auth limiter: only FAILED attempts count, per IP, so credential
+// guessing is throttled without letting an unauthenticated caller exhaust
+// the authenticated bucket. Env: CLINPHARM_FAILED_AUTH_RATE_LIMIT_MAX
+// (default 30 per window). A successful auth clears the bucket.
+const failedAuthBuckets = new Map<string, { count: number; resetAt: number }>();
+function failedAuthRateLimitMax(): number {
+  const raw = Number(process.env.CLINPHARM_FAILED_AUTH_RATE_LIMIT_MAX || 0);
+  return raw > 0 ? raw : 30;
+}
+function failedAuthBucket(req: express.Request) {
+  const key = req.ip || 'unknown';
+  const now = Date.now();
+  let bucket = failedAuthBuckets.get(key);
+  if (!bucket || bucket.resetAt <= now) {
+    bucket = { count: 0, resetAt: now + apiRateLimitWindowMs() };
+    failedAuthBuckets.set(key, bucket);
+  }
+  return { key, bucket };
+}
+
+// Zip-slip guard: archive entry names must stay inside the extract dir.
+// Rejects absolute paths, drive letters, backslashes and any `..` segment.
+export function isSafeZipEntryName(name: string): boolean {
+  if (!name || name.includes('\\') || name.startsWith('/')) return false;
+  if (/^[a-zA-Z]:/.test(name)) return false;
+  return !name.split('/').some(seg => seg === '..');
+}
+export function assertSafeZipEntries(names: string[]): void {
+  const bad = names.filter(n => !isSafeZipEntryName(n));
+  if (bad.length > 0) {
+    throw new Error(`Refusing to extract zip with unsafe entry names: ${bad.slice(0, 3).join(', ')}`);
+  }
+}
+
 function requireApiAuth(
   req: express.Request,
   res: express.Response,
@@ -227,14 +262,27 @@ function requireApiAuth(
     });
     return;
   }
+  const { key, bucket } = failedAuthBucket(req);
+  if (bucket.count >= failedAuthRateLimitMax()) {
+    const retryAfterSeconds = Math.max(1, Math.ceil((bucket.resetAt - Date.now()) / 1000));
+    res.setHeader('Retry-After', String(retryAfterSeconds));
+    res.status(429).json({
+      error: 'Too many failed authentication attempts.',
+      code: 'RATE_LIMITED',
+      retryAfterSeconds
+    });
+    return;
+  }
   const presented = getServerApiTokenFromRequest(req);
   if (!presented || !constantTimeEqual(presented, configuredToken)) {
+    bucket.count += 1;
     res.status(401).json({
       error: 'Unauthorized: a valid server API token is required.',
       code: 'UNAUTHORIZED'
     });
     return;
   }
+  failedAuthBuckets.delete(key);
   next();
 }
 
@@ -1351,12 +1399,16 @@ export async function ensureServerVaultSeeded(): Promise<void> {
           fs.writeFileSync(zipPath, zipBuffer);
           fs.rmSync(extractDir, { recursive: true, force: true });
           fs.mkdirSync(extractDir, { recursive: true });
-          execSync(`unzip -q "${zipPath}" -d "${extractDir}"`);
+          const entryNames = execFileSync('unzip', ['-Z1', zipPath], { encoding: 'utf8' })
+            .split('\n').map(n => n.trim()).filter(Boolean);
+          assertSafeZipEntries(entryNames);
+          execFileSync('unzip', ['-q', '-o', zipPath, '-d', extractDir]);
 
           const findPdfs = (dir: string): string[] => {
             const out: string[] = [];
             for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
               const p = path.join(dir, entry.name);
+              if (entry.isSymbolicLink()) continue;
               if (entry.isDirectory()) out.push(...findPdfs(p));
               else if (entry.name.toLowerCase().endsWith('.pdf')) out.push(p);
             }
