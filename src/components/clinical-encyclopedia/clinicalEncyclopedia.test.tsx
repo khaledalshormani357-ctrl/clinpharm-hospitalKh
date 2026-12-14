@@ -83,7 +83,8 @@ describe('clinical encyclopedia route and repository', () => {
 });
 
 describe('topic drawer and history', () => {
-  it('exposes all current topics in RTL and closes the mobile drawer with Escape', async () => {
+  // Renders the full topic catalog in jsdom; explicit budget (see page test below).
+  it('exposes all current topics in RTL and closes the mobile drawer with Escape', { timeout: 20_000 }, async () => {
     const close = vi.fn();
     const trigger = document.createElement('button');
     trigger.id = 'drawer-trigger-test';
@@ -144,7 +145,10 @@ describe('topic drawer and history', () => {
 });
 
 describe('clinical encyclopedia page', () => {
-  it('renders the current local topic offline, filters empty sections, and updates a section deep link', async () => {
+  // Full encyclopedia page render over the whole catalog: ~2.6s isolated,
+  // which flakes past vitest's 5s default under parallel suite load.
+  // Explicit per-test budget; assertions unchanged.
+  it('renders the current local topic offline, filters empty sections, and updates a section deep link', { timeout: 20_000 }, async () => {
     const topicRecord = catalog[0];
     const topic = getClinicalTopicMetadata(topicRecord.id)!;
     window.history.replaceState({}, '', clinicalTopicHash(topic.slug));
