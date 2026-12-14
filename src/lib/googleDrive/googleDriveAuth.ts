@@ -32,38 +32,45 @@ export const OAUTH_CLIENT_ID =
   firebaseConfig.oAuthClientId ||
   '983876723590-dtt840p086vkc9lpr93ogt59ppbjisao.apps.googleusercontent.com';
 
-// Review fix (PR #12): the OAuth bridge origins are an EXPLICIT allow-list,
-// not a wildcard. Previously `isAuthorizedFirebaseDomain` accepted ANY
-// hostname ending `.run.app` — any third party's Cloud Run service — and
-// the two bridge origins were hardcoded. Configure the list with
-// `VITE_OAUTH_BRIDGE_ORIGINS` (comma-separated); the older single-origin
-// `VITE_OAUTH_BRIDGE_ORIGIN` is still honoured as a one-entry list. Only
-// when neither is set do the two defaults below apply, so existing
-// deployments keep working.
-const DEFAULT_BRIDGE_ORIGINS = [
-  'https://ais-pre-sr6y5mqqoromsgvakmmu26-177021215798.europe-west2.run.app',
-  'https://ais-dev-sr6y5mqqoromsgvakmmu26-177021215798.europe-west2.run.app'
-];
+// Fail-closed bridge allow-list: origins come ONLY from build-time
+// configuration (`VITE_OAUTH_BRIDGE_ORIGINS`, comma-separated, or the
+// older single-origin `VITE_OAUTH_BRIDGE_ORIGIN`). There are NO hardcoded
+// fallback origins: when neither variable is set the list is empty and
+// the bridge popup refuses to open, instead of silently trusting a
+// baked-in Cloud Run host. Entries are validated and normalized to bare
+// origins — https only (http allowed for localhost development), no
+// userinfo, path, query or fragment — and invalid entries are dropped.
+function normalizeBridgeOrigin(raw: string): string | null {
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.username || parsed.password) return null;
+    if (parsed.pathname !== '/' && parsed.pathname !== '') return null;
+    if (parsed.search || parsed.hash) return null;
+    const host = parsed.hostname.toLowerCase();
+    const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+    if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLocal)) {
+      return null;
+    }
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
 
 export function getAuthorizedBridgeOrigins(): string[] {
   const list = (import.meta.env?.VITE_OAUTH_BRIDGE_ORIGINS as string | undefined)?.trim();
-  if (list) {
-    return list
-      .split(',')
-      .map(o => o.trim())
-      .filter(Boolean);
-  }
   const single = (import.meta.env?.VITE_OAUTH_BRIDGE_ORIGIN as string | undefined)?.trim();
-  if (single) return [single];
-  return [...DEFAULT_BRIDGE_ORIGINS];
+  const rawEntries = list ? list.split(',') : single ? [single] : [];
+  const normalized = rawEntries
+    .map(entry => normalizeBridgeOrigin(entry))
+    .filter((origin): origin is string => origin !== null);
+  return [...new Set(normalized)];
 }
 
 export const AUTHORIZED_BRIDGE_ORIGINS = getAuthorizedBridgeOrigins();
 
-export const AUTHORIZED_BRIDGE_ORIGIN = AUTHORIZED_BRIDGE_ORIGINS[0];
-
-export const AUTHORIZED_DEV_BRIDGE_ORIGIN =
-  AUTHORIZED_BRIDGE_ORIGINS[1] ?? AUTHORIZED_BRIDGE_ORIGINS[0];
+// Undefined when no bridge is configured: callers must fail closed.
+export const AUTHORIZED_BRIDGE_ORIGIN: string | undefined = AUTHORIZED_BRIDGE_ORIGINS[0];
 
 function isExplicitBridgeOrigin(origin: string): boolean {
   return getAuthorizedBridgeOrigins().includes(origin);
@@ -161,13 +168,25 @@ export const initAuth = (
   });
 };
 
-// Review fix (PR #12): Firebase's OWN domains only. A `*.run.app` host
-// is deliberately NOT accepted here any more: any third party can deploy
-// a Cloud Run service, so a run.app origin is trusted only when it is
-// explicitly listed in the bridge allow-list
-// (getAuthorizedBridgeOrigins()), never by wildcard.
+// This project's OWN Firebase domains only — never a wildcard. Any
+// third party can register a `*.firebaseapp.com` / `*.web.app` site, so
+// only the configured authDomain host and this project's two default
+// Firebase hosts are trusted.
+function ownFirebaseHosts(): string[] {
+  const hosts = new Set<string>();
+  const authDomain = (firebaseConfig.authDomain || '').trim().toLowerCase();
+  if (authDomain) hosts.add(authDomain);
+  const projectId = (firebaseConfig.projectId || '').trim().toLowerCase();
+  if (projectId) {
+    hosts.add(`${projectId}.firebaseapp.com`);
+    hosts.add(`${projectId}.web.app`);
+  }
+  return [...hosts];
+}
+
 export function isAuthorizedFirebaseDomain(hostname: string): boolean {
-  return hostname.endsWith('.firebaseapp.com') || hostname.endsWith('.web.app');
+  if (!hostname) return false;
+  return ownFirebaseHosts().includes(hostname.trim().toLowerCase());
 }
 
 /**
@@ -187,6 +206,7 @@ export function validateBridgeCallerOrigin(rawCaller: string | null | undefined)
 
   try {
     const parsed = new URL(trimmed);
+    if (parsed.username || parsed.password) return null;
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
       return null;
     }
@@ -195,9 +215,10 @@ export function validateBridgeCallerOrigin(rawCaller: string | null | undefined)
       host === 'localhost' ||
       host === '127.0.0.1' ||
       host === '[::1]';
+    // Exact project Pages host only — any other *.github.io site is a
+    // third party and must not receive an OAuth token via postMessage.
     const isGitHubPages =
-      parsed.protocol === 'https:' &&
-      (host === 'khaledalshormani357-ctrl.github.io' || host.endsWith('.github.io'));
+      parsed.protocol === 'https:' && host === 'khaledalshormani357-ctrl.github.io';
     // Review fix (PR #12): a Cloud Run origin counts only when it is on
     // the explicit bridge allow-list — never by a `.run.app` wildcard.
     const isAuthorizedCloud =
@@ -254,8 +275,13 @@ export function generateOAuthStateNonce(): string {
 export function buildAuthorizedBridgeUrl(
   callerOrigin: string,
   state?: string,
-  bridgeOrigin: string = AUTHORIZED_BRIDGE_ORIGIN
+  bridgeOrigin: string | undefined = AUTHORIZED_BRIDGE_ORIGIN
 ): string {
+  if (!bridgeOrigin) {
+    throw new Error(
+      'OAuth bridge is not configured: set VITE_OAUTH_BRIDGE_ORIGINS at build time. / لم يُهيَّأ وسيط OAuth: اضبط VITE_OAUTH_BRIDGE_ORIGINS وقت البناء.'
+    );
+  }
   const cleanBase = bridgeOrigin.replace(/\/+$/, '');
   const params = new URLSearchParams();
   params.set('drive_oauth_bridge', '1');
@@ -402,13 +428,15 @@ async function checkBridgeServiceReachable(bridgeOrigin: string): Promise<boolea
 }
 
 async function signInViaAuthorizedBridgePopup(): Promise<string> {
+  if (!AUTHORIZED_BRIDGE_ORIGIN) {
+    throw new Error(
+      'خدمة وسيط Google OAuth غير مهيأة في هذا البناء (VITE_OAUTH_BRIDGE_ORIGINS غير مضبوط)، فلا تُفتح نافذة وسيط. أضف نطاق التطبيق في Firebase Authorized Domains أو استخدم الاستيراد المباشر بالرابط. / OAuth bridge is not configured in this build (VITE_OAUTH_BRIDGE_ORIGINS unset); refusing to open a bridge popup.'
+    );
+  }
+  const bridgeOrigin = AUTHORIZED_BRIDGE_ORIGIN;
   return new Promise<string>((resolve, reject) => {
     const state = generateOAuthStateNonce();
-    const bridgeUrl = buildAuthorizedBridgeUrl(
-      window.location.origin,
-      state,
-      AUTHORIZED_BRIDGE_ORIGIN
-    );
+    const bridgeUrl = buildAuthorizedBridgeUrl(window.location.origin, state, bridgeOrigin);
     const width = 520;
     const height = 640;
     const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2));
@@ -466,7 +494,7 @@ async function signInViaAuthorizedBridgePopup(): Promise<string> {
     window.addEventListener('message', onMessage);
 
     // Concurrently verify that the Cloud Run bridge host is reachable and not serving a 404 page
-    void checkBridgeServiceReachable(AUTHORIZED_BRIDGE_ORIGIN).then(isReachable => {
+    void checkBridgeServiceReachable(bridgeOrigin).then(isReachable => {
       if (!isReachable && !settled) {
         settled = true;
         cleanup();
@@ -477,7 +505,7 @@ async function signInViaAuthorizedBridgePopup(): Promise<string> {
         }
         reject(
           new Error(
-            `خدمة وسيط Google OAuth على Cloud Run (${AUTHORIZED_BRIDGE_ORIGIN}) غير منشورة حالياً (HTTP 404)، والنطاق الحالي (${window.location.origin}) غير مسجّل في Firebase Authorized Domains. لتفعيل تسجيل الدخول المباشر من هذا النطاق، أضف "${window.location.hostname}" في Firebase Console (Authentication -> Settings -> Authorized domains) أو انشر التطبيق على Cloud Run، أو استخدم الاستيراد المباشر بالرابط أدناه.`
+            `خدمة وسيط Google OAuth على Cloud Run (${bridgeOrigin}) غير منشورة حالياً (HTTP 404)، والنطاق الحالي (${window.location.origin}) غير مسجّل في Firebase Authorized Domains. لتفعيل تسجيل الدخول المباشر من هذا النطاق، أضف "${window.location.hostname}" في Firebase Console (Authentication -> Settings -> Authorized domains) أو انشر التطبيق على Cloud Run، أو استخدم الاستيراد المباشر بالرابط أدناه.`
           )
         );
       }
@@ -533,7 +561,7 @@ export const googleSignIn = async (): Promise<{ user: User; accessToken: string 
     isSigningIn = true;
     const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
 
-    // 1. On authorized Firebase domains (*.firebaseapp.com, *.web.app)
+    // 1. On this project's own Firebase domains
     //    always use Firebase signInWithPopup directly (routes via firebaseapp.com/__/auth/handler
     //    and NEVER triggers Google OAuth Error 400: origin_mismatch).
     //    Review fix (PR #12): *.run.app is NOT in this set any more — a
@@ -544,7 +572,7 @@ export const googleSignIn = async (): Promise<{ user: User; accessToken: string 
       return await signInViaFirebasePopup();
     }
 
-    // 2. For other origins (e.g. localhost, Android Capacitor APK, or *.github.io),
+    // 2. For other origins (e.g. localhost, Android Capacitor APK, GitHub Pages),
     //    check if the developer has added this hostname to Firebase Authorized Domains.
     //    If not, route through the Authorized Cloud Run OAuth Bridge Popup.
     //    Never invoke Google Identity Services initTokenClient directly on unregistered

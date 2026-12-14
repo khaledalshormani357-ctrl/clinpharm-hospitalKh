@@ -6,8 +6,6 @@ import React from 'react';
 import { createApp } from '../../../server';
 import { DriveOAuthBridgeView } from '../../App';
 import {
-  AUTHORIZED_BRIDGE_ORIGIN,
-  AUTHORIZED_DEV_BRIDGE_ORIGIN,
   buildAuthorizedBridgeUrl,
   generateOAuthStateNonce,
   getAuthorizedBridgeOrigins,
@@ -18,12 +16,15 @@ import {
   validateBridgeCallerOrigin,
 } from './googleDriveAuth';
 
+const TEST_BRIDGE_ORIGIN = 'https://clinpharm-bridge.example.run.app';
+
 describe('Google Drive OAuth Bridge & Express Routing Verification Suite', () => {
   let server: Server | null = null;
   let baseUrl = '';
 
   afterEach(async () => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
     if (server) {
       await new Promise<void>((resolve) => server!.close(() => resolve()));
       server = null;
@@ -115,6 +116,7 @@ describe('Google Drive OAuth Bridge & Express Routing Verification Suite', () =>
 
   // Test 6: اختبار تدفق الرسائل بين النافذة الأصلية والنافذة الوسيطة، بما في ذلك رفض الأصول غير المصرح بها
   it('4. validates caller/provider origins strictly, never uses wildcard "*", and rejects unauthorized postMessage origins or mismatched state', () => {
+    vi.stubEnv('VITE_OAUTH_BRIDGE_ORIGINS', TEST_BRIDGE_ORIGIN);
     // Caller origin allowlist validation
     expect(validateBridgeCallerOrigin('https://localhost')).toBe('https://localhost');
     expect(validateBridgeCallerOrigin('http://localhost:3000')).toBe('http://localhost:3000');
@@ -122,7 +124,7 @@ describe('Google Drive OAuth Bridge & Express Routing Verification Suite', () =>
     expect(
       validateBridgeCallerOrigin('https://khaledalshormani357-ctrl.github.io/clinpharm-hospitalKh')
     ).toBe('https://khaledalshormani357-ctrl.github.io');
-    expect(validateBridgeCallerOrigin(AUTHORIZED_BRIDGE_ORIGIN)).toBe(AUTHORIZED_BRIDGE_ORIGIN);
+    expect(validateBridgeCallerOrigin(TEST_BRIDGE_ORIGIN)).toBe(TEST_BRIDGE_ORIGIN);
 
     // Rejects wildcard, untrusted domains, and non-http(s) schemes
     expect(validateBridgeCallerOrigin('*')).toBeNull();
@@ -193,7 +195,7 @@ describe('Google Drive OAuth Bridge & Express Routing Verification Suite', () =>
     // 2. Rejects message from valid origin with mismatched state
     const wrongStateAccepted = handleBridgeWindowMessage(
       {
-        origin: AUTHORIZED_BRIDGE_ORIGIN,
+        origin: TEST_BRIDGE_ORIGIN,
         data: {
           type: 'CLINPHARM_DRIVE_OAUTH_SUCCESS',
           accessToken: 'ya29.valid_token',
@@ -206,10 +208,10 @@ describe('Google Drive OAuth Bridge & Express Routing Verification Suite', () =>
     expect(onSuccess).not.toHaveBeenCalled();
 
     // 3. Accepts message from authorized bridge origin with matching state
-    expect(isAllowedBridgeProviderOrigin(AUTHORIZED_BRIDGE_ORIGIN)).toBe(true);
+    expect(isAllowedBridgeProviderOrigin(TEST_BRIDGE_ORIGIN)).toBe(true);
     const validAccepted = handleBridgeWindowMessage(
       {
-        origin: AUTHORIZED_BRIDGE_ORIGIN,
+        origin: TEST_BRIDGE_ORIGIN,
         data: {
           type: 'CLINPHARM_DRIVE_OAUTH_SUCCESS',
           accessToken: 'ya29.verified_token',
@@ -224,11 +226,12 @@ describe('Google Drive OAuth Bridge & Express Routing Verification Suite', () =>
 
   // Test 7: اختبار عدم تسريب رموز الوصول أو الأسرار إلى السجلات أو عناوين URL
   it('5. never leaks OAuth access tokens or client secrets into bridge URLs or console logs', () => {
+    vi.stubEnv('VITE_OAUTH_BRIDGE_ORIGINS', TEST_BRIDGE_ORIGIN);
     const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     const state = generateOAuthStateNonce();
-    const bridgeUrl = buildAuthorizedBridgeUrl('https://localhost', state);
+    const bridgeUrl = buildAuthorizedBridgeUrl('https://localhost', state, TEST_BRIDGE_ORIGIN);
 
     expect(bridgeUrl).toContain('drive_oauth_bridge=1');
     expect(bridgeUrl).toContain('caller=https%3A%2F%2Flocalhost');
@@ -250,7 +253,7 @@ describe('Google Drive OAuth Bridge & Express Routing Verification Suite', () =>
     expect(allLoggedArgs).not.toContain(sensitiveToken);
   });
 
-  it('6. recognizes authorized Firebase domains (*.firebaseapp.com, *.web.app) to avoid GIS origin_mismatch (Error 400)', () => {
+  it('6. recognizes ONLY this project Firebase domains, never a *.firebaseapp.com/*.web.app wildcard', () => {
     // Review fix (PR #12): *.run.app is NO LONGER accepted by wildcard —
     // any third party can deploy a Cloud Run service, so a run.app origin
     // is trusted only when it is explicitly listed in the bridge
@@ -266,22 +269,35 @@ describe('Google Drive OAuth Bridge & Express Routing Verification Suite', () =>
     ).toBe(false);
     expect(isAuthorizedFirebaseDomain('gen-lang-client-0487905478.firebaseapp.com')).toBe(true);
     expect(isAuthorizedFirebaseDomain('gen-lang-client-0487905478.web.app')).toBe(true);
+    // Any other project's Firebase site is a third party.
+    expect(isAuthorizedFirebaseDomain('attacker-project.firebaseapp.com')).toBe(false);
+    expect(isAuthorizedFirebaseDomain('attacker-project.web.app')).toBe(false);
+    expect(isAuthorizedFirebaseDomain('gen-lang-client-0487905478.firebaseapp.com.evil.com')).toBe(false);
     expect(isAuthorizedFirebaseDomain('localhost')).toBe(false);
     expect(isAuthorizedFirebaseDomain('khaledalshormani357-ctrl.github.io')).toBe(false);
   });
 
-  it('7. trusts a *.run.app origin only when it is on the explicit bridge allow-list (PR #12 review fix 3)', () => {
-    // The defaults keep the two deployed bridge origins working.
-    expect(getAuthorizedBridgeOrigins()).toContain(AUTHORIZED_BRIDGE_ORIGIN);
-    expect(getAuthorizedBridgeOrigins()).toContain(AUTHORIZED_DEV_BRIDGE_ORIGIN);
-
-    // Listed origins are accepted everywhere they were before.
-    expect(validateBridgeCallerOrigin(AUTHORIZED_BRIDGE_ORIGIN)).toBe(AUTHORIZED_BRIDGE_ORIGIN);
-    expect(validateBridgeCallerOrigin(AUTHORIZED_DEV_BRIDGE_ORIGIN)).toBe(
-      AUTHORIZED_DEV_BRIDGE_ORIGIN
+  it('7. trusts a bridge origin only when explicitly configured; unconfigured fails closed', () => {
+    // No env configured in this test run: no hardcoded fallback exists.
+    expect(getAuthorizedBridgeOrigins()).toEqual([]);
+    expect(validateBridgeCallerOrigin(TEST_BRIDGE_ORIGIN)).toBeNull();
+    expect(isAllowedBridgeProviderOrigin(TEST_BRIDGE_ORIGIN)).toBe(false);
+    expect(() => buildAuthorizedBridgeUrl('https://localhost', 'state')).toThrow(
+      /not configured/
     );
-    expect(isAllowedBridgeProviderOrigin(AUTHORIZED_BRIDGE_ORIGIN)).toBe(true);
-    expect(isAllowedBridgeProviderOrigin(AUTHORIZED_DEV_BRIDGE_ORIGIN)).toBe(true);
+
+    // Invalid entries are dropped, valid ones normalized to bare origins.
+    vi.stubEnv(
+      'VITE_OAUTH_BRIDGE_ORIGINS',
+      'not-a-url, http://insecure.example.com, https://user:pass@bridge.example.com, https://bridge.example.com/path, ' +
+        TEST_BRIDGE_ORIGIN +
+        '/'
+    );
+    expect(getAuthorizedBridgeOrigins()).toEqual([TEST_BRIDGE_ORIGIN]);
+
+    // Listed origin is accepted everywhere it was before.
+    expect(validateBridgeCallerOrigin(TEST_BRIDGE_ORIGIN)).toBe(TEST_BRIDGE_ORIGIN);
+    expect(isAllowedBridgeProviderOrigin(TEST_BRIDGE_ORIGIN)).toBe(true);
 
     // A non-listed *.run.app origin — any third party's Cloud Run service —
     // is rejected by every check, and a postMessage from it is refused.
@@ -307,9 +323,23 @@ describe('Google Drive OAuth Bridge & Express Routing Verification Suite', () =>
     ).toBe(false);
     expect(onSuccess).not.toHaveBeenCalled();
 
-    // Firebase's own domains are still accepted as caller origins.
+    // This project's own Firebase domain is still accepted as a caller.
     expect(
       validateBridgeCallerOrigin('https://gen-lang-client-0487905478.firebaseapp.com')
     ).toBe('https://gen-lang-client-0487905478.firebaseapp.com');
+
+    // Adversarial: other projects' Firebase sites, other *.github.io
+    // sites, look-alike hosts and userinfo tricks are all rejected.
+    expect(validateBridgeCallerOrigin('https://attacker-project.firebaseapp.com')).toBeNull();
+    expect(validateBridgeCallerOrigin('https://attacker-project.web.app')).toBeNull();
+    expect(validateBridgeCallerOrigin('https://attacker.github.io')).toBeNull();
+    expect(
+      validateBridgeCallerOrigin('https://khaledalshormani357-ctrl.github.io.evil.com')
+    ).toBeNull();
+    expect(
+      validateBridgeCallerOrigin('https://evil@khaledalshormani357-ctrl.github.io')
+    ).toBeNull();
+    expect(isAllowedBridgeProviderOrigin('https://attacker-project.firebaseapp.com')).toBe(false);
+    expect(isAllowedBridgeProviderOrigin('https://attacker-project.web.app')).toBe(false);
   });
 });
