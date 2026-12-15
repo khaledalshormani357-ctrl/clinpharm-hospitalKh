@@ -993,6 +993,14 @@ export function ClinicalLibraryViewer({
                 <strong className="text-[var(--clinical-text,#172b3a)]">Authors:</strong> {activeChapter.authors}
               </div>
 
+              {activeChapter.contentProvenance === 'project_condensation' && (
+                <div className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-warning-soft,#fff5db)] border border-[var(--clinical-border,#e3e0d8)] text-xs font-semibold text-[var(--clinical-warning,#805600)]">
+                  {lang === 'ar'
+                    ? activeChapter.provenanceNoteAr
+                    : activeChapter.provenanceNote}
+                </div>
+              )}
+
               {/* Formal Citation Box */}
               <div className="p-3 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-surface-subtle,#f8fafb)]/50 border border-[var(--clinical-border,#e3e0d8)] text-xs font-[family-name:var(--clinical-font-numbers,sans-serif)] tabular-nums text-[var(--clinical-muted,#657786)] flex items-center justify-between gap-3">
                 <span className="truncate">{activeChapter.citation}</span>

@@ -101,7 +101,13 @@ export interface VerbatimChapter {
   boardPearlsAr: string[];
   keywords: string[];
   citation: string;
-  isVerbatimSource: true;
+  isVerbatimSource: boolean;
+  // Honest provenance for remediated entries: project-written condensation
+  // of a cited source, NOT a verbatim excerpt. Doses still require
+  // pharmacist review before clinical reliance.
+  contentProvenance?: 'project_condensation';
+  provenanceNote?: string;
+  provenanceNoteAr?: string;
 }
 
 export interface VerbatimBook {

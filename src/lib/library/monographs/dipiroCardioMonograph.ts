@@ -1,21 +1,34 @@
 import { VerbatimChapter } from '../libraryTypes';
 
+// REMEDIATION BATCH 1 (2026-12-16): this entry previously claimed to be a
+// verbatim DiPiro "Chapter 15" (pp. 185-248, Page & Vardeny, with a UAN).
+// Verified against the real DiPiro 13th PDF: heart failure is Chapter 39
+// (Chronic Heart Failure, Rodgers/Parker/Faulkenberg, PDF p. 1176) and
+// Chapter 40 (Acute Decompensated Heart Failure, Gale/Cox, PDF p. 1233).
+// The body below is project-written condensation, not verbatim text;
+// invented evidence grades were removed. Dose values were NOT changed and
+// await pharmacist review. The legacy id 'dipiro-ch15-hf' is kept only so
+// existing internal links keep resolving; it is not a chapter claim.
 export const dipiroHeartFailureChapter: VerbatimChapter = {
   id: 'dipiro-ch15-hf',
   bookId: 'dipiro-13th-ed',
-  chapterNumber: 15,
-  title: 'Heart Failure with Reduced Ejection Fraction: Pathophysiology, Guideline-Directed Medical Therapy, and Acute Decompensation',
-  titleAr: 'قصور القلب بانخفاض الكسر القذفي (HFrEF): الفيزيولوجيا المرضية، العلاج الدوائي الموجه بالدلائل، وتدبير الهبوط الحاد (ADHF)',
-  authors: 'Robert L. Page II, PharmD, MSPH, FCCP, FAHA; Orly Vardeny, PharmD, MS, FCCP, FAHA',
+  chapterNumber: 39,
+  title: 'Chronic Heart Failure & Acute Decompensation — Project Condensation (not a verbatim excerpt)',
+  titleAr: 'قصور القلب المزمن والهبوط الحاد — ملخص بصياغة المشروع، ليس اقتباسًا حرفيًا',
+  authors: 'Jo E. Rodgers; Robert B. Parker; Kathleen D. Faulkenberg (Ch. 39); Stormi E. Gale; Zachary L. Cox (Ch. 40)',
   edition: '13th Edition (McGraw Hill Medical)',
-  pageRange: 'pp. 185–248',
+  pageRange: 'Ch. 39–40 (PDF pp. 1176–1272)',
   systemCategory: 'Cardiology',
   systemCategoryAr: 'أمراض القلب والشرايين',
-  uan: '0217-0000-26-015-L01-P',
   sourceUrl: 'local://ref/chapter/dipiro-ch15-hf',
-  isVerbatimSource: true,
+  isVerbatimSource: false,
+  contentProvenance: 'project_condensation',
+  provenanceNote:
+    'Project condensation of DiPiro 13th Ch. 39–40 — not a verbatim excerpt. Dose values unchanged from the legacy entry and awaiting pharmacist review; do not rely clinically until reviewed.',
+  provenanceNoteAr:
+    'ملخص بصياغة المشروع من DiPiro 13th الفصلين 39–40 — ليس اقتباسًا حرفيًا. الجرعات كما هي من المدخل القديم وتنتظر مراجعة صيدلانية؛ لا تعتمد عليها سريريًا قبل المراجعة.',
   citation:
-    "Page RL II, Vardeny O. Heart Failure. In: DiPiro JT, Yee GC, Haines ST, Nolin TD, Ellingrod VL, Posey LM, eds. DiPiro's Pharmacotherapy: A Pathophysiologic Approach. 13th ed. McGraw Hill; 2026:chap 15. [local://ref/chapter/dipiro-ch15-hf]",
+    "Project condensation (not verbatim) of: Rodgers JE, Parker RB, Faulkenberg KD. Chronic Heart Failure (Ch. 39); Gale SE, Cox ZL. Acute Decompensated Heart Failure (Ch. 40). In: DiPiro's Pharmacotherapy: A Pathophysiologic Approach. 13th ed. McGraw Hill. Doses awaiting pharmacist review.",
   learningObjectives: [
     'Delineate the neurohormonal cascade governing chronic ventricular remodeling, including the renin-angiotensin-aldosterone system (RAAS), sympathetic nervous system (SNS), and natriuretic peptide system.',
     'Differentiate ACC/AHA Stages (A through D) and NYHA Functional Classes (I through IV) to guide pharmacotherapeutic escalation.',
@@ -234,7 +247,6 @@ export const dipiroHeartFailureChapter: VerbatimChapter = {
       number: '1.0',
       heading: 'Epidemiology, Etiology, and Neurohormonal Pathophysiology',
       headingAr: 'الوبائيات، الأسباب، والفيزيولوجيا المرضية العصبية الهرمونية',
-      evidenceGrade: 'Fundamental Pathophysiologic Science',
       body: `Heart failure (HF) represents a complex clinical syndrome characterized by structural or functional impairment of ventricular filling or blood ejection. Heart failure with reduced ejection fraction (HFrEF) is defined by a left ventricular ejection fraction (LVEF) <= 40%. The primary etiologies include coronary artery disease (ischemic cardiomyopathy accounting for >60% of cases), longstanding systemic arterial hypertension, idiopathic dilated cardiomyopathy, viral myocarditis, valvular heart disease, and cardiotoxic chemotherapeutic exposures (anthracyclines, trastuzumab).
 
 Pathophysiologically, an index myocardial injury triggers a precipitous decline in cardiac output, prompting immediate compensatory neurohormonal activation:
@@ -248,7 +260,6 @@ Pathophysiologically, an index myocardial injury triggers a precipitous decline 
       number: '2.0',
       heading: 'Diagnostic Criteria, Clinical Staging, and Biomarkers (BNP/NT-proBNP)',
       headingAr: 'المعايير التشخيصية، التصنيف المرحلي، والدلالات الحيوية (BNP / NT-proBNP)',
-      evidenceGrade: 'ACC/AHA Class I, LOE B-NR',
       body: `The diagnosis of HFrEF requires comprehensive integration of clinical history, objective physical examination signs of congestion or hypoperfusion, and transthoracic echocardiography (TTE) demonstrating LVEF <= 40%. 
 
 The 2022 AHA/ACC/HFSA Guidelines classify HF across four distinct progressive stages:
@@ -273,7 +284,6 @@ Diagnostic Biomarkers:
       number: '3.0',
       heading: 'Foundational GDMT: The Four Cardinal Pillars',
       headingAr: 'الركائز الأربع للعلاج الدوائي الموجه بالدلائل (GDMT)',
-      evidenceGrade: 'ACC/AHA Class I, LOE A',
       body: `All patients with symptomatic HFrEF (ACC/AHA Stage C, NYHA Class II-IV) must be initiated on the Four Cardinal Pillars of GDMT simultaneously or in rapid sequence within days to weeks of diagnosis, unless a genuine clinical contraindication exists:
 
 1. Angiotensin Receptor-Neprilysin Inhibitor (ARNI): Sacubitril/Valsartan is prioritized over ACE inhibitors or ARBs based on the landmark PARADIGM-HF trial, which demonstrated a 20% relative reduction in cardiovascular death or HF hospitalization, a 16% reduction in all-cause mortality, and a 21% reduction in sudden cardiac death compared with enalapril 10 mg BID. If an ARNI is unavailable or poorly tolerated, an ACE inhibitor (Lisinopril, Enalapril, Ramipril) or ARB (Valsartan, Candesartan, Losartan) is indicated.
@@ -288,7 +298,6 @@ Cumulative Therapeutic Benefit: The four-pillar combination achieves an estimate
       number: '4.0',
       heading: 'ARNI Initiation Protocol & The 36-Hour ACEi Washout Mandate',
       headingAr: 'بروتوكول بدء ARNI وفترة التوقف الإلزامية (36-Hour Washout)',
-      evidenceGrade: 'ACC/AHA Class I, LOE B-R',
       body: `Sacubitril/Valsartan simultaneously inhibits the neutral endopeptidase neprilysin (preventing breakdown of ANP, BNP, bradykinin, adrenomedullin, and substance P) and selectively blocks the angiotensin II type 1 (AT1) receptor. 
 
 THE 36-HOUR MANDATORY WASHOUT INTERVAL:
@@ -315,7 +324,6 @@ Safety Monitoring:
       number: '5.0',
       heading: 'Evidence-Based Beta-Blocker Selection and Titration Rules',
       headingAr: 'قواعد اختيار حاصرات بيتا المعتمدة ومراحل معايرتها',
-      evidenceGrade: 'ACC/AHA Class I, LOE A',
       body: `Beta-adrenergic antagonists attenuate the deleterious sympathetic overdrive that characterizes chronic HFrEF, preventing myocyte hypertrophy, apoptosis, ischemia, and sudden arrhythmogenic death.
 
 MANDATORY AGENT SPECIFICITY:
@@ -336,7 +344,6 @@ Initiation and Titration Rules:
       number: '6.0',
       heading: 'Mineralocorticoid Receptor Antagonists (MRA) & SGLT2 Inhibitors',
       headingAr: 'مضادات مستقبلات الألدوستيرون ومثبطات ناقل الصوديوم والجلوكوز (SGLT2)',
-      evidenceGrade: 'ACC/AHA Class I, LOE A',
       body: `MINERALOCORTICOID RECEPTOR ANTAGONISTS (MRA):
 Aldosterone promotes progressive interstitial myocardial fibrosis, baroreceptor dysfunction, and autonomic imbalance while inducing renal potassium and magnesium wasting.
 - Spironolactone: Non-selective aldosterone receptor antagonist. Initial dose: 12.5 to 25 mg PO daily. Target dose: 25 to 50 mg PO daily. Common side effect: Gynecomastia, mastodynia, and menstrual irregularities (10% incidence due to progesterone/androgen cross-reactivity).
@@ -359,7 +366,6 @@ SGLT2 inhibitors block renal proximal tubular glucose and sodium reabsorption, p
       number: '7.0',
       heading: 'Acute Decompensated Heart Failure (ADHF) & Hemodynamic Subsets',
       headingAr: 'قصور القلب الحاد غير المعاوض وتصنيف الأنماط الهيموديناميكية (Forrester)',
-      evidenceGrade: 'ACC/AHA Class I/IIa, LOE B-NR',
       body: `Acute Decompensated Heart Failure (ADHF) presents with worsening dyspnea, fatigue, and signs of systemic congestion, frequently precipitated by non-adherence to dietary sodium or medications, myocardial ischemia, uncontrolled hypertension, acute arrhythmias (atrial fibrillation), acute renal failure, systemic infection, or nephrotoxic drug exposures (NSAIDs, corticosteroids).
 
 Clinical Hemodynamic Bedside Stratification (Forrester Subsets):
@@ -386,7 +392,6 @@ MANAGEMENT BY SUBSET:
       number: '8.0',
       heading: 'High-Yield Board Pearls, Pharmacokinetic Traps, and Contraindications',
       headingAr: 'فخاخ الحركية الدوائية وموانع الاستعمال عالية الأهمية في البورد',
-      evidenceGrade: 'Expert Consensus & Board Pearls',
       body: `1. Loop Diuretic Bioavailability and Conversion Ratios:
    - Furosemide oral bioavailability is highly variable and averages approximately 50% (range: 10%–90%). Therefore, oral to intravenous Furosemide conversion is 2:1 (40 mg PO = 20 mg IV).
    - Torsemide (80%–100%) and Bumetanide (80%–100%) possess predictable, near-complete oral bioavailability; their PO to IV conversion ratio is 1:1.
