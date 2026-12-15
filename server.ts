@@ -14,6 +14,10 @@ import {
   parsePdfBufferToFullBookRecord,
   reconstructVerbatimPageText
 } from './src/lib/googleDrive/fullBookEngine';
+import {
+  SECURITY_HEADERS,
+  HSTS_HEADER_VALUE
+} from './src/lib/securityHeaders';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -364,6 +368,28 @@ export async function createApp(options?: { serveDistOnly?: boolean }) {
   // Review fix (PR #12): how many proxy hops to trust for req.ip (see
   // trustProxyHops()). Must be set before any rate limiter reads req.ip.
   app.set('trust proxy', trustProxyHops());
+
+  // Security headers on every response (CSP + clickjacking/sniffing/
+  // referrer/permissions hardening; see src/lib/securityHeaders.ts).
+  // The CSP header itself is production/static only: in dev, Vite HMR
+  // injects an inline React-refresh preamble and a ws:// client that a
+  // script-src 'self' policy would break. Built Pages/APK copies get the
+  // same policy via the build-time <meta> tag in vite.config.ts.
+  const serveStaticHeaders =
+    options?.serveDistOnly === true || process.env.NODE_ENV === 'production';
+  app.use((req, res, next) => {
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+      if (name === 'Content-Security-Policy' && !serveStaticHeaders) continue;
+      res.setHeader(name, value);
+    }
+    const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
+      .split(',')[0]
+      .trim();
+    if (req.secure || forwardedProto === 'https') {
+      res.setHeader('Strict-Transport-Security', HSTS_HEADER_VALUE);
+    }
+    next();
+  });
 
   // CORS allow-list only (H3): the previous `*` let any website call the
   // API from a browser. Same-origin clients send no cross-origin Origin;
