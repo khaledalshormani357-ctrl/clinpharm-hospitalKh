@@ -1,20 +1,11 @@
 import { useEffect, useState, useRef } from 'react';
 import { Language } from '../../types/clinical';
 import {
-  initAuth,
-  googleSignIn,
-  logout,
-  subscribeDriveAuth
-} from '../../lib/googleDrive/googleDriveAuth';
-import {
   BookSyncProgress,
-  DriveFileItem,
-  KNOWN_DRIVE_BOOK_MAPPINGS,
-  ingestDriveFileAsFullBook,
+  KNOWN_BOOK_CATALOG,
   ingestLocalPdfFileAsFullBook,
-  listUserDriveFiles,
   syncAllServerPreindexedBooks
-} from '../../lib/googleDrive/fullBookEngine';
+} from '../../lib/fullBook/fullBookEngine';
 import {
   BookImportJobRecord,
   BookProcessingStatus,
@@ -22,7 +13,7 @@ import {
   getAllBookImportJobs,
   hydrateSyncedFullBooks,
   removeSyncedFullBook
-} from '../../lib/googleDrive/fullBookIdb';
+} from '../../lib/fullBook/fullBookIdb';
 import {
   OfflineVaultDiagnostics,
   getOfflineVaultDiagnostics,
@@ -31,22 +22,16 @@ import {
   verifyOfflineBookIntegrity,
   formatStorageBytes,
   subscribeOfflineNetworkStatus
-} from '../../lib/googleDrive/pdfOfflineStorageService';
+} from '../../lib/fullBook/pdfOfflineStorageService';
 import {
   X,
   CloudDownload,
-  HardDrive,
   CheckCircle2,
   RefreshCw,
-  Search,
   FileUp,
   Trash2,
-  FolderOpen,
-  FileText,
-  LogOut,
   AlertCircle,
   BookOpenCheck,
-  Link2,
   ShieldCheck,
   Download,
   Wifi,
@@ -56,7 +41,6 @@ import {
   FileSearch,
   ClipboardList
 } from 'lucide-react';
-import { User } from 'firebase/auth';
 
 interface Props {
   isOpen: boolean;
@@ -122,17 +106,12 @@ export function getProcessingStatusBadgeMeta(
   }
 }
 
-export function GoogleDriveBookSyncModal({
+export function LocalBookImportModal({
   isOpen,
   onClose,
   lang,
   onBookSynced
 }: Props) {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [needsAuth, setNeedsAuth] = useState<boolean>(true);
-  const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
-
   const [syncedBooks, setSyncedBooks] = useState<SyncedFullBookRecord[]>([]);
   const [importJobs, setImportJobs] = useState<BookImportJobRecord[]>([]);
   const [vaultDiag, setVaultDiag] = useState<OfflineVaultDiagnostics | null>(null);
@@ -140,18 +119,6 @@ export function GoogleDriveBookSyncModal({
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
-  const [driveFiles, setDriveFiles] = useState<DriveFileItem[]>([]);
-  const [driveSearch, setDriveSearch] = useState<string>('');
-  const [isLoadingDriveFiles, setIsLoadingDriveFiles] = useState<boolean>(false);
-
-  const [customDriveIds, setCustomDriveIds] = useState<Record<string, string>>(() => {
-    const map: Record<string, string> = {};
-    for (const item of KNOWN_DRIVE_BOOK_MAPPINGS) {
-      map[item.bookId] = item.defaultDriveId;
-    }
-    return map;
-  });
-
   const [selectedTargetBookId, setSelectedTargetBookId] = useState<string>('auto');
   const [activeProgress, setActiveProgress] = useState<BookSyncProgress | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -170,23 +137,6 @@ export function GoogleDriveBookSyncModal({
   };
 
   useEffect(() => {
-    const unsubInit = initAuth(
-      (u, t) => {
-        setUser(u);
-        setToken(t);
-        setNeedsAuth(false);
-      },
-      () => {
-        setNeedsAuth(true);
-      }
-    );
-
-    const unsubState = subscribeDriveAuth(state => {
-      setUser(state.user);
-      setToken(state.accessToken);
-      setNeedsAuth(state.needsAuth);
-    });
-
     const unsubNet = subscribeOfflineNetworkStatus(online => {
       setIsOnline(online);
       void refreshVaultDiagnostics();
@@ -200,159 +150,12 @@ export function GoogleDriveBookSyncModal({
     window.addEventListener('clinpharm-full-books-updated', handleUpdated);
 
     return () => {
-      unsubInit();
-      unsubState();
       unsubNet();
       window.removeEventListener('clinpharm-full-books-updated', handleUpdated);
     };
   }, []);
 
-  const fetchUserDriveFiles = async (accessToken: string, query?: string) => {
-    setIsLoadingDriveFiles(true);
-    setErrorMessage(null);
-    try {
-      const files = await listUserDriveFiles(accessToken, query);
-      setDriveFiles(files);
-
-      setCustomDriveIds(prev => {
-        const updated = { ...prev };
-        for (const mapping of KNOWN_DRIVE_BOOK_MAPPINGS) {
-          const matchedFile = files.find(f =>
-            mapping.matchKeywords.some(kw => f.name.toLowerCase().includes(kw.toLowerCase()))
-          );
-          if (matchedFile) {
-            updated[mapping.bookId] = matchedFile.id;
-          }
-        }
-        return updated;
-      });
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to list Google Drive files';
-      setErrorMessage(msg);
-      if (msg.toLowerCase().includes('401') || msg.toLowerCase().includes('unauthorized')) {
-        setNeedsAuth(true);
-      }
-    } finally {
-      setIsLoadingDriveFiles(false);
-    }
-  };
-
-  useEffect(() => {
-    if (isOpen && token && !needsAuth) {
-      void fetchUserDriveFiles(token);
-    }
-  }, [isOpen, token, needsAuth]);
-
   if (!isOpen) return null;
-
-  const handleGoogleLogin = async () => {
-    setIsLoggingIn(true);
-    setErrorMessage(null);
-    try {
-      const result = await googleSignIn();
-      if (result) {
-        setToken(result.accessToken);
-        setUser(result.user);
-        setNeedsAuth(false);
-        await fetchUserDriveFiles(result.accessToken);
-      }
-    } catch (err: unknown) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Google Sign-In failed. Please try again.'
-      );
-    } finally {
-      setIsLoggingIn(false);
-    }
-  };
-
-  const handleSyncSingleBookFromDrive = async (
-    bookId: string,
-    driveIdOrUrl: string,
-    forceReprocess = false
-  ) => {
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    try {
-      const record = await ingestDriveFileAsFullBook({
-        accessToken: token,
-        driveFileId: driveIdOrUrl,
-        targetBookId: bookId === 'auto' ? undefined : bookId,
-        forceReprocess,
-        onProgress: p => setActiveProgress(p)
-      });
-
-      await refreshVaultDiagnostics();
-      const badgeMeta = getProcessingStatusBadgeMeta(record.processingStatus, lang);
-      if (record.processingStatus === 'verified_complete') {
-        setSuccessMessage(
-          lang === 'ar'
-            ? `[${badgeMeta.label}] فُهرست صفحات "${record.sourceFileName || record.fileName}" (${record.totalPages} صفحة • ${record.extractedTextPageCount} صفحة نصية). بصمة SHA-256 مسجلة عند الاستيراد وليست فحصًا سريريًا.`
-            : `[${badgeMeta.label}] Indexed "${record.sourceFileName || record.fileName}" (${record.totalPages} pages • ${record.extractedTextPageCount} text pages). The recorded SHA-256 is an import fingerprint, not a clinical review.`
-        );
-      } else {
-        setErrorMessage(
-          lang === 'ar'
-            ? `[${badgeMeta.label}] تم استيراد "${record.sourceFileName || record.fileName}" (${record.extractedTextPageCount ?? 0} صفحة نصية من أصل ${record.totalPages} صفحة؛ ${record.unprocessedPageCount ?? 0} صفحة مصورة تحتاج إلى OCR).`
-            : `[${badgeMeta.label}] Imported "${record.sourceFileName || record.fileName}" (${record.extractedTextPageCount ?? 0} text pages of ${record.totalPages}; ${record.unprocessedPageCount ?? 0} scanned pages require OCR).`
-        );
-      }
-      onBookSynced?.(record);
-    } catch (err: unknown) {
-      await refreshVaultDiagnostics();
-      setErrorMessage(
-        err instanceof Error
-          ? err.message
-          : 'Failed to download and index file from Google Drive.'
-      );
-    } finally {
-      setActiveProgress(null);
-    }
-  };
-
-  const handleSyncAllMappedBooks = async () => {
-    setErrorMessage(null);
-    setSuccessMessage(null);
-
-    let syncedCount = 0;
-    const errors: string[] = [];
-
-    for (const mapping of KNOWN_DRIVE_BOOK_MAPPINGS) {
-      const driveId = customDriveIds[mapping.bookId] || mapping.defaultDriveId;
-      if (!driveId) continue;
-
-      try {
-        const record = await ingestDriveFileAsFullBook({
-          accessToken: token,
-          driveFileId: driveId,
-          targetBookId: mapping.bookId,
-          onProgress: p => setActiveProgress(p)
-        });
-        syncedCount++;
-        onBookSynced?.(record);
-      } catch (err: unknown) {
-        errors.push(
-          `${mapping.badge}: ${err instanceof Error ? err.message : 'File not accessible'}`
-        );
-      }
-    }
-
-    setActiveProgress(null);
-    await refreshVaultDiagnostics();
-    if (syncedCount > 0) {
-      setSuccessMessage(
-        lang === 'ar'
-          ? `تم استيراد ${syncedCount} ملفات PDF من Google Drive بنجاح!`
-          : `Successfully imported ${syncedCount} PDF books from Google Drive!`
-      );
-    }
-    if (errors.length > 0) {
-      setErrorMessage(
-        lang === 'ar'
-          ? `فشل استيراد بعض الملفات (لم يتم استبدالها بملخصات وهمية): ${errors.join(' | ')}`
-          : `Some imports failed (no synthetic substitutes were used): ${errors.join(' | ')}`
-      );
-    }
-  };
 
   const handleSyncFromServerVault = async () => {
     setErrorMessage(null);
@@ -402,7 +205,7 @@ export function GoogleDriveBookSyncModal({
           selectedTargetBookId === 'auto' ? undefined : selectedTargetBookId;
 
         if (!targetId) {
-          const matchedMapping = KNOWN_DRIVE_BOOK_MAPPINGS.find(m =>
+          const matchedMapping = KNOWN_BOOK_CATALOG.find(m =>
             m.matchKeywords.some(kw => file.name.toLowerCase().includes(kw.toLowerCase()))
           );
           if (matchedMapping) {
@@ -489,8 +292,8 @@ export function GoogleDriveBookSyncModal({
     if (!ok) {
       setErrorMessage(
         lang === 'ar'
-          ? 'ملف الـ PDF الثنائي الأصلي غير مستورد بعد لهذا المرجع؛ قم باستيراده من Google Drive أو من جهازك.'
-          : 'Original binary PDF has not been imported yet for this reference; import it from Google Drive or device.'
+          ? 'ملف الـ PDF الثنائي الأصلي غير مستورد بعد لهذا المرجع؛ قم باستيراده من جهازك.'
+          : 'Original binary PDF has not been imported yet for this reference; import it from your device.'
       );
     }
   };
@@ -511,7 +314,7 @@ export function GoogleDriveBookSyncModal({
             <div>
               <h2 className="font-bold text-sm sm:text-base">
                 {lang === 'ar'
-                  ? 'استيراد وفهرسة مراجع PDF الطبية (Google Drive والملفات المحلية)'
+                  ? 'استيراد وفهرسة مراجع PDF الطبية من جهازك'
                   : 'Medical PDF Reference Import, Indexing & Diagnostics'}
               </h2>
               <p className="text-xs text-slate-400">
@@ -749,75 +552,22 @@ export function GoogleDriveBookSyncModal({
             )}
           </div>
 
-          {/* Section 1: Google Drive Account Connection Bar + Direct Local PDF Upload */}
+          {/* Section 1: Direct Local PDF Import */}
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">
                 {lang === 'ar'
-                  ? '1. اتصال Google Drive أو رفع ملف PDF أصلي من جهازك'
-                  : '1. Google Drive Connection or Direct Local PDF Import'}
+                  ? '1. رفع ملف PDF أصلي من جهازك'
+                  : '1. Direct Local PDF Import'}
               </div>
-              {!needsAuth && user ? (
-                <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                  <span>
-                    {lang === 'ar' ? 'متصل بحساب:' : 'Connected as:'} {user.displayName || user.email}
-                  </span>
-                  <span className="text-xs font-normal text-slate-500">({user.email})</span>
-                </div>
-              ) : (
-                <p className="text-xs text-slate-600 dark:text-slate-300">
-                  {lang === 'ar'
-                    ? 'سجّل الدخول بحساب Google لاستيراد ملفات PDF المصرح بها، أو ارفع ملف PDF الأصلي من جهازك مباشرة.'
-                    : 'Sign in with Google to import authorized Drive PDFs, or upload an original PDF file directly from your device.'}
-                </p>
-              )}
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {lang === 'ar'
+                  ? 'ارفع ملف PDF الأصلي من جهازك مباشرة؛ يُفهرس ويُحفظ محلياً في IndexedDB للعمل دون اتصال.'
+                  : 'Upload an original PDF file directly from your device; it is indexed and stored locally in IndexedDB for offline use.'}
+              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              {needsAuth && (
-                <button
-                  type="button"
-                  onClick={handleGoogleLogin}
-                  disabled={isLoggingIn}
-                  className="gsi-material-button inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 shadow-xs text-xs font-bold transition cursor-pointer"
-                >
-                  <span>
-                    {isLoggingIn
-                      ? lang === 'ar'
-                        ? 'جاري الاتصال...'
-                        : 'Signing in...'
-                      : lang === 'ar'
-                      ? 'Sign in with Google (ربط Google Drive)'
-                      : 'Sign in with Google'}
-                  </span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={handleSyncAllMappedBooks}
-                disabled={Boolean(activeProgress)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 disabled:opacity-50 text-white text-xs font-bold transition cursor-pointer"
-              >
-                <CloudDownload className="w-4 h-4" />
-                <span>
-                  {lang === 'ar'
-                    ? 'استيراد الكتب من روابط Drive'
-                    : 'Import Books from Drive Links'}
-                </span>
-              </button>
-
-              {!needsAuth && (
-                <button
-                  type="button"
-                  onClick={() => void logout()}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>{lang === 'ar' ? 'تسجيل الخروج' : 'Sign Out'}</span>
-                </button>
-              )}
-
               <input
                 ref={fileInputRef}
                 type="file"
@@ -828,7 +578,10 @@ export function GoogleDriveBookSyncModal({
               />
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => {
+                  setSelectedTargetBookId('auto');
+                  fileInputRef.current?.click();
+                }}
                 disabled={Boolean(activeProgress)}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition cursor-pointer"
               >
@@ -856,10 +609,9 @@ export function GoogleDriveBookSyncModal({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {KNOWN_DRIVE_BOOK_MAPPINGS.map(mapping => {
+              {KNOWN_BOOK_CATALOG.map(mapping => {
                 const syncedRecord = syncedBooks.find(s => s.bookId === mapping.bookId);
                 const vaultBook = vaultDiag?.books.find(b => b.bookId === mapping.bookId);
-                const driveInputVal = customDriveIds[mapping.bookId] || '';
                 const effectiveStatus: BookProcessingStatus = syncedRecord
                   ? syncedRecord.processingStatus ||
                     (syncedRecord.sourceType === 'embedded_synthetic'
@@ -993,45 +745,27 @@ export function GoogleDriveBookSyncModal({
                       </div>
                     )}
 
-                    {/* Drive File ID or Link Input + Sync Button */}
-                    <div className="flex items-center gap-1.5">
-                      <div className="relative flex-1">
-                        <Link2 className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                        <input
-                          type="text"
-                          value={driveInputVal}
-                          onChange={e =>
-                            setCustomDriveIds(prev => ({
-                              ...prev,
-                              [mapping.bookId]: e.target.value
-                            }))
-                          }
-                          placeholder={
-                            lang === 'ar'
-                              ? 'معرف ملف Google Drive أو رابط الـ PDF...'
-                              : 'Google Drive File ID or Share Link...'
-                          }
-                          className="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-mono"
-                        />
-                      </div>
-
-                      <button
-                        type="button"
-                        disabled={Boolean(activeProgress) || !driveInputVal.trim()}
-                        onClick={() =>
-                          void handleSyncSingleBookFromDrive(mapping.bookId, driveInputVal, true)
-                        }
-                        className="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-600 disabled:opacity-40 text-white text-[11px] font-bold whitespace-nowrap cursor-pointer"
-                      >
+                    {/* Local PDF import targeted at this book */}
+                    <button
+                      type="button"
+                      disabled={Boolean(activeProgress)}
+                      onClick={() => {
+                        setSelectedTargetBookId(mapping.bookId);
+                        fileInputRef.current?.click();
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-600 disabled:opacity-40 text-white text-[11px] font-bold cursor-pointer"
+                    >
+                      <FileUp className="w-3.5 h-3.5" />
+                      <span>
                         {syncedRecord && syncedRecord.sourceType !== 'embedded_synthetic'
                           ? lang === 'ar'
-                            ? 'إعادة استيراد وتحقق'
-                            : 'Re-Import PDF'
+                            ? 'إعادة استيراد PDF من الجهاز'
+                            : 'Re-Import PDF from Device'
                           : lang === 'ar'
-                          ? 'استيراد PDF الأصلي'
-                          : 'Import Original PDF'}
-                      </button>
-                    </div>
+                          ? 'استيراد PDF الأصلي من الجهاز'
+                          : 'Import Original PDF from Device'}
+                      </span>
+                    </button>
                   </div>
                 );
               })}
@@ -1136,127 +870,6 @@ export function GoogleDriveBookSyncModal({
             </div>
           )}
 
-          {/* Section 4: Browse & Search All PDFs / Folders in User's Google Drive */}
-          {!needsAuth && token && (
-            <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <HardDrive className="w-4 h-4 text-blue-700" />
-                  <h3 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100">
-                    {lang === 'ar'
-                      ? 'تصفح ملفات الـ PDF والمجلدات في حساب Google Drive الخاص بك'
-                      : 'Browse & Import PDFs Directly from Your Google Drive'}
-                  </h3>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    value={selectedTargetBookId}
-                    onChange={e => setSelectedTargetBookId(e.target.value)}
-                    className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
-                  >
-                    <option value="auto">
-                      {lang === 'ar'
-                        ? 'تعيين تلقائي أو إضافة ككتاب جديد'
-                        : 'Auto-Detect or Add as New Book'}
-                    </option>
-                    {KNOWN_DRIVE_BOOK_MAPPINGS.map(m => (
-                      <option key={m.bookId} value={m.bookId}>
-                        {lang === 'ar' ? `ربط بـ: ${m.badgeAr}` : `Link to: ${m.badge}`}
-                      </option>
-                    ))}
-                  </select>
-
-                  <form
-                    onSubmit={e => {
-                      e.preventDefault();
-                      void fetchUserDriveFiles(token, driveSearch);
-                    }}
-                    className="flex items-center gap-1.5"
-                  >
-                    <div className="relative">
-                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        value={driveSearch}
-                        onChange={e => setDriveSearch(e.target.value)}
-                        placeholder={
-                          lang === 'ar' ? 'ابحث في ملفات Drive...' : 'Search your Drive PDFs...'
-                        }
-                        className="pl-8 pr-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={isLoadingDriveFiles}
-                      className="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold cursor-pointer"
-                    >
-                      {lang === 'ar' ? 'بحث' : 'Search'}
-                    </button>
-                  </form>
-                </div>
-              </div>
-
-              {isLoadingDriveFiles ? (
-                <div className="p-6 text-center text-xs text-slate-500">
-                  {lang === 'ar'
-                    ? 'جاري قراءة قائمة ملفات PDF من حساب Google Drive...'
-                    : 'Loading PDF files from your Google Drive...'}
-                </div>
-              ) : driveFiles.length === 0 ? (
-                <div className="p-6 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500">
-                  {lang === 'ar'
-                    ? 'لم يتم العثور على ملفات PDF مطابقة في Drive.'
-                    : 'No matching PDF files found in your Google Drive.'}
-                </div>
-              ) : (
-                <div className="max-h-64 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
-                  {driveFiles.map(file => {
-                    const isFolder = file.mimeType === 'application/vnd.google-apps.folder';
-                    const sizeMb = file.size
-                      ? `${(Number(file.size) / (1024 * 1024)).toFixed(1)} MB`
-                      : isFolder
-                      ? 'Folder'
-                      : 'Doc';
-
-                    return (
-                      <div
-                        key={file.id}
-                        className="px-3.5 py-2.5 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60 flex items-center justify-between gap-3 text-xs"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          {isFolder ? (
-                            <FolderOpen className="w-4 h-4 text-amber-500 shrink-0" />
-                          ) : (
-                            <FileText className="w-4 h-4 text-blue-700 shrink-0" />
-                          )}
-                          <div className="min-w-0">
-                            <div className="font-bold text-slate-800 dark:text-slate-100 truncate">
-                              {file.name}
-                            </div>
-                            <div className="text-[10px] font-mono text-slate-400">
-                              ID: {file.id} • {sizeMb}
-                            </div>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          disabled={Boolean(activeProgress)}
-                          onClick={() =>
-                            void handleSyncSingleBookFromDrive(selectedTargetBookId, file.id, true)
-                          }
-                          className="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-600 disabled:opacity-40 text-white text-[11px] font-bold shrink-0 cursor-pointer"
-                        >
-                          {lang === 'ar' ? 'استيراد وفهرسة الملف الأصلي' : 'Import Original PDF'}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
         </div>
       </div>
     </div>

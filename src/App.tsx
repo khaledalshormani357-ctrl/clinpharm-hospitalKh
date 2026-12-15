@@ -31,15 +31,10 @@ import {
 } from './lib/localAuth';
 import { authService } from './lib/supabase/auth';
 import {
-  googleSignIn,
-  postBridgeResultToOpener,
-  validateBridgeCallerOrigin
-} from './lib/googleDrive/googleDriveAuth';
-import {
   getSyncedFullBooksSync,
   hydrateSyncedFullBooks
-} from './lib/googleDrive/fullBookIdb';
-import { syncAllServerPreindexedBooks } from './lib/googleDrive/fullBookEngine';
+} from './lib/fullBook/fullBookIdb';
+import { syncAllServerPreindexedBooks } from './lib/fullBook/fullBookEngine';
 
 const STORAGE_KEYS = {
   PATIENTS: 'clinpharm_patients_v2',
@@ -47,125 +42,7 @@ const STORAGE_KEYS = {
   DISCREPANCIES: 'clinpharm_discrepancies_v2'
 };
 
-export function DriveOAuthBridgeView() {
-  const searchParams =
-    typeof window !== 'undefined'
-      ? new URLSearchParams(window.location.search)
-      : new URLSearchParams();
-  const rawCaller = searchParams.get('caller');
-  const stateParam = searchParams.get('state') || undefined;
-  const validatedCallerOrigin = validateBridgeCallerOrigin(rawCaller);
-  const hasOpener = typeof window !== 'undefined' && Boolean(window.opener);
-
-  const [status, setStatus] = useState<'ready' | 'signing_in' | 'done' | 'error'>(() =>
-    !validatedCallerOrigin || !hasOpener ? 'error' : 'ready'
-  );
-  const [errorText, setErrorText] = useState<string>(() => {
-    if (!validatedCallerOrigin) {
-      return 'رفض أمني: أصل النافذة المستدعية (caller) غير صالح أو غير مصرح به. / Security error: caller origin is invalid or unauthorized.';
-    }
-    if (!hasOpener) {
-      return 'النافذة الأصلية للتطبيق (window.opener) غير متاحة. يرجى فتح تسجيل الدخول من داخل نافذة التطبيق مباشرةً.';
-    }
-    return '';
-  });
-
-  const startAuth = async () => {
-    if (!validatedCallerOrigin) {
-      setStatus('error');
-      setErrorText(
-        'رفض أمني: أصل النافذة المستدعية (caller) غير صالح أو غير مصرح به. / Security error: caller origin is invalid or unauthorized.'
-      );
-      return;
-    }
-
-    setStatus('signing_in');
-    setErrorText('');
-    try {
-      const res = await googleSignIn();
-      if (res?.accessToken) {
-        const postResult = postBridgeResultToOpener(window.opener, rawCaller, {
-          type: 'CLINPHARM_DRIVE_OAUTH_SUCCESS',
-          accessToken: res.accessToken,
-          state: stateParam
-        });
-
-        if (!postResult.ok) {
-          setStatus('error');
-          setErrorText(postResult.error || 'Failed to return authorization to parent window.');
-          return;
-        }
-
-        setStatus('done');
-        setTimeout(() => {
-          window.close();
-        }, 500);
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Google Sign-In failed';
-      setStatus('error');
-      setErrorText(msg);
-      if (validatedCallerOrigin && window.opener) {
-        postBridgeResultToOpener(window.opener, rawCaller, {
-          type: 'CLINPHARM_DRIVE_OAUTH_ERROR',
-          error: msg,
-          state: stateParam
-        });
-      }
-    }
-  };
-
-  return (
-    <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
-      <div className="max-w-md w-full p-6 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl space-y-4 text-center">
-        <div className="w-12 h-12 rounded-2xl bg-blue-600/20 border border-blue-400/30 flex items-center justify-center mx-auto text-blue-300 font-bold text-lg">
-          G
-        </div>
-        <h1 className="text-base font-bold">
-          ربط حساب Google Drive | ClinPharm Hospital
-        </h1>
-        <p className="text-xs text-slate-300 leading-relaxed">
-          اضغط على الزر أدناه لتأكيد ربط حساب Google Drive عبر النطاق الموثق وإرسال التصريح تلقائياً إلى نافذة التطبيق.
-        </p>
-
-        {validatedCallerOrigin && (
-          <div className="text-[11px] text-slate-400 font-mono bg-slate-950/60 border border-slate-800 rounded-lg py-1.5 px-2.5 truncate">
-            Origin: {validatedCallerOrigin}
-          </div>
-        )}
-
-        {status === 'error' && (
-          <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-200 text-xs">
-            {errorText}
-          </div>
-        )}
-
-        {status === 'done' ? (
-          <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-xs font-bold">
-            ✓ تم الاتصال بنجاح! جاري إغلاق النافذة...
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => void startAuth()}
-            disabled={status === 'signing_in' || !validatedCallerOrigin || !hasOpener}
-            className="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-400 disabled:opacity-50 text-slate-950 font-black text-xs sm:text-sm transition cursor-pointer"
-          >
-            {status === 'signing_in'
-              ? 'جاري فتح نافذة Google...'
-              : 'متابعة تسجيل الدخول بحساب Google'}
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
 export default function App() {
-  const isOAuthBridge =
-    typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).get('drive_oauth_bridge') === '1';
-
   // Phase 2 (H1) local-auth gate: no session → sign-in screen; locked
   // session → lock screen; only an authenticated, unlocked session reaches
   // the DashboardLayout. The OAuth bridge flow bypasses the gate.
@@ -195,7 +72,7 @@ export default function App() {
   // they survive tab changes. A lock preserves in-memory clinical state;
   // a logout drops it via page reload (see `handleAutoLogout`).
   useEffect(() => {
-    if (isOAuthBridge || !authSnapshot.authed || authSnapshot.locked) return;
+    if (!authSnapshot.authed || authSnapshot.locked) return;
 
     const handleAutoLogout = async () => {
       await authService.signOut({ force: true });
@@ -255,7 +132,7 @@ export default function App() {
       activityEvents.forEach(ev => window.removeEventListener(ev, onActivity));
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [isOAuthBridge, authSnapshot.authed, authSnapshot.locked]);
+  }, [authSnapshot.authed, authSnapshot.locked]);
 
   // "Sign in as a different user" from the lock screen: full Model A
   // sign-out first (archive + wipe), then reload to the sign-in screen.
@@ -276,7 +153,7 @@ export default function App() {
         .catch(() => {});
     }
 
-    if (!isOAuthBridge && typeof window !== 'undefined') {
+    if (typeof window !== 'undefined') {
       void (async () => {
         try {
           await hydrateSyncedFullBooks();
@@ -303,7 +180,7 @@ export default function App() {
         }
       })();
     }
-  }, [isOAuthBridge]);
+  }, []);
 
   // Demo mode (Phase 1 fix C3): the bundled mock patients are synthetic
   // fixtures, loaded only when the user explicitly enables demo mode via
@@ -341,10 +218,6 @@ export default function App() {
       localStorage.setItem(STORAGE_KEYS.DISCREPANCIES, JSON.stringify(discrepancies));
     } catch {}
   }, [discrepancies]);
-
-  if (isOAuthBridge) {
-    return <DriveOAuthBridgeView />;
-  }
 
   // Phase 2 (H1) local-auth gate.
   if (!authSnapshot.session) {

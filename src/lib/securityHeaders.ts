@@ -13,34 +13,30 @@
 //    font-src 'self' data: is enough; no Google Fonts origin needed.
 //  - React/motion inline style attributes require style-src 'unsafe-inline'.
 //    Scripts stay 'self' only: no inline script, no 'unsafe-eval'.
-//    'wasm-unsafe-eval' covers pdfjs/unrar WebAssembly without eval().
+//    'wasm-unsafe-eval' covers pdfjs WebAssembly without eval().
 //  - pdfjs worker is bundled same-origin; the code keeps an unpkg fallback
 //    (PdfPageCanvasViewer/fullBookEngine), so worker-src allows unpkg.
 //    Removing that fallback would let us drop the unpkg origin entirely.
-//  - connect-src stays https:/wss: because Firebase Auth, Google Drive
-//    (googleapis.com) and the operator-configured Supabase project origin
-//    (VITE_SUPABASE_URL, decision D3 still open) are not fixed in code.
-//    Tighten to named origins once D3 fixes the live backend.
-//  - script-src allows apis.google.com: the Firebase Auth SDK may load
-//    Google's api.js during signInWithPopup; blocking it would break login.
-//  - frame-src: Firebase Auth handler iframe (authDomain) + Google accounts.
-//    The OAuth bridge itself is a popup + postMessage (PR #18), which CSP
-//    does not govern; COOP is same-origin-allow-popups so window.opener
-//    keeps working for that bridge and for signInWithPopup.
+//  - connect-src stays https:/wss: because the operator-configured
+//    Supabase project origin (VITE_SUPABASE_URL, decision D3 still open)
+//    is not fixed in code. Tighten to named origins once D3 fixes the
+//    live backend.
+//  - frame-src 'none': the app embeds no iframes (Drive sync / Firebase
+//    Auth were removed at the owner's request, 2026-12-15).
 //  - frame-ancestors 'none' + X-Frame-Options DENY: the app is never meant
 //    to be embedded. frame-ancestors is header-only (ignored in <meta>),
 //    so the meta variant omits it instead of emitting an ignored directive.
 
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'wasm-unsafe-eval' https://apis.google.com",
+  "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "connect-src 'self' https: wss:",
   "worker-src 'self' blob: https://unpkg.com",
   "child-src 'self' blob:",
-  "frame-src https://gen-lang-client-0487905478.firebaseapp.com https://accounts.google.com",
+  "frame-src 'none'",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -61,7 +57,7 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy':
     'camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), clipboard-write=(self), fullscreen=(self)',
-  'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+  'Cross-Origin-Opener-Policy': 'same-origin',
   'X-Permitted-Cross-Domain-Policies': 'none'
 };
 

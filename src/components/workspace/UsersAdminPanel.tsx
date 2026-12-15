@@ -23,14 +23,14 @@ import {
   formatStorageBytes,
   getOfflineVaultDiagnostics,
   downloadOfflinePdfFromVault
-} from '../../lib/googleDrive/pdfOfflineStorageService';
+} from '../../lib/fullBook/pdfOfflineStorageService';
 import {
   getSessionClinician,
   hasPin,
   mintActivationCode
 } from '../../lib/localAuth';
-import { BookSyncProgress } from '../../lib/googleDrive/fullBookEngine';
-import { ensureAllCoreBooksPreloadedOffline } from '../../lib/googleDrive/embeddedBookCompiler';
+import { BookSyncProgress } from '../../lib/fullBook/fullBookEngine';
+import { ensureAllCoreBooksPreloadedOffline } from '../../lib/fullBook/embeddedBookCompiler';
 import { printOrSaveClinicalPdf, shareClinicalFile } from '../../lib/androidPermissions';
 import { AdminWorkspaceHeader } from './AdminWorkspaceHeader';
 import { Stepper, StepperNav } from '../ui/stepper';

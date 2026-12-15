@@ -53,7 +53,7 @@ import { syncQueue } from '../lib/supabase/syncQueue';
 import { authService } from '../lib/supabase/auth';
 import { lockSession } from '../lib/localAuth';
 import { getActiveHospitalUser, subscribeHospitalUsers, HospitalUser } from '../lib/usersManager';
-import { hydrateSyncedFullBooks } from '../lib/googleDrive/fullBookIdb';
+import { hydrateSyncedFullBooks } from '../lib/fullBook/fullBookIdb';
 import { buildNavigationEntries } from '../lib/navigation';
 import { useHashTabNavigation } from '../hooks/useHashTabNavigation';
 import { hasDrawerHistoryMarker, useBackDismiss } from '../hooks/useBackDismiss';

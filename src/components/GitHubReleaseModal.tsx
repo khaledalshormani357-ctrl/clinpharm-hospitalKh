@@ -56,7 +56,7 @@ export function GitHubReleaseModal({
   const gitPushCommands = `# 1. تهيئة المستودع ورفع الكود إلى GitHub
 git init
 git add .
-git commit -m "feat: release ClinPharm Hospital PWA + Android APK + Google Drive Full-Book Sync"
+git commit -m "feat: release ClinPharm Hospital PWA + Android APK + Local Full-Book Import"
 git branch -M main
 git remote add origin https://github.com/${repoOwner}/${repoName}.git
 git push -u origin main
@@ -238,8 +238,8 @@ npx vite preview`;
                   </h3>
                   <p className="text-xs text-slate-300 leading-relaxed max-w-xl">
                     {lang === 'ar'
-                      ? 'يعمل التطبيق كتطبيق أصلي مستقل (Standalone Application) على أندرويد، آيفون، ويندوز، وماك مع حفظ جميع المرضى والحاسبات والكتب المرجعية (44 فصلاً + كتب Google Drive الكاملة) في الذاكرة المحلية للجهاز.'
-                      : 'Runs as a full-screen standalone native-like app on Android, iOS, Windows, and macOS with complete local caching of all 6 books, 44 chapters, and synced Google Drive PDFs.'}
+                      ? 'يعمل التطبيق كتطبيق أصلي مستقل (Standalone Application) على أندرويد، آيفون، ويندوز، وماك مع حفظ جميع المرضى والحاسبات والكتب المرجعية (44 فصلاً + الكتب الكاملة المستوردة محلياً) في الذاكرة المحلية للجهاز.'
+                      : 'Runs as a full-screen standalone native-like app on Android, iOS, Windows, and macOS with complete local caching of all 6 books, 44 chapters, and locally imported full-book PDFs.'}
                   </p>
                 </div>
 
@@ -307,12 +307,12 @@ npx vite preview`;
 
                 <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-1.5">
                   <div className="font-bold text-xs text-blue-800 dark:text-blue-300">
-                    {lang === 'ar' ? '✓ ربط Google Drive والكتب الكاملة' : '✓ Google Drive Full-PDF Sync'}
+                    {lang === 'ar' ? '✓ استيراد الكتب الكاملة من الجهاز' : '✓ Local Full-PDF Import'}
                   </div>
                   <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
                     {lang === 'ar'
-                      ? 'استخراج النص المتاح من ملفات PDF الطبية من Google Drive أو الجهاز وحفظ سجل الصفحات في IndexedDB؛ تظل الصفحات المصورة بحاجة إلى OCR.'
-                      : 'Extracts available text from Google Drive or local medical PDFs and stores page records in IndexedDB; scanned pages may still need OCR.'}
+                      ? 'استخراج النص المتاح من ملفات PDF الطبية من الجهاز وحفظ سجل الصفحات في IndexedDB؛ تظل الصفحات المصورة بحاجة إلى OCR.'
+                      : 'Extracts available text from local medical PDFs and stores page records in IndexedDB; scanned pages may still need OCR.'}
                   </p>
                 </div>
 

@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import * as fullBookEngine from './fullBookEngine';
 import {
+  KNOWN_BOOK_CATALOG,
   computeSha256Hex,
-  downloadDriveFileBuffer,
   extractTablesFromPageText,
   hasPdfSignature,
-  ingestDriveFileAsFullBook,
+  ingestLocalPdfFileAsFullBook,
   parsePdfBufferToFullBookRecord,
   reconstructVerbatimPageText,
   setCustomPdfJsLoaderForTest,
@@ -34,7 +35,7 @@ function createIntegrityRecord(bookId: string, sha256: string, pdfBytes: ArrayBu
   const pageText = 'Synthetic test page for PDF byte-integrity checks.';
   return {
     bookId,
-    driveFileId: `drive-${bookId}`,
+    driveFileId: `local:${bookId}.pdf`,
     fileName: `${bookId}.pdf`,
     sourceFileName: `${bookId}.pdf`,
     displayTitle: 'Synthetic integrity test fixture',
@@ -50,7 +51,7 @@ function createIntegrityRecord(bookId: string, sha256: string, pdfBytes: ArrayBu
     blankPageCount: 0,
     totalChapters: 1,
     totalCharacters: pageText.length,
-    sourceType: 'google_drive_pdf',
+    sourceType: 'local_file_pdf',
     processingStatus: 'verified_complete',
     syncedAt: new Date().toISOString(),
     chapters: [],
@@ -153,29 +154,10 @@ describe('ClinPharm Hospital Full Medical PDF Ingestion Suite (16 Mandatory Scen
     vi.restoreAllMocks();
   });
 
-  // 1. تنزيل PDF صالح وتحليله
-  it('1. downloads a valid PDF buffer and parses all pages into a verified_complete record with SHA-256 and original sourceFileName', async () => {
+  // 1. استيراد PDF محلي صالح وتحليله
+  it('1. imports a valid local PDF file and parses all pages into a verified_complete record with SHA-256 and original sourceFileName', async () => {
     const pdfBuffer = createValidPdfBuffer('valid-clinical-manual-v1');
     const expectedSha256 = await computeSha256Hex(pdfBuffer);
-
-    // Mock 1: downloadDriveFileBuffer call
-    // Mock 2: fetchPublicDrivePdfViaProxy inside ingestDriveFileAsFullBook (when accessToken is omitted)
-    vi.spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(
-        new Response(pdfBuffer.slice(0), {
-          status: 200,
-          headers: { 'content-type': 'application/pdf' },
-        })
-      )
-      .mockResolvedValueOnce(
-        new Response(pdfBuffer.slice(0), {
-          status: 200,
-          headers: {
-            'content-type': 'application/pdf',
-            'x-drive-filename': encodeURIComponent('Harriet_Lane_23e_Original.pdf'),
-          },
-        })
-      );
 
     setCustomPdfJsLoaderForTest(
       buildMockPdfJsLib({
@@ -199,19 +181,18 @@ describe('ClinPharm Hospital Full Medical PDF Ingestion Suite (16 Mandatory Scen
       })
     );
 
-    const downloadedBuffer = await downloadDriveFileBuffer('ya29.valid_token', 'drive-valid-123');
-    expect(hasPdfSignature(downloadedBuffer)).toBe(true);
-    expect(await computeSha256Hex(downloadedBuffer)).toBe(expectedSha256);
-
-    const savedRecord = await ingestDriveFileAsFullBook({
+    const file = new File([pdfBuffer], 'Harriet_Lane_23e_Original.pdf', {
+      type: 'application/pdf',
+    });
+    const savedRecord = await ingestLocalPdfFileAsFullBook({
+      file,
       targetBookId: 'test-book-1',
-      driveFileId: 'drive-valid-123',
     });
 
     expect(savedRecord.processingStatus).toBe('verified_complete');
-    expect(savedRecord.sourceType).toBe('google_drive_pdf');
+    expect(savedRecord.sourceType).toBe('local_file_pdf');
     expect(savedRecord.sourceFileName).toBe('Harriet_Lane_23e_Original.pdf');
-    expect(savedRecord.driveFileId).toBe('drive-valid-123');
+    expect(savedRecord.driveFileId).toBe('local:Harriet_Lane_23e_Original.pdf');
     expect(savedRecord.originalPageCount).toBe(3);
     expect(savedRecord.extractedTextPageCount).toBe(3);
     expect(savedRecord.unprocessedPageCount).toBe(0);
@@ -219,59 +200,51 @@ describe('ClinPharm Hospital Full Medical PDF Ingestion Suite (16 Mandatory Scen
     expect(savedRecord.diagnosticReport?.finalVerificationStatus).toBe('verified_complete');
   });
 
-  // 2. فشل تنزيل ملف من Google Drive (مع منع الاستبدال الصامت بمرجع مضمّن)
-  it('2. fails explicitly when Google Drive download fails and never falls back silently to an embedded synthetic book', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response('Service Unavailable', {
-        status: 503,
-        statusText: 'Service Unavailable',
-        headers: { 'content-type': 'text/plain' },
-      })
-    );
-
+  // 2. فشل استيراد ملف محلي تالف (مع منع الاستبدال الصامت بمرجع مضمّن)
+  it('2. fails explicitly when a local PDF import fails and never falls back silently to an embedded synthetic book', async () => {
+    const notPdf = new File(['Service Unavailable'], 'Broken.pdf', {
+      type: 'application/pdf',
+    });
     await expect(
-      ingestDriveFileAsFullBook({
-        targetBookId: 'test-book-1',
-        driveFileId: 'drive-unreachable-id',
-      })
-    ).rejects.toThrow(/no embedded substitute was used/i);
+      ingestLocalPdfFileAsFullBook({ file: notPdf, targetBookId: 'test-book-1' })
+    ).rejects.toThrow(/not a valid PDF/i);
 
     const storedAfterFailure = getSyncedFullBookByIdSync('test-book-1');
     expect(storedAfterFailure).toBeUndefined();
   });
 
-  // 3. انتهاء صلاحية رمز الوصول (HTTP 401)
-  it('3. surfaces an explicit expired/unauthorized token error when Google Drive returns HTTP 401', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(JSON.stringify({ error: { code: 401, message: 'Invalid Credentials' } }), {
-        status: 401,
-        statusText: 'Unauthorized',
-        headers: { 'content-type': 'application/json' },
-      })
-    );
-
-    await expect(
-      downloadDriveFileBuffer('ya29.expired_token', 'drive-protected-file')
-    ).rejects.toThrow(/401|authorization error/i);
+  // 3. لا توجد أي واجهات مزامنة Drive في المحرك (انحدار)
+  it('3. exposes no Google Drive sync APIs and the book catalog carries no Drive file IDs', () => {
+    const exportsRecord = fullBookEngine as unknown as Record<string, unknown>;
+    for (const removed of [
+      'ingestDriveFileAsFullBook',
+      'downloadDriveFileBuffer',
+      'fetchPublicDrivePdfViaProxy',
+      'listUserDriveFiles',
+      'getDriveFileMetadata',
+      'listFolderChildFiles',
+      'extractGoogleDriveFileId',
+      'KNOWN_DRIVE_BOOK_MAPPINGS',
+    ]) {
+      expect(exportsRecord[removed]).toBeUndefined();
+    }
+    expect(KNOWN_BOOK_CATALOG.length).toBeGreaterThan(0);
+    for (const entry of KNOWN_BOOK_CATALOG) {
+      expect(entry).not.toHaveProperty('defaultDriveId');
+    }
   });
 
-  // 4. رفض استجابة HTML بدلاً من PDF
-  it('4. rejects an HTML login or confirmation page returned instead of a binary PDF', async () => {
+  // 4. رفض محتوى HTML بدلاً من PDF
+  it('4. rejects an HTML page supplied instead of a binary PDF', async () => {
     const htmlBytes = new TextEncoder().encode(
-      '<!DOCTYPE html><html><head><title>Google Drive - Sign in</title></head><body>accounts.google.com/ServiceLogin</body></html>'
+      '<!DOCTYPE html><html><head><title>Sign in</title></head><body>login</body></html>'
     );
     expect(hasPdfSignature(htmlBytes.buffer as ArrayBuffer)).toBe(false);
 
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(htmlBytes, {
-        status: 200,
-        headers: { 'content-type': 'text/html; charset=utf-8' },
-      })
-    );
-
+    const htmlFile = new File([htmlBytes], 'SignIn.pdf', { type: 'application/pdf' });
     await expect(
-      downloadDriveFileBuffer('ya29.some_token', 'drive-html-response')
-    ).rejects.toThrow(/HTML/i);
+      ingestLocalPdfFileAsFullBook({ file: htmlFile, targetBookId: 'test-book-1' })
+    ).rejects.toThrow(/not a valid PDF/i);
   });
 
   // 5. رفض ملف PDF تالف أو فارغ
@@ -284,7 +257,7 @@ describe('ClinPharm Hospital Full Medical PDF Ingestion Suite (16 Mandatory Scen
         pdfBytes: emptyBuffer,
         bookId: 'test-book-1',
         fileName: 'Corrupt.pdf',
-        driveFileId: 'drive-corrupt',
+        sourceFileId: 'local:corrupt',
         sourceType: 'local_file_pdf',
       })
     ).rejects.toThrow(/not a valid PDF/i);
@@ -303,7 +276,7 @@ describe('ClinPharm Hospital Full Medical PDF Ingestion Suite (16 Mandatory Scen
         pdfBytes: corruptPdfWithHeader,
         bookId: 'test-book-1',
         fileName: 'Corrupt_XRef.pdf',
-        driveFileId: 'drive-corrupt-xref',
+        sourceFileId: 'local:corrupt-xref',
         sourceType: 'local_file_pdf',
       })
     ).rejects.toThrow(/InvalidPDFException/);
@@ -338,8 +311,8 @@ describe('ClinPharm Hospital Full Medical PDF Ingestion Suite (16 Mandatory Scen
       pdfBytes: pdfBuffer,
       bookId: 'test-book-1',
       fileName: 'Sanford_Guide_Full.pdf',
-      driveFileId: 'drive-large-24p',
-      sourceType: 'google_drive_pdf',
+      sourceFileId: 'local:large-24p',
+      sourceType: 'local_file_pdf',
       batchSize: 5,
       onProgress: (p) => {
         if (p.currentPage > 0) progressPages.push(p.currentPage);
@@ -386,8 +359,8 @@ describe('ClinPharm Hospital Full Medical PDF Ingestion Suite (16 Mandatory Scen
       pdfBytes: pdfBuffer,
       bookId: 'test-book-1',
       fileName: 'Scanned_Formulary.pdf',
-      driveFileId: 'drive-scanned-no-ocr',
-      sourceType: 'google_drive_pdf',
+      sourceFileId: 'local:scanned-no-ocr',
+      sourceType: 'local_file_pdf',
     });
 
     expect(withoutOcr.processingStatus).toBe('partially_complete');
@@ -402,8 +375,8 @@ describe('ClinPharm Hospital Full Medical PDF Ingestion Suite (16 Mandatory Scen
       pdfBytes: createValidPdfBuffer('scanned-pages-pdf-ocr'),
       bookId: 'test-book-1-ocr',
       fileName: 'Scanned_Formulary_OCR.pdf',
-      driveFileId: 'drive-scanned-with-ocr',
-      sourceType: 'google_drive_pdf',
+      sourceFileId: 'local:scanned-with-ocr',
+      sourceType: 'local_file_pdf',
       ocrAdapter: async ({ pageNumber }) => ({
         ocrText: `OCR Extracted Page ${pageNumber}: Vancomycin trough target 15–20 mcg/mL.`,
         confidence: 94.5,
@@ -517,8 +490,8 @@ describe('ClinPharm Hospital Full Medical PDF Ingestion Suite (16 Mandatory Scen
       pdfBytes: pdfBuffer,
       bookId: 'test-book-1',
       fileName: 'Critical_Care_Outline.pdf',
-      driveFileId: 'drive-outline-3levels',
-      sourceType: 'google_drive_pdf',
+      sourceFileId: 'local:outline-3levels',
+      sourceType: 'local_file_pdf',
     });
 
     expect(record.chapters.length).toBe(3);
@@ -560,8 +533,8 @@ describe('ClinPharm Hospital Full Medical PDF Ingestion Suite (16 Mandatory Scen
       pdfBytes: pdfBuffer,
       bookId: 'test-book-1',
       fileName: 'Resumable_Manual.pdf',
-      driveFileId: 'drive-resumable-10p',
-      sourceType: 'google_drive_pdf',
+      sourceFileId: 'local:resumable-10p',
+      sourceType: 'local_file_pdf',
       batchSize: 2,
       maxPagesToProcessInRun: 4,
     });
@@ -580,8 +553,8 @@ describe('ClinPharm Hospital Full Medical PDF Ingestion Suite (16 Mandatory Scen
       pdfBytes: pdfBuffer,
       bookId: 'test-book-1',
       fileName: 'Resumable_Manual.pdf',
-      driveFileId: 'drive-resumable-10p',
-      sourceType: 'google_drive_pdf',
+      sourceFileId: 'local:resumable-10p',
+      sourceType: 'local_file_pdf',
       batchSize: 2,
     });
 
@@ -621,8 +594,8 @@ describe('ClinPharm Hospital Full Medical PDF Ingestion Suite (16 Mandatory Scen
       pdfBytes: pdfBuffer,
       bookId: 'test-book-1',
       fileName: 'Unique_Book.pdf',
-      driveFileId: 'drive-sha-1',
-      sourceType: 'google_drive_pdf',
+      sourceFileId: 'local:sha-1',
+      sourceType: 'local_file_pdf',
     });
     await saveSyncedFullBook(firstRecord, pdfBuffer);
     expect(firstRecord.sha256).toBe(sha256);
@@ -640,8 +613,8 @@ describe('ClinPharm Hospital Full Medical PDF Ingestion Suite (16 Mandatory Scen
       pdfBytes: pdfBuffer,
       bookId: 'test-book-1',
       fileName: 'Unique_Book.pdf',
-      driveFileId: 'drive-sha-1',
-      sourceType: 'google_drive_pdf',
+      sourceFileId: 'local:sha-1',
+      sourceType: 'local_file_pdf',
     });
 
     expect(loaderSpy).not.toHaveBeenCalled();
@@ -652,16 +625,6 @@ describe('ClinPharm Hospital Full Medical PDF Ingestion Suite (16 Mandatory Scen
   // 13. التعامل مع فشل الحفظ في قاعدة البيانات
   it('13. throws a clear error when database persistence fails and never reports the import as complete', async () => {
     const pdfBuffer = createValidPdfBuffer('db-save-failure-test');
-
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(pdfBuffer.slice(0), {
-        status: 200,
-        headers: {
-          'content-type': 'application/pdf',
-          'x-drive-filename': 'DB_Fail.pdf',
-        },
-      })
-    );
 
     setCustomPdfJsLoaderForTest(
       buildMockPdfJsLib({
@@ -682,9 +645,9 @@ describe('ClinPharm Hospital Full Medical PDF Ingestion Suite (16 Mandatory Scen
     setSimulatedDbSaveFailureForTest('Simulated database persistence failure');
 
     await expect(
-      ingestDriveFileAsFullBook({
+      ingestLocalPdfFileAsFullBook({
+        file: new File([pdfBuffer], 'DB_Fail.pdf', { type: 'application/pdf' }),
         targetBookId: 'test-book-1',
-        driveFileId: 'drive-db-fail',
       })
     ).rejects.toThrow(/Simulated database persistence failure/);
 
@@ -699,7 +662,7 @@ describe('ClinPharm Hospital Full Medical PDF Ingestion Suite (16 Mandatory Scen
       fileName: 'Incomplete.pdf',
       mimeType: 'application/pdf',
       fileSize: 102400,
-      driveFileId: 'drive-incomplete',
+      driveFileId: 'local:incomplete',
       syncedAt: new Date().toISOString(),
       totalPages: 100,
       originalPageCount: 100,
@@ -709,7 +672,7 @@ describe('ClinPharm Hospital Full Medical PDF Ingestion Suite (16 Mandatory Scen
       totalChapters: 1,
       totalCharacters: 95000,
       sha256: 'b'.repeat(64),
-      sourceType: 'google_drive_pdf',
+      sourceType: 'local_file_pdf',
       processingStatus: 'verified_complete', // Falsely claiming complete
       chapters: [],
       pages: [],
@@ -729,7 +692,7 @@ describe('ClinPharm Hospital Full Medical PDF Ingestion Suite (16 Mandatory Scen
       fileName: 'Legacy_Stored_Book.pdf',
       mimeType: 'application/pdf',
       fileSize: 50000,
-      driveFileId: 'drive-legacy-1',
+      driveFileId: 'local:legacy-1',
       syncedAt: new Date(Date.now() - 86400_000).toISOString(),
       totalPages: 2,
       totalChapters: 1,
@@ -772,7 +735,7 @@ describe('ClinPharm Hospital Full Medical PDF Ingestion Suite (16 Mandatory Scen
       displayTitle: "DiPiro's Pharmacotherapy (13th Ed)",
       mimeType: 'application/pdf',
       fileSize: 409600,
-      driveFileId: '1yKRfJ3jcIXqmT5kQ6DL8OXE0Ab6mhgwR',
+      driveFileId: '1yKRfJ3jcIXqmT5kQ6DL8OXE0Ab6mhgwR', // legacy stored record
       syncedAt: new Date().toISOString(),
       totalPages: 2,
       originalPageCount: 2,
@@ -782,7 +745,7 @@ describe('ClinPharm Hospital Full Medical PDF Ingestion Suite (16 Mandatory Scen
       totalChapters: 1,
       totalCharacters: 25000,
       sha256: 'a'.repeat(64),
-      sourceType: 'google_drive_pdf',
+      sourceType: 'google_drive_pdf', // legacy stored value
       processingStatus: 'verified_complete',
       chapters: [],
       pages: [

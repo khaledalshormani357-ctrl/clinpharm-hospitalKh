@@ -172,7 +172,7 @@ export function GuidelinesPanel({
     URL.revokeObjectURL(url);
   };
 
-  // Custom NotebookLM / Google Drive Note Indexer
+  // Custom NotebookLM note indexer
   const [customNotes, setCustomNotes] = useState<CustomReferenceNote[]>(() => getCustomUserReferences());
   const [isAddNoteOpen, setIsAddNoteOpen] = useState(false);
   const [noteSourceId, setNoteSourceId] = useState(PRIMARY_CLINICAL_REFERENCES[0].id);
@@ -591,7 +591,7 @@ export function GuidelinesPanel({
             <Library className="w-4 h-4 text-[var(--clinical-blue,#2456a6)] shrink-0" />
             <span>
               {lang === 'ar'
-                ? 'قاعدة البيانات المرجعية المحلية المدمجة في التطبيق (6 Embedded Clinical Databases — بدون مغادرة لـ Google Drive):'
+                ? 'قاعدة البيانات المرجعية المحلية المدمجة في التطبيق (6 Embedded Clinical Databases — محلياً داخل التطبيق):'
                 : '6 Embedded In-App Clinical Reference Databases (100% Local Resolution — Zero External Drive Links):'}
             </span>
           </h3>

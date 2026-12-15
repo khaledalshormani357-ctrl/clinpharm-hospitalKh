@@ -139,7 +139,7 @@ export interface KnowledgeSource {
   edition: string;
   publicationYear: number;
   publisherOrOrg: string;
-  isbnOrDriveId: string;
+  archiveRef: string;
   authorityRank: number;
   verbatimBookId: string;
 }

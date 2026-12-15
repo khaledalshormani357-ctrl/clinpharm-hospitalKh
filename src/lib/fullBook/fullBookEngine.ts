@@ -30,15 +30,6 @@ import { computeSha256Hex } from './sha256';
 import { serverApiHeaders } from '../serverApi';
 export { computeSha256Hex } from './sha256';
 
-export interface DriveFileItem {
-  id: string;
-  name: string;
-  mimeType: string;
-  size?: string;
-  modifiedTime?: string;
-  webViewLink?: string;
-}
-
 export interface BookSyncProgress {
   bookId: string;
   fileName: string;
@@ -66,9 +57,8 @@ export type OcrPageAdapter = (params: {
   pageProxy?: unknown;
 }) => Promise<OcrPageResult | null>;
 
-export interface KnownDriveBookMapping {
+export interface KnownBookCatalogEntry {
   bookId: string;
-  defaultDriveId: string;
   title: string;
   titleAr: string;
   badge: string;
@@ -78,10 +68,12 @@ export interface KnownDriveBookMapping {
   defaultCategoryAr: string;
 }
 
-export const KNOWN_DRIVE_BOOK_MAPPINGS: KnownDriveBookMapping[] = [
+// Local catalog of known reference books (metadata only — no remote
+// file IDs; books come from local PDF import, embedded summaries, or
+// the bundled server vault).
+export const KNOWN_BOOK_CATALOG: KnownBookCatalogEntry[] = [
   {
     bookId: 'dipiro-13th-ed',
-    defaultDriveId: '1yKRfJ3jcIXqmT5kQ6DL8OXE0Ab6mhgwR',
     title: "DiPiro's Pharmacotherapy: A Pathophysiologic Approach (13th Edition)",
     titleAr: 'مرجع ديبيرو للعلاج الدوائي (DiPiro 13th Edition — الكتاب الكامل)',
     badge: "DiPiro's 13th Ed",
@@ -92,7 +84,6 @@ export const KNOWN_DRIVE_BOOK_MAPPINGS: KnownDriveBookMapping[] = [
   },
   {
     bookId: 'accp-cardiology-2026',
-    defaultDriveId: '1-nvGR8JU21uXROJKtnnqOiCWESIiqeKt',
     title: 'ACCP/ASHP Cardiology Pharmacy Preparatory Review Course (2026 BCCP)',
     titleAr: 'مرجع البورد الأمريكي التخصصي في صيدلة القلب (ACCP Cardiology 2026 — الكتاب الكامل)',
     badge: 'ACCP Cardiology 2026',
@@ -103,7 +94,6 @@ export const KNOWN_DRIVE_BOOK_MAPPINGS: KnownDriveBookMapping[] = [
   },
   {
     bookId: 'accp-2026-vol1',
-    defaultDriveId: '1yYqokFGeNRAGcZMu5iCmERQn9w_PD1By',
     title: 'ACCP Updates in Therapeutics® 2026: Pharmacotherapy Preparatory Review (Vol 1)',
     titleAr: 'موسوعة البورد الأمريكي للصيدلة السريرية ACCP 2026 (المجلد الأول الكامل)',
     badge: 'ACCP 2026 Vol 1',
@@ -114,7 +104,6 @@ export const KNOWN_DRIVE_BOOK_MAPPINGS: KnownDriveBookMapping[] = [
   },
   {
     bookId: 'accp-2026-vol2',
-    defaultDriveId: '1yYqokFGeNRAGcZMu5iCmERQn9w_PD1By',
     title: 'ACCP Updates in Therapeutics® 2026: Pharmacotherapy Preparatory Review (Vol 2)',
     titleAr: 'موسوعة البورد الأمريكي للصيدلة السريرية ACCP 2026 (المجلد الثاني الكامل)',
     badge: 'ACCP 2026 Vol 2',
@@ -125,7 +114,6 @@ export const KNOWN_DRIVE_BOOK_MAPPINGS: KnownDriveBookMapping[] = [
   },
   {
     bookId: 'clinical-casebook-guide',
-    defaultDriveId: '1mV4XwXY6k3f8zi-GO321tKUzqwRw-4lP',
     title: 'Pharmacotherapy Casebook & Bedside Patient Workup Guide (PPCP)',
     titleAr: 'دليل الحالات السريرية والتدريب السريري (Pharmacotherapy Casebook — الكتاب الكامل)',
     badge: 'Casebook PPCP Guide',
@@ -136,7 +124,6 @@ export const KNOWN_DRIVE_BOOK_MAPPINGS: KnownDriveBookMapping[] = [
   },
   {
     bookId: 'hospital-compendium',
-    defaultDriveId: '1nMrGfPbBjhkgRUehntRDQHyV6VAKRWkC',
     title: 'Inpatient Clinical Dosing Compendium, ICU Stewardship & High-Alert IV Protocols',
     titleAr: 'موسوعة جرعات المستشفيات وبروتوكولات العناية المركزة (المرجع الكامل)',
     badge: 'Hospital Dosing Compendium',
@@ -147,7 +134,6 @@ export const KNOWN_DRIVE_BOOK_MAPPINGS: KnownDriveBookMapping[] = [
   },
   {
     bookId: 'stockleys-drug-interactions',
-    defaultDriveId: '1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S',
     title: "Stockley's Drug Interactions (Complete Clinical DDI Reference Database)",
     titleAr: "مرجع ستوكلي للتداخلات والتعارضات الدوائية (Stockley's Drug Interactions — الكتاب الكامل)",
     badge: "Stockley's Drug Interactions",
@@ -157,22 +143,6 @@ export const KNOWN_DRIVE_BOOK_MAPPINGS: KnownDriveBookMapping[] = [
     defaultCategoryAr: 'قاعدة بيانات التعارضات الدوائية (Stockley’s)'
   }
 ];
-
-export function extractGoogleDriveFileId(rawInput: string): string {
-  const trimmed = rawInput.trim();
-  if (!trimmed) return '';
-
-  const fileMatch = trimmed.match(/\/file\/d\/([a-zA-Z0-9_-]{10,})/);
-  if (fileMatch?.[1]) return fileMatch[1];
-
-  const folderMatch = trimmed.match(/\/folders\/([a-zA-Z0-9_-]{10,})/);
-  if (folderMatch?.[1]) return folderMatch[1];
-
-  const paramMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
-  if (paramMatch?.[1]) return paramMatch[1];
-
-  return trimmed;
-}
 
 export function hasPdfSignature(bytes: ArrayBuffer): boolean {
   if (!bytes || bytes.byteLength < 5) return false;
@@ -282,240 +252,6 @@ export function inferCategoryFromText(text: string): {
     category: 'Clinical Methodology & PPCP',
     categoryAr: 'المراجع السريرية الشاملة'
   };
-}
-
-export async function getDriveFileMetadata(
-  accessToken: string,
-  fileId: string
-): Promise<DriveFileItem> {
-  const cleanId = extractGoogleDriveFileId(fileId);
-  const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(
-    cleanId
-  )}?fields=id,name,mimeType,size,modifiedTime,webViewLink&supportsAllDrives=true`;
-
-  const res = await fetch(url, {
-    headers: { Authorization: `Bearer ${accessToken}` }
-  });
-
-  if (!res.ok) {
-    const errData = await res.json().catch(() => ({}));
-    const msg = errData?.error?.message || `HTTP ${res.status}`;
-    if (res.status === 401 || res.status === 403) {
-      throw new Error(
-        `Google Drive authorization error (HTTP ${res.status}) for ID ${cleanId}: ${msg}`
-      );
-    }
-    throw new Error(`Google Drive API error for ID ${cleanId}: ${msg}`);
-  }
-
-  return (await res.json()) as DriveFileItem;
-}
-
-export async function listUserDriveFiles(
-  accessToken: string,
-  searchQuery?: string
-): Promise<DriveFileItem[]> {
-  const mimeConditions = [
-    "mimeType = 'application/pdf'",
-    "mimeType = 'application/vnd.google-apps.document'",
-    "mimeType = 'application/vnd.google-apps.folder'"
-  ].join(' or ');
-
-  let q = `trashed = false and (${mimeConditions})`;
-  if (searchQuery && searchQuery.trim()) {
-    const safeQ = searchQuery.trim().replace(/'/g, "\\'");
-    q += ` and name contains '${safeQ}'`;
-  }
-
-  const params = new URLSearchParams({
-    q,
-    pageSize: '60',
-    fields: 'files(id,name,mimeType,size,modifiedTime,webViewLink)',
-    orderBy: 'modifiedTime desc',
-    supportsAllDrives: 'true',
-    includeItemsFromAllDrives: 'true'
-  });
-
-  const res = await fetch(`https://www.googleapis.com/drive/v3/files?${params.toString()}`, {
-    headers: { Authorization: `Bearer ${accessToken}` }
-  });
-
-  if (!res.ok) {
-    const errData = await res.json().catch(() => ({}));
-    throw new Error(errData?.error?.message || `Failed to list Google Drive files (${res.status})`);
-  }
-
-  const data = await res.json();
-  return (data.files || []) as DriveFileItem[];
-}
-
-export async function listFolderChildFiles(
-  accessToken: string,
-  folderId: string
-): Promise<DriveFileItem[]> {
-  const cleanId = extractGoogleDriveFileId(folderId);
-  const q = `'${cleanId}' in parents and trashed = false and (mimeType = 'application/pdf' or mimeType = 'application/vnd.google-apps.document')`;
-  const params = new URLSearchParams({
-    q,
-    pageSize: '50',
-    fields: 'files(id,name,mimeType,size,modifiedTime,webViewLink)',
-    supportsAllDrives: 'true',
-    includeItemsFromAllDrives: 'true'
-  });
-
-  const res = await fetch(`https://www.googleapis.com/drive/v3/files?${params.toString()}`, {
-    headers: { Authorization: `Bearer ${accessToken}` }
-  });
-
-  if (!res.ok) {
-    return [];
-  }
-  const data = await res.json();
-  return (data.files || []) as DriveFileItem[];
-}
-
-export interface DownloadLimitsOptions {
-  maxFileSizeBytes?: number;
-  timeoutMs?: number;
-  signal?: AbortSignal;
-  expectedFileSize?: number;
-  onDownloadProgress?: (loaded: number, total: number) => void;
-}
-
-export async function readLimitedResponseBuffer(
-  res: Response,
-  options: DownloadLimitsOptions = {}
-): Promise<ArrayBuffer> {
-  const maxFileSizeBytes = options.maxFileSizeBytes ?? 250 * 1024 * 1024; // 250 MB
-  const timeoutMs = options.timeoutMs ?? 120_000;
-  const contentLength = Number(res.headers?.get?.('content-length') || 0);
-  const expectedTotal = contentLength || options.expectedFileSize || 0;
-
-  if (expectedTotal > maxFileSizeBytes) {
-    throw new Error(
-      `PDF file size (${expectedTotal} bytes) exceeds maximum limit (${maxFileSizeBytes} bytes).`
-    );
-  }
-
-  if (!res.body || typeof res.body.getReader !== 'function') {
-    const buf = await res.arrayBuffer();
-    if (buf.byteLength > maxFileSizeBytes) {
-      throw new Error(
-        `Downloaded file size (${buf.byteLength} bytes) exceeds maximum limit (${maxFileSizeBytes} bytes).`
-      );
-    }
-    if (contentLength > 0 && buf.byteLength < contentLength) {
-      throw new Error(
-        `Incomplete PDF download: expected ${contentLength} bytes, received ${buf.byteLength} bytes.`
-      );
-    }
-    options.onDownloadProgress?.(buf.byteLength, expectedTotal || buf.byteLength);
-    return buf;
-  }
-
-  const reader = res.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let receivedLength = 0;
-  const startedAt = Date.now();
-
-  while (true) {
-    if (options.signal?.aborted) {
-      await reader.cancel().catch(() => {});
-      throw new Error('PDF download was cancelled by the user.');
-    }
-    if (Date.now() - startedAt > timeoutMs) {
-      await reader.cancel().catch(() => {});
-      throw new Error(`PDF download timed out after ${timeoutMs}ms.`);
-    }
-
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value) {
-      receivedLength += value.byteLength;
-      if (receivedLength > maxFileSizeBytes) {
-        await reader.cancel().catch(() => {});
-        throw new Error(
-          `Downloaded stream (${receivedLength} bytes) exceeds maximum limit (${maxFileSizeBytes} bytes).`
-        );
-      }
-      chunks.push(value);
-      options.onDownloadProgress?.(receivedLength, expectedTotal || receivedLength);
-    }
-  }
-
-  if (contentLength > 0 && receivedLength < contentLength) {
-    throw new Error(
-      `Incomplete PDF stream: expected ${contentLength} bytes, received ${receivedLength} bytes.`
-    );
-  }
-
-  const combined = new Uint8Array(receivedLength);
-  let position = 0;
-  for (const chunk of chunks) {
-    combined.set(chunk, position);
-    position += chunk.length;
-  }
-
-  return combined.buffer;
-}
-
-export async function downloadDriveFileBuffer(
-  accessToken: string,
-  fileId: string,
-  onDownloadProgress?: (loaded: number, total: number) => void,
-  limits?: Omit<DownloadLimitsOptions, 'onDownloadProgress'>
-): Promise<ArrayBuffer> {
-  const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(
-    fileId
-  )}?alt=media&supportsAllDrives=true`;
-
-  const res = await fetch(url, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-    signal: limits?.signal
-  });
-
-  if (!res.ok) {
-    const errData = await res.json().catch(() => ({}));
-    const msg =
-      errData?.error?.message || `Failed to download PDF binary from Google Drive (${res.status})`;
-    if (res.status === 401 || res.status === 403) {
-      throw new Error(`Google Drive authorization error (HTTP ${res.status}): ${msg}`);
-    }
-    throw new Error(msg);
-  }
-
-  const contentType = (res.headers.get('content-type') || '').toLowerCase();
-  if (contentType.includes('text/html')) {
-    throw new Error(
-      'Google Drive returned an HTML page instead of a PDF binary (check permissions or authentication).'
-    );
-  }
-
-  const buffer = await readLimitedResponseBuffer(res, {
-    ...limits,
-    onDownloadProgress
-  });
-
-  if (!hasPdfSignature(buffer)) {
-    throw new Error('Downloaded content from Google Drive is not a valid PDF (missing %PDF- signature).');
-  }
-
-  return buffer;
-}
-
-async function exportGoogleDocText(accessToken: string, fileId: string): Promise<string> {
-  const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(
-    fileId
-  )}/export?mimeType=text/plain`;
-
-  const res = await fetch(url, {
-    headers: { Authorization: `Bearer ${accessToken}` }
-  });
-
-  if (!res.ok) {
-    throw new Error(`Failed to export Google Doc text (${res.status})`);
-  }
-  return await res.text();
 }
 
 let pdfjsConfigured = false;
@@ -955,7 +691,7 @@ async function detectPageHasImagesOrGraphics(page: any): Promise<{
 export interface ParsePdfOptions {
   pdfBytes: ArrayBuffer;
   bookId: string;
-  driveFileId: string;
+  sourceFileId: string;
   fileName: string;
   sourceFileName?: string;
   displayTitle?: string;
@@ -974,11 +710,11 @@ export async function parsePdfBufferToFullBookRecord(
   const {
     pdfBytes,
     bookId,
-    driveFileId,
+    sourceFileId: driveFileId,
     fileName,
     sourceFileName = fileName,
     displayTitle,
-    sourceType = 'google_drive_pdf',
+    sourceType = 'local_file_pdf',
     batchSize = 10,
     resumeFromCheckpoint = true,
     forceReprocess = false,
@@ -994,7 +730,7 @@ export async function parsePdfBufferToFullBookRecord(
 
   // Stage 1 & 3: Check PDF signature & calculate SHA-256
   if (!hasPdfSignature(pdfBytes)) {
-    const errMsg = 'Downloaded content is not a valid PDF response (missing %PDF- signature).';
+    const errMsg = 'Imported content is not a valid PDF (missing %PDF- signature).';
     await saveBookImportJob({
       id: jobId,
       bookId,
@@ -1417,7 +1153,7 @@ export async function parsePdfBufferToFullBookRecord(
     }
   }
 
-  const knownMapping = KNOWN_DRIVE_BOOK_MAPPINGS.find(m => m.bookId === bookId);
+  const knownMapping = KNOWN_BOOK_CATALOG.find(m => m.bookId === bookId);
   const chapters: VerbatimChapter[] = [];
   const structuredChapters: StructuredBookChapterRecord[] = [];
   const structuredSections: StructuredBookSectionRecord[] = [];
@@ -1942,458 +1678,6 @@ export async function syncAllServerPreindexedBooks(
   return activeVaultSyncPromise;
 }
 
-export async function fetchPublicDrivePdfViaProxy(
-  cleanDriveId: string,
-  accessToken?: string | null,
-  limits?: DownloadLimitsOptions,
-  targetBookId?: string
-): Promise<{ pdfBytes: ArrayBuffer; fileName: string }> {
-  const maxBytesQuery = limits?.maxFileSizeBytes ? `&maxBytes=${limits.maxFileSizeBytes}` : '';
-  const timeoutQuery = limits?.timeoutMs ? `&timeoutMs=${limits.timeoutMs}` : '';
-  const bookIdQuery = targetBookId ? `&bookId=${encodeURIComponent(targetBookId)}` : '';
-  // H3 + owner decision D2: only the same-origin local server is called.
-  // The external Gemini-backed hosts were removed as fallbacks.
-  const proxyEndpoints = [
-    `/api/drive/fetch-pdf?fileId=${encodeURIComponent(cleanDriveId)}${bookIdQuery}${maxBytesQuery}${timeoutQuery}`
-  ];
-
-  let lastError = 'Could not download PDF from Google Drive link.';
-
-  for (const endpoint of proxyEndpoints) {
-    try {
-      // H3: the server token travels on X-ClinPharm-Api-Key so that
-      // `Authorization` stays free for the caller's Google Drive token.
-      const headers: Record<string, string> = serverApiHeaders();
-      if (accessToken) {
-        headers.Authorization = `Bearer ${accessToken}`;
-      }
-      const res = await fetch(endpoint, { headers, signal: limits?.signal });
-      const contentType = (res.headers.get('content-type') || '').toLowerCase();
-
-      if (res.ok && contentType.includes('application/pdf')) {
-        const pdfBytes = await readLimitedResponseBuffer(res, limits);
-        if (!hasPdfSignature(pdfBytes)) {
-          lastError = 'Downloaded response from proxy is missing %PDF- header signature.';
-          continue;
-        }
-        const rawFilename = res.headers.get('x-drive-filename');
-        const fileName = rawFilename
-          ? decodeURIComponent(rawFilename)
-          : `${cleanDriveId}.pdf`;
-        return { pdfBytes, fileName };
-      }
-
-      if (contentType.includes('application/json')) {
-        const errJson = await res.json().catch(() => ({}));
-        if (errJson?.error) lastError = errJson.error;
-      } else if (contentType.includes('text/html')) {
-        lastError = `Received HTML response instead of PDF (HTTP ${res.status}).`;
-      } else if (!res.ok) {
-        lastError = `Proxy returned HTTP ${res.status}.`;
-      }
-    } catch (err) {
-      lastError = err instanceof Error ? err.message : 'Network error';
-    }
-  }
-
-  throw new Error(lastError);
-}
-
-export async function ingestDriveFileAsFullBook(options: {
-  accessToken?: string | null;
-  driveFileId: string;
-  targetBookId?: string;
-  batchSize?: number;
-  forceReprocess?: boolean;
-  ocrAdapter?: OcrPageAdapter;
-  downloadLimits?: DownloadLimitsOptions;
-  onProgress?: (progress: BookSyncProgress) => void;
-}): Promise<SyncedFullBookRecord> {
-  const {
-    accessToken,
-    driveFileId,
-    targetBookId,
-    batchSize,
-    forceReprocess,
-    ocrAdapter,
-    downloadLimits,
-    onProgress
-  } = options;
-  const cleanDriveId = extractGoogleDriveFileId(driveFileId) || targetBookId || 'dipiro-13th-ed';
-  const matchedByDriveId = KNOWN_DRIVE_BOOK_MAPPINGS.find(m => m.defaultDriveId === cleanDriveId);
-  const resolvedBookId = targetBookId || matchedByDriveId?.bookId || `drive-book-${cleanDriveId}`;
-  const knownMapping = KNOWN_DRIVE_BOOK_MAPPINGS.find(m => m.bookId === resolvedBookId);
-
-  onProgress?.({
-    bookId: resolvedBookId,
-    fileName: knownMapping?.badge || cleanDriveId,
-    phase: 'connecting',
-    stageNumber: 1,
-    stageLabel: 'Registering import job',
-    currentPage: 0,
-    totalPages: 0,
-    processingStatus: 'downloading',
-    message: 'Connecting to Google Drive to verify and download original PDF...'
-  });
-
-  if (!forceReprocess && !customPdfJsLoaderForTest && knownMapping?.defaultDriveId === cleanDriveId) {
-    const preindexed = await fetchServerPreindexedBook(resolvedBookId);
-    if (preindexed) {
-      onProgress?.({
-        bookId: resolvedBookId,
-        fileName: preindexed.sourceFileName || preindexed.fileName,
-        phase: 'completed',
-        stageNumber: 10,
-        stageLabel: 'Import job finished',
-        currentPage: preindexed.processedPageCount || preindexed.totalPages,
-        totalPages: preindexed.totalPages,
-        processingStatus: preindexed.processingStatus,
-        message: `Loaded indexed reference record "${preindexed.sourceFileName || preindexed.fileName}" (${preindexed.totalPages} pages).`
-      });
-      return preindexed;
-    }
-  }
-
-  if (!accessToken) {
-    try {
-      const { pdfBytes, fileName } = await fetchPublicDrivePdfViaProxy(
-        cleanDriveId,
-        null,
-        downloadLimits,
-        resolvedBookId
-      );
-      // Preserve actual sourceFileName separate from displayTitle
-      const sourceFileName = fileName || `${cleanDriveId}.pdf`;
-      const displayTitle = knownMapping?.title || sourceFileName.replace(/\.pdf$/i, '');
-
-      const record = await parsePdfBufferToFullBookRecord({
-        pdfBytes,
-        bookId: resolvedBookId,
-        driveFileId: cleanDriveId,
-        fileName: sourceFileName,
-        sourceFileName,
-        displayTitle,
-        sourceType: 'google_drive_pdf',
-        batchSize,
-        forceReprocess,
-        ocrAdapter,
-        onProgress
-      });
-
-      if (!knownMapping) {
-        record.customTitle = displayTitle;
-        record.customBadge = displayTitle.slice(0, 26);
-      }
-
-      const savedRecord = await saveSyncedFullBook(record, pdfBytes);
-      onProgress?.({
-        bookId: resolvedBookId,
-        fileName: sourceFileName,
-        phase: 'completed',
-        stageNumber: 10,
-        stageLabel: 'Import job finished',
-        currentPage: savedRecord.processedPageCount || 0,
-        totalPages: savedRecord.totalPages,
-        processingStatus: savedRecord.processingStatus,
-        message:
-          savedRecord.processingStatus === 'verified_complete'
-            ? `All pages processed for "${sourceFileName}" (${savedRecord.totalPages} pages).`
-            : `Imported "${sourceFileName}" with status: ${savedRecord.processingStatus} (${savedRecord.extractedTextPageCount} text pages, ${savedRecord.unprocessedPageCount} pages needing OCR).`
-      });
-      return savedRecord;
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Unknown download or PDF parsing error';
-      onProgress?.({
-        bookId: resolvedBookId,
-        fileName: knownMapping?.badge || cleanDriveId,
-        phase: 'error',
-        currentPage: 0,
-        totalPages: 0,
-        processingStatus: 'failed',
-        message: `Google Drive import failed; no embedded substitute was used. ${message}`
-      });
-      throw new Error(`Google Drive import failed; no embedded substitute was used. ${message}`);
-    }
-  }
-
-  let metadata: DriveFileItem;
-  let metadataError: unknown;
-  try {
-    metadata = await getDriveFileMetadata(accessToken, cleanDriveId);
-  } catch (error: unknown) {
-    metadataError = error;
-    const errText = error instanceof Error ? error.message : '';
-    // If token is explicitly expired / 401, surface the auth error immediately if proxy also fails
-    try {
-      const { pdfBytes, fileName } = await fetchPublicDrivePdfViaProxy(
-        cleanDriveId,
-        accessToken,
-        downloadLimits
-      );
-      const sourceFileName = fileName || `${cleanDriveId}.pdf`;
-      const displayTitle = knownMapping?.title || sourceFileName.replace(/\.pdf$/i, '');
-
-      const record = await parsePdfBufferToFullBookRecord({
-        pdfBytes,
-        bookId: resolvedBookId,
-        driveFileId: cleanDriveId,
-        fileName: sourceFileName,
-        sourceFileName,
-        displayTitle,
-        sourceType: 'google_drive_pdf',
-        batchSize,
-        forceReprocess,
-        ocrAdapter,
-        onProgress
-      });
-      if (!knownMapping) {
-        record.customTitle = displayTitle;
-        record.customBadge = displayTitle.slice(0, 26);
-      }
-      return await saveSyncedFullBook(record, pdfBytes);
-    } catch (proxyError: unknown) {
-      const metadataMessage =
-        metadataError instanceof Error ? metadataError.message : errText || 'Drive metadata request failed';
-      const proxyMessage =
-        proxyError instanceof Error ? proxyError.message : 'Unknown proxy download error';
-      onProgress?.({
-        bookId: resolvedBookId,
-        fileName: knownMapping?.badge || cleanDriveId,
-        phase: 'error',
-        currentPage: 0,
-        totalPages: 0,
-        processingStatus: 'failed',
-        message: `Google Drive import failed; no embedded substitute was used. Metadata: ${metadataMessage}. Proxy: ${proxyMessage}`
-      });
-      throw new Error(
-        `Google Drive import failed; no embedded substitute was used. Metadata: ${metadataMessage}. Proxy: ${proxyMessage}`
-      );
-    }
-  }
-
-  if (metadata.mimeType === 'application/vnd.google-apps.folder') {
-    const children = await listFolderChildFiles(accessToken, cleanDriveId);
-    if (children.length === 0) {
-      throw new Error(`The Google Drive folder "${metadata.name}" contains no PDF or Document files.`);
-    }
-    const pdfChild = children.find(c => c.mimeType === 'application/pdf') || children[0];
-    return ingestDriveFileAsFullBook({
-      accessToken,
-      driveFileId: pdfChild.id,
-      targetBookId: resolvedBookId,
-      batchSize,
-      forceReprocess,
-      ocrAdapter,
-      downloadLimits,
-      onProgress
-    });
-  }
-
-  if (metadata.mimeType === 'application/vnd.google-apps.document') {
-    onProgress?.({
-      bookId: resolvedBookId,
-      fileName: metadata.name,
-      phase: 'downloading',
-      currentPage: 1,
-      totalPages: 1,
-      processingStatus: 'downloading',
-      message: `Exporting full text from Google Doc "${metadata.name}"...`
-    });
-
-    const fullText = await exportGoogleDocText(accessToken, cleanDriveId);
-    const chunks: string[] = [];
-    const lines = fullText.split('\n');
-    const linesPerPage = 55;
-    for (let i = 0; i < lines.length; i += linesPerPage) {
-      chunks.push(lines.slice(i, i + linesPerPage).join('\n'));
-    }
-
-    const totalPages = Math.max(1, chunks.length);
-    const chId = `${resolvedBookId}-full-doc-ch-1`;
-    const sections: VerbatimSection[] = chunks.map((chunkText, idx) => ({
-      id: `${chId}-page-${idx + 1}`,
-      number: `p.${idx + 1}`,
-      heading: `Page ${idx + 1} — ${detectPageHeading(chunkText, idx + 1)}`,
-      headingAr: `الصفحة ${idx + 1} من المستند (${metadata.name})`,
-      body: chunkText,
-      originalPageNumber: idx + 1,
-      extractionMethod: 'native_text',
-      extractionStatus: 'extracted'
-    }));
-
-    const chapter: VerbatimChapter = {
-      id: chId,
-      bookId: resolvedBookId,
-      chapterNumber: 1,
-      startPage: 1,
-      endPage: totalPages,
-      hierarchyLevel: 1,
-      title: metadata.name,
-      titleAr: `النص الكامل للمستند: ${metadata.name}`,
-      authors: 'Google Drive Document',
-      edition: `Full Synced Document (${totalPages} Pages)`,
-      pageRange: `pp. 1–${totalPages}`,
-      systemCategory: 'Clinical Methodology & PPCP',
-      systemCategoryAr: 'المراجع السريرية الشاملة',
-      sourceUrl: `local://ref/chapter/${chId}`,
-      learningObjectives: [`Complete verbatim text of ${metadata.name}`],
-      toc: sections.map(s => ({ id: s.id, number: s.number, title: s.heading, pageNumber: s.originalPageNumber })),
-      sections,
-      quickTables: [],
-      boardPearls: [`Full verbatim document imported from Google Drive (${metadata.name}).`],
-      boardPearlsAr: [`المستند الكامل مستورد حرفياً من Google Drive (${metadata.name}).`],
-      keywords: [metadata.name.toLowerCase()],
-      citation: `${metadata.name} [Google Drive ID: ${cleanDriveId}]`,
-      isVerbatimSource: true
-    };
-
-    const docBytes = new TextEncoder().encode(fullText).buffer as ArrayBuffer;
-    const sha256 = await computeSha256Hex(docBytes);
-
-    const record: SyncedFullBookRecord = {
-      bookId: resolvedBookId,
-      driveFileId: cleanDriveId,
-      fileName: metadata.name,
-      sourceFileName: metadata.name,
-      displayTitle: metadata.name,
-      mimeType: metadata.mimeType,
-      fileSize: fullText.length,
-      originalFileSize: fullText.length,
-      sha256,
-      totalPages,
-      originalPageCount: totalPages,
-      processedPageCount: totalPages,
-      extractedTextPageCount: totalPages,
-      ocrPageCount: 0,
-      unprocessedPageCount: 0,
-      blankPageCount: 0,
-      totalChapters: 1,
-      totalCharacters: fullText.length,
-      emptyTextPagesCount: 0,
-      sourceType: 'google_drive_pdf',
-      processingStatus: 'verified_complete',
-      syncedAt: new Date().toISOString(),
-      customTitle: metadata.name,
-      customBadge: metadata.name.slice(0, 24),
-      chapters: [chapter],
-      pages: chunks.map((t, idx) => ({
-        pageNumber: idx + 1,
-        originalPageNumber: idx + 1,
-        text: t,
-        extractedText: t,
-        extractionMethod: 'native_text',
-        extractionStatus: 'extracted',
-        chapterId: chId,
-        chapterTitle: metadata.name,
-        sectionId: `${chId}-page-${idx + 1}`,
-        lineCount: t.split('\n').length
-      }))
-    };
-
-    const saved = await saveSyncedFullBook(record);
-    onProgress?.({
-      bookId: resolvedBookId,
-      fileName: metadata.name,
-      phase: 'completed',
-      currentPage: totalPages,
-      totalPages,
-      processingStatus: 'verified_complete',
-      message: `Successfully indexed all ${totalPages} pages of "${metadata.name}".`
-    });
-    return saved;
-  }
-
-  onProgress?.({
-    bookId: resolvedBookId,
-    fileName: metadata.name,
-    phase: 'downloading',
-    stageNumber: 2,
-    stageLabel: 'Downloading PDF binary',
-    currentPage: 0,
-    totalPages: 0,
-    processingStatus: 'downloading',
-    message: `Downloading "${metadata.name}" from Google Drive...`
-  });
-
-  const expectedSize = metadata.size ? Number(metadata.size) : undefined;
-  const pdfBytes = await downloadDriveFileBuffer(
-    accessToken,
-    cleanDriveId,
-    (loaded, total) => {
-      const mbLoaded = (loaded / (1024 * 1024)).toFixed(1);
-      const mbTotal = total ? (total / (1024 * 1024)).toFixed(1) : '?';
-      onProgress?.({
-        bookId: resolvedBookId,
-        fileName: metadata.name,
-        phase: 'downloading',
-        stageNumber: 2,
-        stageLabel: 'Downloading PDF binary',
-        currentPage: 0,
-        totalPages: 0,
-        downloadedBytes: loaded,
-        totalBytes: total,
-        processingStatus: 'downloading',
-        message: `Downloading "${metadata.name}" (${mbLoaded} MB / ${mbTotal} MB)...`
-      });
-    },
-    {
-      ...downloadLimits,
-      expectedFileSize: expectedSize
-    }
-  );
-
-  const displayTitle = knownMapping?.title || metadata.name.replace(/\.pdf$/i, '');
-  const record = await parsePdfBufferToFullBookRecord({
-    pdfBytes,
-    bookId: resolvedBookId,
-    driveFileId: cleanDriveId,
-    fileName: metadata.name,
-    sourceFileName: metadata.name,
-    displayTitle,
-    sourceType: 'google_drive_pdf',
-    batchSize,
-    forceReprocess,
-    ocrAdapter,
-    onProgress
-  });
-
-  if (!KNOWN_DRIVE_BOOK_MAPPINGS.some(m => m.bookId === resolvedBookId)) {
-    record.customTitle = displayTitle;
-    record.customBadge = displayTitle.slice(0, 26);
-  }
-
-  onProgress?.({
-    bookId: resolvedBookId,
-    fileName: metadata.name,
-    phase: 'saving',
-    stageNumber: 7,
-    stageLabel: 'Saving extracted records & PDF to database',
-    currentPage: record.processedPageCount || record.totalPages,
-    totalPages: record.totalPages,
-    processingStatus: record.processingStatus,
-    message: `Saving ${record.processedPageCount}/${record.totalPages} pages and ${record.totalChapters} chapters to local database...`
-  });
-
-  const savedRecord = await saveSyncedFullBook(record, pdfBytes);
-
-  onProgress?.({
-    bookId: resolvedBookId,
-    fileName: metadata.name,
-    phase: 'completed',
-    stageNumber: 10,
-    stageLabel: 'Completed',
-    currentPage: savedRecord.processedPageCount || savedRecord.totalPages,
-    totalPages: savedRecord.totalPages,
-    processingStatus: savedRecord.processingStatus,
-    message:
-      savedRecord.processingStatus === 'verified_complete'
-        ? `Indexed all pages of "${metadata.name}" (${savedRecord.totalPages} pages, ${savedRecord.totalChapters} chapters).`
-        : `Import finished with status "${savedRecord.processingStatus}": ${savedRecord.extractedTextPageCount} native text pages, ${savedRecord.ocrPageCount} OCR pages, ${savedRecord.unprocessedPageCount} pages needing OCR.`
-  });
-
-  return savedRecord;
-}
-
 export async function ingestLocalPdfFileAsFullBook(options: {
   file: File;
   targetBookId?: string;
@@ -2405,7 +1689,7 @@ export async function ingestLocalPdfFileAsFullBook(options: {
   const { file, targetBookId, batchSize, forceReprocess, ocrAdapter, onProgress } = options;
   const resolvedBookId =
     targetBookId || `local-pdf-${file.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32)}`;
-  const knownMapping = KNOWN_DRIVE_BOOK_MAPPINGS.find(m => m.bookId === resolvedBookId);
+  const knownMapping = KNOWN_BOOK_CATALOG.find(m => m.bookId === resolvedBookId);
 
   onProgress?.({
     bookId: resolvedBookId,
@@ -2425,7 +1709,7 @@ export async function ingestLocalPdfFileAsFullBook(options: {
   const record = await parsePdfBufferToFullBookRecord({
     pdfBytes,
     bookId: resolvedBookId,
-    driveFileId: `local:${file.name}`,
+    sourceFileId: `local:${file.name}`,
     fileName: file.name,
     sourceFileName: file.name,
     displayTitle,

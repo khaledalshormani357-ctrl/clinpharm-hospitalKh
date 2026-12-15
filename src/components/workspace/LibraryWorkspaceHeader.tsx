@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { BookMarked, BookOpen, CloudDownload, ExternalLink, List, MoreHorizontal, Printer, Share2, Sparkles } from 'lucide-react';
+import { BookMarked, BookOpen, CloudDownload, List, MoreHorizontal, Printer, Share2, Sparkles } from 'lucide-react';
 import type { Language } from '../../types/clinical';
 import { ClinicalBadge, ClinicalPanel } from '../ui/clinical';
 
 interface Props { lang: Language; bookCount: number; chapterCount: number; activeBookTitle: string; onImport: () => void; onAsk: () => void; onPrint: () => void; onShare: () => void; onToggleToc: () => void; }
 
 // Redesign: one primary action per screen state. "Ask Copilot" stays
-// visible; the secondary actions (import, print, share, Drive) move one
+// visible; the secondary actions (import, print, share) move one
 // level deeper behind a "More" menu (progressive disclosure).
 // NOTE: the menu is rendered as a sibling AFTER the ClinicalPanel, not
 // inside it — ClinicalPanel clips overflow (overflow-hidden), so a menu
@@ -39,7 +39,6 @@ export function LibraryWorkspaceHeader({ lang, bookCount, chapterCount, activeBo
             <button type="button" onClick={() => { onImport(); closeMore(); }} className="flex min-h-11 w-full items-center gap-2 rounded-clinical px-3 text-start text-xs font-semibold text-clinical-text hover:bg-clinical-surface-subtle"><CloudDownload aria-hidden="true" className="size-4 shrink-0 text-clinical-success" />{isArabic ? 'استيراد PDF' : 'Import PDF'}</button>
             <button type="button" onClick={() => { onPrint(); closeMore(); }} className="mt-1 flex min-h-11 w-full items-center gap-2 rounded-clinical px-3 text-start text-xs font-semibold text-clinical-text hover:bg-clinical-surface-subtle"><Printer aria-hidden="true" className="size-4 shrink-0" />{isArabic ? 'طباعة الفصل' : 'Print chapter'}</button>
             <button type="button" onClick={() => { onShare(); closeMore(); }} className="mt-1 flex min-h-11 w-full items-center gap-2 rounded-clinical px-3 text-start text-xs font-semibold text-clinical-text hover:bg-clinical-surface-subtle"><Share2 aria-hidden="true" className="size-4 shrink-0" />{isArabic ? 'مشاركة الفصل' : 'Share chapter'}</button>
-            <a href="https://www.google.com/drive/" target="_blank" rel="noopener noreferrer" className="mt-1 flex min-h-11 w-full items-center gap-2 rounded-clinical px-3 text-start text-xs font-semibold text-clinical-text hover:bg-clinical-surface-subtle"><ExternalLink aria-hidden="true" className="size-4 shrink-0" />{isArabic ? 'فتح Google Drive' : 'Open Google Drive'}</a>
           </div>
         </>
       )}

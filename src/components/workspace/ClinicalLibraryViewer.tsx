@@ -13,15 +13,15 @@ import {
   hydrateSyncedFullBooks,
   getSyncedFullBookByIdSync,
   SyncedFullBookRecord
-} from '../../lib/googleDrive/fullBookIdb';
+} from '../../lib/fullBook/fullBookIdb';
 import {
   downloadOfflinePdfFromVault,
   formatStorageBytes
-} from '../../lib/googleDrive/pdfOfflineStorageService';
+} from '../../lib/fullBook/pdfOfflineStorageService';
 import {
-  GoogleDriveBookSyncModal,
+  LocalBookImportModal,
   getProcessingStatusBadgeMeta
-} from './GoogleDriveBookSyncModal';
+} from './LocalBookImportModal';
 import { PdfPageCanvasViewer } from './PdfPageCanvasViewer';
 import {
   BookOpen,
@@ -63,7 +63,7 @@ export function ClinicalLibraryViewer({
   onNavigateLocalRef
 }: Props) {
   const [libraryVersion, setLibraryVersion] = useState(0);
-  const [driveSyncModalOpen, setDriveSyncModalOpen] = useState(false);
+  const [localImportModalOpen, setLocalImportModalOpen] = useState(false);
   const [libraryEntryMode, setLibraryEntryMode] = useState<'clinical_topics' | 'verbatim_books'>(
     initialChapterId ? 'verbatim_books' : 'clinical_topics'
   );
@@ -249,7 +249,7 @@ export function ClinicalLibraryViewer({
         bookCount={books.length}
         chapterCount={allChapters.length}
         activeBookTitle={lang === 'ar' ? activeBook.titleAr : activeBook.title}
-        onImport={() => setDriveSyncModalOpen(true)}
+        onImport={() => setLocalImportModalOpen(true)}
         onAsk={handleAskCopilotCurrentChapter}
         onPrint={handlePrintChapterPdf}
         onShare={handleShareChapter}
@@ -812,7 +812,7 @@ export function ClinicalLibraryViewer({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setDriveSyncModalOpen(true)}
+                  onClick={() => setLocalImportModalOpen(true)}
                   className="px-3 py-1.5 rounded-[var(--clinical-radius-box,10px)] bg-[var(--clinical-blue,#2456a6)] hover:brightness-95 text-white font-bold whitespace-nowrap cursor-pointer"
                 >
                   {lang === 'ar' ? 'استيراد ملف PDF الأصلي' : 'Import Original PDF'}
@@ -866,7 +866,7 @@ export function ClinicalLibraryViewer({
                       )}
                       <button
                         type="button"
-                        onClick={() => setDriveSyncModalOpen(true)}
+                        onClick={() => setLocalImportModalOpen(true)}
                         className="text-[var(--clinical-blue,#2456a6)] font-bold hover:underline cursor-pointer"
                       >
                         {lang === 'ar' ? 'إدارة وفحص الاستيراد' : 'Manage & Verify Import'}
@@ -1236,9 +1236,9 @@ export function ClinicalLibraryViewer({
       </>
       )}
 
-      <GoogleDriveBookSyncModal
-        isOpen={driveSyncModalOpen}
-        onClose={() => setDriveSyncModalOpen(false)}
+      <LocalBookImportModal
+        isOpen={localImportModalOpen}
+        onClose={() => setLocalImportModalOpen(false)}
         lang={lang}
         onBookSynced={record => {
           setLibraryVersion(v => v + 1);

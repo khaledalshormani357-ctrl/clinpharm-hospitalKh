@@ -7,7 +7,7 @@ import {
   getSyncedPdfBytes,
   saveSyncedFullBook
 } from './fullBookIdb';
-import { KNOWN_DRIVE_BOOK_MAPPINGS, BookSyncProgress, computeContentHash } from './fullBookEngine';
+import { KNOWN_BOOK_CATALOG, BookSyncProgress, computeContentHash } from './fullBookEngine';
 
 /**
  * Transliterates common medical/mathematical Unicode symbols for WinAnsi PDF literal strings
@@ -267,12 +267,10 @@ export function synthesizeValidMultiPagePdfBuffer(
  * (`processingStatus: 'embedded_summary'`). Must NEVER be represented as an imported original PDF.
  */
 export function compileEmbeddedBookToFullRecord(
-  bookIdOrDriveId: string
+  bookId: string
 ): { record: SyncedFullBookRecord; pdfBytes: ArrayBuffer } {
   const mapping =
-    KNOWN_DRIVE_BOOK_MAPPINGS.find(
-      m => m.bookId === bookIdOrDriveId || m.defaultDriveId === bookIdOrDriveId
-    ) || KNOWN_DRIVE_BOOK_MAPPINGS[0];
+    KNOWN_BOOK_CATALOG.find(m => m.bookId === bookId) || KNOWN_BOOK_CATALOG[0];
 
   const baseBook: VerbatimBook =
     VERBATIM_BOOKS.find(b => b.id === mapping.bookId) || VERBATIM_BOOKS[0];
@@ -498,7 +496,7 @@ export async function ensureAllCoreBooksPreloadedOffline(
 ): Promise<SyncedFullBookRecord[]> {
   const results: SyncedFullBookRecord[] = [];
 
-  for (const mapping of KNOWN_DRIVE_BOOK_MAPPINGS) {
+  for (const mapping of KNOWN_BOOK_CATALOG) {
     const existingRecord = getSyncedFullBookByIdSync(mapping.bookId);
     const existingBytes = await getSyncedPdfBytes(mapping.bookId);
 

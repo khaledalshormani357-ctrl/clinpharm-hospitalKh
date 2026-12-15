@@ -23,8 +23,8 @@ import {
 import {
   ensureAllCoreBooksPreloadedOffline,
   compileEmbeddedBookToFullRecord
-} from './googleDrive/embeddedBookCompiler';
-import { getOfflinePdfBlob } from './googleDrive/pdfOfflineStorageService';
+} from './fullBook/embeddedBookCompiler';
+import { getOfflinePdfBlob } from './fullBook/pdfOfflineStorageService';
 import { getAllVerbatimBooks, getAllVerbatimChapters } from './library';
 
 const ADMIN_ID = 'user-admin-khaled-shormani';
@@ -169,7 +169,7 @@ describe('Pre-loaded Full Reference Library & Multi-Page PDF Compiler', () => {
     expect(seededRecords.length).toBe(7);
 
     // Verify Stockley's Drug Interactions PDF binary is available in IndexedDB/Memory vault
-    const stockleyBlob = await getOfflinePdfBlob('1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S');
+    const stockleyBlob = await getOfflinePdfBlob('stockleys-drug-interactions');
     expect(stockleyBlob).not.toBeNull();
     expect(stockleyBlob!.size).toBeGreaterThan(500);
 

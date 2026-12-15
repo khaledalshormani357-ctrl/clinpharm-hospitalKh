@@ -151,6 +151,10 @@ export interface BookBatchCheckpointRecord {
   updatedAt: string;
 }
 
+// NOTE: `driveFileId` on stored records is a legacy field name kept for
+// IndexedDB / bundled-vault pack compatibility. Drive sync is removed;
+// new records store a local source id there (e.g. `local:<file>`,
+// `builtin-<bookId>`). It is never used to reach Google Drive.
 export interface SyncedFullBookRecord {
   id?: string;
   bookId: string;
@@ -649,11 +653,11 @@ export async function clearBookBatchCheckpoint(bookId: string): Promise<void> {
   });
 }
 
-export async function getSyncedPdfBytes(bookIdOrDriveId: string): Promise<ArrayBuffer | null> {
-  let targetBookId = bookIdOrDriveId;
+export async function getSyncedPdfBytes(bookIdOrSourceId: string): Promise<ArrayBuffer | null> {
+  let targetBookId = bookIdOrSourceId;
   if (!memoryPdfBytesCache.has(targetBookId)) {
     for (const rec of memorySyncedBooksMap.values()) {
-      if (rec.bookId === bookIdOrDriveId || rec.driveFileId === bookIdOrDriveId) {
+      if (rec.bookId === bookIdOrSourceId || rec.driveFileId === bookIdOrSourceId) {
         targetBookId = rec.bookId;
         break;
       }

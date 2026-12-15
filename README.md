@@ -20,7 +20,7 @@
 
 ## ✨ المميزات الأساسية للنظام
 
-### 1. 📚 المكتبة المرجعية الطبية الكاملة + ربط Google Drive الرسمي (100% Verbatim Full-Book PDF Engine)
+### 1. 📚 المكتبة المرجعية الطبية الكاملة + استيراد PDF المحلي (100% Verbatim Full-Book PDF Engine)
 - **6 مراجع سريرية معتمدة (44 فصلاً مدمجاً بالنص الإنجليزي الأصلي)**:
   - *DiPiro's Pharmacotherapy: A Pathophysiologic Approach (13th Ed)*
   - *ACCP/ASHP Cardiology Pharmacy Preparatory Review (2026 BCCP)*
@@ -28,8 +28,8 @@
   - *ACCP Updates in Therapeutics® 2026 — Volume 2 (Chapters 11–22)*
   - *Pharmacotherapy Casebook & Bedside PPCP Workup Guide (Sections I–V)*
   - *Hospital Clinical Dosing Compendium & ICU Stewardship (Sections A–E)*
-- **ربط حساب Google Drive ومزامنة الكتب الكاملة (`OAuth 2.0` + `pdfjs-dist` + `IndexedDB`)**:
-  - إمكانية تسجيل الدخول بحساب Google واستيراد ملفات الـ PDF الكاملة للمراجع مباشرة من Google Drive أو من جهازك.
+- **استيراد الكتب الكاملة من الجهاز (`pdfjs-dist` + `IndexedDB`)**:
+  - استيراد ملفات الـ PDF الكاملة للمراجع مباشرة من جهازك (لا توجد مزامنة Google Drive في التطبيق).
   - استخراج وفهرسة **100% من صفحات وفصول الكتاب حرفياً** (صفحة بصفحة دون أي اختصار أو ترجمة) وحفظها في قاعدة بيانات المتصفح الدائمة (`IndexedDB`) مع عارض صفحات PDF أصلي (`Canvas PDF Renderer`).
 
 ### 2. 🤖 المساعد المرجعي المحلي (يعمل دون إنترنت — بلا خدمة سحابية)

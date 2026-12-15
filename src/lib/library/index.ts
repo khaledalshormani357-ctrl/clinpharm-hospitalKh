@@ -2,7 +2,7 @@ import { VerbatimBook, VerbatimChapter, LibrarySearchMatch } from './libraryType
 import {
   getSyncedFullBookByIdSync,
   getSyncedFullBooksSync
-} from '../googleDrive/fullBookIdb';
+} from '../fullBook/fullBookIdb';
 import { dipiroHeartFailureChapter } from './monographs/dipiroCardioMonograph';
 import { dipiroAdditionalChapters } from './monographs/dipiroAllChaptersMonograph';
 import { accpCardiology2026Chapters } from './monographs/accpCardiology2026Monograph';
@@ -162,12 +162,12 @@ export const VERBATIM_BOOKS: VerbatimBook[] = [
     id: 'stockleys-drug-interactions',
     title: "Stockley's Drug Interactions: Clinical Pharmacokinetic & Pharmacodynamic DDI Database",
     titleAr: "مرجع ستوكلي للتداخلات الدوائية (Stockley's Drug Interactions — قاعدة بيانات التعارضات الدوائية المعتمدة)",
-    subtitle: 'Authoritative PK/PD Drug Interaction Mechanisms, CYP450/P-gp Matrices, Severity Action Ratings & Bedside Management (Drive ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S)',
+    subtitle: 'Authoritative PK/PD Drug Interaction Mechanisms, CYP450/P-gp Matrices, Severity Action Ratings & Bedside Management',
     subtitleAr: 'الموسوعة المرجعية العالمية للتعارضات الدوائية: آليات CYP450 و P-gp، تطاول QTc، مضادات التخثر، المضادات الحيوية، وخوارزميات التدبير السريري',
-    edition: "Stockley's Hospital Reference Edition (Google Drive Archive: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S)",
+    edition: "Stockley's Hospital Reference Edition",
     editors: 'Karen Baxter, Claire L. Preston (Pharmaceutical Press)',
     publisher: 'Pharmaceutical Press (Royal Pharmaceutical Society)',
-    isbnOrUan: 'Drive Ref: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S',
+    isbnOrUan: 'local://ref/source/stockleys-drug-interactions',
     badge: "Stockley's Drug Interactions",
     badgeAr: "مرجع Stockley's للتداخلات",
     description:
@@ -290,7 +290,7 @@ export function getAllVerbatimBooks(): VerbatimBook[] {
     };
   });
 
-  // Append any extra custom books synced from Google Drive or Local PDF
+  // Append any extra custom books imported from a local PDF
   for (const synced of syncedRecords) {
     const existsInCore = mergedBooks.some(b => b.id === synced.bookId);
     if (!existsInCore) {
@@ -314,7 +314,7 @@ export function getAllVerbatimBooks(): VerbatimBook[] {
           ? `All Pages Indexed (${synced.totalPages} Pages)`
           : `Imported PDF (${synced.totalPages} Pages • ${synced.processingStatus || 'partially_complete'})`,
         editors: isEmbedded ? 'Built-in Summary' : 'Original PDF Textbook',
-        publisher: synced.sourceType === 'local_file_pdf' ? 'Local PDF Import' : 'Google Drive PDF Import',
+        publisher: 'Local PDF Import',
         isbnOrUan: `Source ID: ${synced.driveFileId}`,
         badge: synced.customBadge || (synced.sourceFileName || synced.fileName).slice(0, 22),
         badgeAr: synced.customBadge || (synced.sourceFileName || synced.fileName).slice(0, 22),

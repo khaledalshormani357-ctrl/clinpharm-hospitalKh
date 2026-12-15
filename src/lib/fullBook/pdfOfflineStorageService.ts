@@ -276,15 +276,6 @@ export async function getOfflinePdfBlob(
   options?: { allowEmbeddedSummaryFallback?: boolean }
 ): Promise<Blob | null> {
   let bytes = await getSyncedPdfBytes(bookId);
-  if (!bytes || bytes.byteLength === 0) {
-    const { KNOWN_DRIVE_BOOK_MAPPINGS } = await import('./fullBookEngine');
-    const matched = KNOWN_DRIVE_BOOK_MAPPINGS.find(
-      m => m.bookId === bookId || m.defaultDriveId === bookId
-    );
-    if (matched && matched.bookId !== bookId) {
-      bytes = await getSyncedPdfBytes(matched.bookId);
-    }
-  }
   if ((!bytes || bytes.byteLength === 0) && options?.allowEmbeddedSummaryFallback) {
     try {
       const { compileEmbeddedBookToFullRecord } = await import('./embeddedBookCompiler');
@@ -309,25 +300,6 @@ export async function downloadOfflinePdfFromVault(bookId: string): Promise<boole
   const books = await hydrateSyncedFullBooks();
   const book = books.find(b => b.bookId === bookId);
   let blob = await getOfflinePdfBlob(bookId);
-
-  // If binary PDF is not in IndexedDB yet, attempt to fetch it on-demand from the server vault / proxy
-  if (!blob && book?.driveFileId && !book.driveFileId.startsWith('builtin-')) {
-    try {
-      const { fetchPublicDrivePdfViaProxy } = await import('./fullBookEngine');
-      const fetched = await fetchPublicDrivePdfViaProxy(
-        book.driveFileId,
-        null,
-        { maxFileSizeBytes: 300 * 1024 * 1024, timeoutMs: 120_000 },
-        book.bookId
-      );
-      if (fetched?.pdfBytes && fetched.pdfBytes.byteLength > 0) {
-        await saveSyncedFullBook(book, fetched.pdfBytes, { silent: true });
-        blob = new Blob([fetched.pdfBytes], { type: 'application/pdf' });
-      }
-    } catch {
-      // Fallback below if offline or running on standalone APK without raw PDF proxy
-    }
-  }
 
   if (blob) {
     const rawName = book?.sourceFileName || book?.fileName || `${bookId}.pdf`;
@@ -456,8 +428,8 @@ export async function verifyOfflineBookIntegrity(bookId: string): Promise<Integr
       ocrPageCount,
       unprocessedPageCount,
       binaryBytes,
-      messageEn: `Status [Non-Original Embedded Summary]: "${record.fileName}" (${originalPageCount} summary pages) is a built-in summary, NOT the original publisher PDF. Import the original PDF from Google Drive or device.`,
-      messageAr: `الحالة [ملخص مضمّن غير أصلي]: "${record.fileName}" (${originalPageCount} صفحة ملخصة) هو ملخص مدمج وليس ملف PDF الأصلي للكتاب. يرجى استيراد ملف PDF الأصلي من Google Drive أو من جهازك.`
+      messageEn: `Status [Non-Original Embedded Summary]: "${record.fileName}" (${originalPageCount} summary pages) is a built-in summary, NOT the original publisher PDF. Import the original PDF from your device.`,
+      messageAr: `الحالة [ملخص مضمّن غير أصلي]: "${record.fileName}" (${originalPageCount} صفحة ملخصة) هو ملخص مدمج وليس ملف PDF الأصلي للكتاب. يرجى استيراد ملف PDF الأصلي من جهازك.`
     };
   }
 
@@ -529,7 +501,7 @@ export async function verifyOfflineBookIntegrity(bookId: string): Promise<Integr
   };
 }
 
-export async function cacheDrivePdfBookOffline(
+export async function cachePdfBookOffline(
   record: SyncedFullBookRecord,
   pdfBytes?: ArrayBuffer
 ): Promise<void> {

@@ -9,21 +9,16 @@
  *
  * Coverage (one test per route/behaviour):
  * - `/api/copilot/health` is public and honest: live AI is unavailable.
- * - `/api/copilot/chat`, `/api/books/server-vault/reseed`,
- *   `/api/drive/fetch-pdf`, vault list and `:bookId` reject unauthenticated
+ * - `/api/copilot/chat`, vault list and `:bookId` reject unauthenticated
  *   requests with 401, and refuse everything with 503 while no token is
  *   configured (fail closed).
  * - Authenticated chat fails honestly with 503 (AI_UNAVAILABLE) instead of
- *   faking a live answer; the drive proxy validates input (400) before any
- *   upstream fetch.
+ *   faking a live answer.
+ * - The removed Drive routes (`/api/drive/fetch-pdf`,
+ *   `/api/books/server-vault/reseed`) are gone (404 when authenticated).
  * - CORS reflects only allow-listed origins, never `*`.
  * - The per-IP rate limiter answers 429 with `Retry-After` past the limit.
  * - The removed OCR route (`/api/books/ocr-page`) is gone (404).
- *
- * The authenticated reseed call itself is deliberately NOT exercised: it
- * triggers `ensureServerVaultSeeded()`, which reaches out to Drive. Auth
- * on that route is proven by its 401 (same shared middleware as the other
- * routes, which are exercised with and without a token).
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Express } from "express";
@@ -91,20 +86,6 @@ describe("H3 server security (live loopback)", () => {
     expect((await res.json()).code).toBe("UNAUTHORIZED");
   });
 
-  it("rejects unauthenticated vault reseed with 401", async () => {
-    const res = await fetch(`${baseUrl}/api/books/server-vault/reseed`, {
-      method: "POST",
-    });
-    expect(res.status).toBe(401);
-    expect((await res.json()).code).toBe("UNAUTHORIZED");
-  });
-
-  it("rejects unauthenticated Drive proxy with 401", async () => {
-    const res = await fetch(`${baseUrl}/api/drive/fetch-pdf?fileId=1yKRfJ3jcIXqmT5kQ6DL8OXE0Ab6mhgwR`);
-    expect(res.status).toBe(401);
-    expect((await res.json()).code).toBe("UNAUTHORIZED");
-  });
-
   it("rejects unauthenticated vault list and book fetch with 401", async () => {
     const list = await fetch(`${baseUrl}/api/books/server-vault`);
     expect(list.status).toBe(401);
@@ -141,13 +122,6 @@ describe("H3 server security (live loopback)", () => {
       method: "POST",
       headers: { "Content-Type": "application/json", ...authHeaders },
       body: JSON.stringify({ query: "   " }),
-    });
-    expect(res.status).toBe(400);
-  });
-
-  it("authenticated Drive proxy validates the fileId (400) before any upstream fetch", async () => {
-    const res = await fetch(`${baseUrl}/api/drive/fetch-pdf?fileId=bad`, {
-      headers: authHeaders,
     });
     expect(res.status).toBe(400);
   });
@@ -317,52 +291,16 @@ describe("H3 server security (live loopback)", () => {
     }
   });
 
-  it("fetch-pdf sanitizes bookId: a traversal cannot read a PDF outside the vault (PR #12 review fix 1)", async () => {
-    // The vault dir (/tmp/clinpharm-books-vault/pdfs) does not exist in a
-    // test checkout, so create it with a decoy: a legit PDF inside the
-    // vault and a SECRET PDF one level up, outside it. The unsanitized
-    // code would have served the secret file for bookId=../secret.
-    const fs = await import("node:fs");
-    const path = await import("node:path");
-    const vaultDir = "/tmp/clinpharm-books-vault";
-    const pdfsDir = path.join(vaultDir, "pdfs");
-    fs.mkdirSync(pdfsDir, { recursive: true });
-    fs.writeFileSync(path.join(pdfsDir, "legit.pdf"), "%PDF-1.4 legit-test");
-    fs.writeFileSync(path.join(vaultDir, "secret.pdf"), "%PDF-1.4 SECRET-MARKER");
-
-    // Any upstream Drive fetch must fail fast instead of touching the
-    // network; loopback calls to the test server still go through.
-    const realFetch = globalThis.fetch;
-    globalThis.fetch = ((url: unknown, init?: unknown) => {
-      const u = String(url);
-      if (u.includes("127.0.0.1") || u.includes("localhost")) {
-        return (realFetch as typeof fetch)(u as never, init as never);
-      }
-      return Promise.reject(new Error("network disabled in test"));
-    }) as typeof fetch;
-
-    try {
-      const unknownFileId = "ZZZZZZZZ"; // valid format, not in the vault map
-      const legit = await fetch(
-        `${baseUrl}/api/drive/fetch-pdf?fileId=${unknownFileId}&bookId=legit`,
-        { headers: authHeaders }
-      );
-      expect(legit.status).toBe(200);
-      expect(legit.headers.get("content-type")).toContain("application/pdf");
-      expect(await legit.text()).toContain("legit-test");
-
-      for (const traversal of ["../secret", "..%2Fsecret", "..%2F..%2Fsecret"]) {
-        const res = await fetch(
-          `${baseUrl}/api/drive/fetch-pdf?fileId=${unknownFileId}&bookId=${traversal}`,
-          { headers: authHeaders }
-        );
-        expect(res.status).not.toBe(200);
-        expect(res.headers.get("content-type")).not.toContain("application/pdf");
-        expect(await res.text()).not.toContain("SECRET-MARKER");
-      }
-    } finally {
-      globalThis.fetch = realFetch;
-      fs.rmSync(vaultDir, { recursive: true, force: true });
-    }
+  it("the removed Drive proxy and vault reseed routes are gone (404)", async () => {
+    const proxy = await fetch(`${baseUrl}/api/drive/fetch-pdf?fileId=whatever`, {
+      headers: authHeaders,
+    });
+    expect(proxy.status).toBe(404);
+    const reseed = await fetch(`${baseUrl}/api/books/server-vault/reseed`, {
+      method: "POST",
+      headers: authHeaders,
+    });
+    // POST reseed matches no route; the :bookId GET route does not apply.
+    expect(reseed.status).toBe(404);
   });
 });

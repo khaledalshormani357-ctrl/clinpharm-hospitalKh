@@ -1,17 +1,10 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
 import {
   getSyncedFullBookByIdSync,
-  getSyncedPdfBytes,
-  saveSyncedFullBook
-} from '../../lib/googleDrive/fullBookIdb';
-import {
-  downloadOfflinePdfFromVault,
-  formatStorageBytes
-} from '../../lib/googleDrive/pdfOfflineStorageService';
-import {
-  ShieldCheck,
-  CloudDownload
-} from 'lucide-react';
+  getSyncedPdfBytes
+} from '../../lib/fullBook/fullBookIdb';
+import { downloadOfflinePdfFromVault } from '../../lib/fullBook/pdfOfflineStorageService';
+import { ShieldCheck } from 'lucide-react';
 import { Language } from '../../types/clinical';
 import { PdfReaderToolbar } from './PdfReaderToolbar';
 
@@ -40,13 +33,11 @@ export function PdfPageCanvasViewer({
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [cachedByteSize, setCachedByteSize] = useState<number>(0);
   const [hasBinaryCanvas, setHasBinaryCanvas] = useState<boolean>(false);
-  const [isFetchingBinary, setIsFetchingBinary] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [binaryReloadTick, setBinaryReloadTick] = useState<number>(0);
 
   const syncedRecord = useMemo(
     () => getSyncedFullBookByIdSync(bookId),
-    [bookId, currentPage, binaryReloadTick]
+    [bookId, currentPage]
   );
 
   const currentPageSheet = useMemo(() => {
@@ -185,37 +176,7 @@ export function PdfPageCanvasViewer({
     return () => {
       isCancelled = true;
     };
-  }, [bookId, currentPage, scale, lang, binaryReloadTick]);
-
-  const handleLoadBinaryPdfOnDemand = async () => {
-    if (!syncedRecord?.driveFileId || isFetchingBinary) return;
-    setIsFetchingBinary(true);
-    setErrorMsg(null);
-    try {
-      const { fetchPublicDrivePdfViaProxy } = await import('../../lib/googleDrive/fullBookEngine');
-      const fetched = await fetchPublicDrivePdfViaProxy(
-        syncedRecord.driveFileId,
-        null,
-        { maxFileSizeBytes: 300 * 1024 * 1024, timeoutMs: 120_000 },
-        syncedRecord.bookId
-      );
-      if (fetched?.pdfBytes && fetched.pdfBytes.byteLength > 0) {
-        await saveSyncedFullBook(syncedRecord, fetched.pdfBytes, { silent: true });
-        pdfDocCacheRef.current = null;
-        setBinaryReloadTick(t => t + 1);
-      }
-    } catch (err: unknown) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : lang === 'ar'
-          ? 'تعذر تحميل ملف الـ PDF الثنائي الخام؛ يتم عرض الصفحة المرجعية المفهرسة مباشرةً.'
-          : 'Could not fetch raw PDF bytes; displaying the indexed page-text record.'
-      );
-    } finally {
-      setIsFetchingBinary(false);
-    }
-  };
+  }, [bookId, currentPage, scale, lang]);
 
   const goToPage = (page: number) => {
     const clamped = Math.max(1, Math.min(page, Math.max(1, totalPages)));
@@ -234,8 +195,6 @@ export function PdfPageCanvasViewer({
         scale={scale}
         cachedByteSize={cachedByteSize}
         hasBinaryCanvas={hasBinaryCanvas}
-        isFetchingBinary={isFetchingBinary}
-        hasDriveFile={Boolean(syncedRecord?.driveFileId)}
         onPageInput={setPageInput}
         onSubmitPage={() => {
           const parsed = parseInt(pageInput, 10);
@@ -246,7 +205,6 @@ export function PdfPageCanvasViewer({
         onZoomOut={() => setScale(value => Math.max(0.75, +(value - 0.2).toFixed(2)))}
         onZoomIn={() => setScale(value => Math.min(2.6, +(value + 0.2).toFixed(2)))}
         onDownload={() => void downloadOfflinePdfFromVault(bookId)}
-        onFetchBinary={() => void handleLoadBinaryPdfOnDemand()}
       />
 
       {/* PDF canvas or indexed page-text fallback. */}
@@ -286,25 +244,6 @@ export function PdfPageCanvasViewer({
                 <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-bold">
                   Page {currentPage} / {totalPages}
                 </span>
-                {syncedRecord?.driveFileId && (
-                  <button
-                    type="button"
-                    disabled={isFetchingBinary}
-                    onClick={() => void handleLoadBinaryPdfOnDemand()}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-700 hover:bg-blue-600 disabled:opacity-50 text-white font-sans font-bold text-[10px] cursor-pointer"
-                  >
-                    <CloudDownload className="w-3 h-3" />
-                    <span>
-                      {isFetchingBinary
-                        ? lang === 'ar'
-                          ? 'جاري جلب PDF...'
-                          : 'Fetching PDF...'
-                        : lang === 'ar'
-                        ? 'عرض PDF المصور'
-                        : 'Load Visual PDF'}
-                    </span>
-                  </button>
-                )}
               </div>
             </div>
 
