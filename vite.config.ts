@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { META_CONTENT_SECURITY_POLICY } from './src/lib/securityHeaders.ts';
 
 export default defineConfig(() => {
   const isGitHubPages = process.env.GITHUB_PAGES === 'true';
@@ -10,6 +11,35 @@ export default defineConfig(() => {
   return {
     base: isGitHubPages ? './' : '/',
     plugins: [
+      {
+        // Build-only CSP <meta>: GitHub Pages and the Capacitor WebView
+        // cannot set response headers, so the built index.html carries the
+        // policy itself. Not applied in dev (Vite HMR needs inline script
+        // + ws://). frame-ancestors is header-only and already omitted
+        // from META_CONTENT_SECURITY_POLICY.
+        name: 'clinpharm-csp-meta',
+        apply: 'build' as const,
+        transformIndexHtml() {
+          return [
+            {
+              tag: 'meta',
+              attrs: {
+                'http-equiv': 'Content-Security-Policy',
+                content: META_CONTENT_SECURITY_POLICY
+              },
+              injectTo: 'head-prepend' as const
+            },
+            {
+              tag: 'meta',
+              attrs: {
+                name: 'referrer',
+                content: 'strict-origin-when-cross-origin'
+              },
+              injectTo: 'head-prepend' as const
+            }
+          ];
+        }
+      },
       react(),
       tailwindcss(),
       VitePWA({
