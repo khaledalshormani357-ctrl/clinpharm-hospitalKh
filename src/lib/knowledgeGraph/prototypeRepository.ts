@@ -50,7 +50,7 @@ export const KNOWLEDGE_SOURCES_REGISTRY: KnowledgeSource[] = [
     edition: '13th Edition (2026)',
     publicationYear: 2026,
     publisherOrOrg: 'McGraw Hill Medical',
-    isbnOrDriveId: '1yKRfJ3jcIXqmT5kQ6DL8OXE0Ab6mhgwR',
+    archiveRef: '1yKRfJ3jcIXqmT5kQ6DL8OXE0Ab6mhgwR',
     authorityRank: 95,
     verbatimBookId: 'dipiro-13th-ed'
   },
@@ -64,7 +64,7 @@ export const KNOWLEDGE_SOURCES_REGISTRY: KnowledgeSource[] = [
     edition: '2026 BCCP Edition',
     publicationYear: 2026,
     publisherOrOrg: 'American College of Clinical Pharmacy / ASHP',
-    isbnOrDriveId: '1-nvGR8JU21uXROJKtnnqOiCWESIiqeKt',
+    archiveRef: '1-nvGR8JU21uXROJKtnnqOiCWESIiqeKt',
     authorityRank: 96,
     verbatimBookId: 'accp-cardiology-2026'
   },
@@ -78,7 +78,7 @@ export const KNOWLEDGE_SOURCES_REGISTRY: KnowledgeSource[] = [
     edition: '2026 Edition',
     publicationYear: 2026,
     publisherOrOrg: 'American College of Clinical Pharmacy',
-    isbnOrDriveId: '1yYqokFGeNRAGcZMu5iCmERQn9w_PD1By',
+    archiveRef: '1yYqokFGeNRAGcZMu5iCmERQn9w_PD1By',
     authorityRank: 94,
     verbatimBookId: 'accp-2026-vol1'
   },
@@ -92,7 +92,7 @@ export const KNOWLEDGE_SOURCES_REGISTRY: KnowledgeSource[] = [
     edition: '2026 Edition',
     publicationYear: 2026,
     publisherOrOrg: 'American College of Clinical Pharmacy',
-    isbnOrDriveId: '1b6ba11b930709da18c7d41600fa2866',
+    archiveRef: '1b6ba11b930709da18c7d41600fa2866',
     authorityRank: 94,
     verbatimBookId: 'accp-2026-vol2'
   },
@@ -106,7 +106,7 @@ export const KNOWLEDGE_SOURCES_REGISTRY: KnowledgeSource[] = [
     edition: '13th Edition (2026)',
     publicationYear: 2026,
     publisherOrOrg: 'Pharmaceutical Press',
-    isbnOrDriveId: '1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S',
+    archiveRef: '1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S',
     authorityRank: 98,
     verbatimBookId: 'stockleys-drug-interactions'
   },
@@ -120,7 +120,7 @@ export const KNOWLEDGE_SOURCES_REGISTRY: KnowledgeSource[] = [
     edition: '2026 Inpatient Hospital Edition',
     publicationYear: 2026,
     publisherOrOrg: 'Hospital Pharmacy & Therapeutics Committee / ISMP',
-    isbnOrDriveId: '1nMrGfPbBjhkgRUehntRDQHyV6VAKRWkC',
+    archiveRef: '1nMrGfPbBjhkgRUehntRDQHyV6VAKRWkC',
     authorityRank: 93,
     verbatimBookId: 'hospital-compendium'
   },
@@ -134,7 +134,7 @@ export const KNOWLEDGE_SOURCES_REGISTRY: KnowledgeSource[] = [
     edition: '13th Edition (2026)',
     publicationYear: 2026,
     publisherOrOrg: 'McGraw Hill / ACCP PPCP',
-    isbnOrDriveId: '1mV4XwXY6k3f8zi-GO321tKUzqwRw-4lP',
+    archiveRef: '1mV4XwXY6k3f8zi-GO321tKUzqwRw-4lP',
     authorityRank: 90,
     verbatimBookId: 'clinical-casebook-guide'
   }

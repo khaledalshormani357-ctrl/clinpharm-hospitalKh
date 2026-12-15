@@ -114,17 +114,11 @@ describe('In-App Verbatim Medical Library (All Books & All Chapters)', () => {
     expect(resolvedHosp.verbatimChapterId).toBe('hospital-compendium-protocols');
   });
 
-  it('should merge synced full-PDF books and verbatim pages from Google Drive into the library and search engine', async () => {
-    const { saveSyncedFullBook, removeSyncedFullBook } = await import('./googleDrive/fullBookIdb');
-    const { extractGoogleDriveFileId } = await import('./googleDrive/fullBookEngine');
-
-    expect(
-      extractGoogleDriveFileId('https://drive.google.com/file/d/1yKRfJ3jcIXqmT5kQ6DL8OXE0Ab6mhgwR/view?usp=sharing')
-    ).toBe('1yKRfJ3jcIXqmT5kQ6DL8OXE0Ab6mhgwR');
-
+  it('should merge locally imported full-PDF books and verbatim pages into the library and search engine', async () => {
+    const { saveSyncedFullBook, removeSyncedFullBook } = await import('./fullBook/fullBookIdb');
     await saveSyncedFullBook({
       bookId: 'dipiro-13th-ed',
-      driveFileId: '1yKRfJ3jcIXqmT5kQ6DL8OXE0Ab6mhgwR',
+      driveFileId: 'local:DiPiro_13th_Full_Textbook.pdf',
       fileName: 'DiPiro_13th_Full_Textbook.pdf',
       mimeType: 'application/pdf',
       fileSize: 52428800,
@@ -140,7 +134,7 @@ describe('In-App Verbatim Medical Library (All Books & All Chapters)', () => {
           title: 'Verbatim PDF Pages 1–15',
           titleAr: 'الصفحات 1-15 حرفياً',
           authors: 'DiPiro Full PDF',
-          edition: 'Full Synced PDF (2480 Total Pages)',
+          edition: 'Full Imported PDF (2480 Total Pages)',
           pageRange: 'pp. 1–15 (of 2480)',
           systemCategory: 'Cardiology',
           systemCategoryAr: 'أمراض القلب',
@@ -153,13 +147,13 @@ describe('In-App Verbatim Medical Library (All Books & All Chapters)', () => {
               number: 'p.1',
               heading: 'Page 1 — Exact Verbatim PDF Content',
               headingAr: 'الصفحة الأصلية 1',
-              body: 'UNIQUE_VERBATIM_DRIVE_PAGE_TOKEN_987654321 appears on page 1 of the synced Google Drive PDF.'
+              body: 'UNIQUE_VERBATIM_LOCAL_PAGE_TOKEN_987654321 appears on page 1 of the locally imported PDF.'
             }
           ],
           quickTables: [],
-          boardPearls: ['Full PDF synced'],
-          boardPearlsAr: ['الكتاب الكامل متزامن'],
-          keywords: ['unique_verbatim_drive_page_token_987654321'],
+          boardPearls: ['Full PDF imported'],
+          boardPearlsAr: ['الكتاب الكامل مستورد'],
+          keywords: ['unique_verbatim_local_page_token_987654321'],
           citation: 'DiPiro Full PDF p.1',
           isVerbatimSource: true
         }
@@ -167,7 +161,7 @@ describe('In-App Verbatim Medical Library (All Books & All Chapters)', () => {
       pages: [
         {
           pageNumber: 1,
-          text: 'UNIQUE_VERBATIM_DRIVE_PAGE_TOKEN_987654321 appears on page 1 of the synced Google Drive PDF.',
+          text: 'UNIQUE_VERBATIM_LOCAL_PAGE_TOKEN_987654321 appears on page 1 of the locally imported PDF.',
           chapterId: 'dipiro-13th-ed-full-ch-1-pp-1-15',
           chapterTitle: 'Verbatim PDF Pages 1–15',
           sectionId: 'sec-p-1',
@@ -176,7 +170,7 @@ describe('In-App Verbatim Medical Library (All Books & All Chapters)', () => {
       ]
     });
 
-    const matches = searchVerbatimLibrary('UNIQUE_VERBATIM_DRIVE_PAGE_TOKEN_987654321');
+    const matches = searchVerbatimLibrary('UNIQUE_VERBATIM_LOCAL_PAGE_TOKEN_987654321');
     expect(matches.length).toBeGreaterThan(0);
     expect(matches[0].chapter.id).toBe('dipiro-13th-ed-full-ch-1-pp-1-15');
 

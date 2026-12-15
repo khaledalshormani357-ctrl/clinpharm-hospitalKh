@@ -1,3 +1,5 @@
+// 'google_drive_pdf' is a legacy stored-record value only (Drive sync
+// removed); new imports are 'local_file_pdf' / 'embedded_synthetic'.
 export type BookSourceType =
   | 'google_drive_pdf'
   | 'local_file_pdf'

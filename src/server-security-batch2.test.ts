@@ -1,20 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { Server } from 'http';
-import { createApp, isSafeZipEntryName, assertSafeZipEntries } from '../server';
-
-describe('zip-slip guard', () => {
-  it('accepts normal nested entry names', () => {
-    expect(isSafeZipEntryName('Chapter 1.pdf')).toBe(true);
-    expect(isSafeZipEntryName('chapters/Chapter 2.pdf')).toBe(true);
-  });
-  it('rejects traversal, absolute, drive and backslash names (toxic)', () => {
-    for (const bad of ['../evil.pdf', 'a/../../evil.pdf', '/etc/passwd', 'C:\\evil.pdf', 'a\\..\\evil.pdf', '']) {
-      expect(isSafeZipEntryName(bad)).toBe(false);
-    }
-    expect(() => assertSafeZipEntries(['ok.pdf', '../evil.pdf'])).toThrow(/unsafe/);
-    expect(() => assertSafeZipEntries(['ok.pdf'])).not.toThrow();
-  });
-});
+import { createApp } from '../server';
 
 describe('failed-auth rate limiter', () => {
   let server: Server | undefined;

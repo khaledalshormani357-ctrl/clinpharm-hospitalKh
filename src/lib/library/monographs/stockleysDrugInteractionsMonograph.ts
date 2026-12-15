@@ -8,7 +8,7 @@ export const stockleysDrugInteractionsChapters: VerbatimChapter[] = [
     title: 'Anticoagulants, Antiplatelets & Fibrinolytics — Pharmacokinetic & Pharmacodynamic Drug Interactions',
     titleAr: 'التداخلات الدوائية لمضادات التخثر ومثبطات الصفائح (Stockley’s Section 1: Warfarin, DOACs & P2Y12)',
     authors: 'Karen Baxter, Claire L. Preston, eds. (Stockley’s Drug Interactions Editorial Panel)',
-    edition: "Stockley's Drug Interactions (13th/2026 Hospital Reference Edition • Drive ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S)",
+    edition: "Stockley's Drug Interactions (13th/2026 Hospital Reference Edition)",
     pageRange: 'pp. 210–388',
     systemCategory: 'Drug Interactions & Safety',
     systemCategoryAr: 'مرجع التداخلات الدوائية (Stockley’s DDI)',
@@ -91,7 +91,7 @@ Ticagrelor is a direct-acting, reversible P2Y12 antagonist cleared by CYP3A4 (an
       'دواء Ticagrelor يثبط مضخة P-gp وإنزيم CYP3A4 مما يرفع مستوى Digoxin و Simvastatin.'
     ],
     keywords: ['stockley', 'warfarin', 'amiodarone', 'fluconazole', 'metronidazole', 'apixaban', 'rivaroxaban', 'clopidogrel', 'omeprazole', 'ticagrelor'],
-    citation: "Baxter K, Preston CL, eds. Stockley's Drug Interactions. Pharmaceutical Press; 2026. Section 1: Anticoagulants & Antiplatelets (Drive ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S).",
+    citation: "Baxter K, Preston CL, eds. Stockley's Drug Interactions. Pharmaceutical Press; 2026. Section 1: Anticoagulants & Antiplatelets.",
     isVerbatimSource: true
   },
   {
@@ -101,7 +101,7 @@ Ticagrelor is a direct-acting, reversible P2Y12 antagonist cleared by CYP3A4 (an
     title: 'Cardiovascular, Antiarrhythmic, QTc Prolongation & RAAS/Hyperkalemia Interactions',
     titleAr: 'التداخلات القلبية، تطاول فترة QTc، مثبطات RAAS، والديجوكسين والستاتينات (Stockley’s Section 2)',
     authors: 'Karen Baxter, Claire L. Preston, eds. (Stockley’s Drug Interactions Editorial Panel)',
-    edition: "Stockley's Drug Interactions (13th/2026 Hospital Reference Edition • Drive ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S)",
+    edition: "Stockley's Drug Interactions (13th/2026 Hospital Reference Edition)",
     pageRange: 'pp. 412–640',
     systemCategory: 'Drug Interactions & Safety',
     systemCategoryAr: 'مرجع التداخلات الدوائية (Stockley’s DDI)',
@@ -170,7 +170,7 @@ Statin + CYP3A4 / OATP1B1 Inhibitors: Simvastatin and Lovastatin undergo extensi
       'مدرات العروة (Furosemide) تسبب سمية الديجوكسين حتى لو كان مستواه بالدم طبيعياً في حال وجود نقص K+ أو Mg2+.'
     ],
     keywords: ['stockley', 'digoxin', 'amiodarone', 'verapamil', 'simvastatin', 'atorvastatin', 'qtc', 'torsades', 'entresto', 'spironolactone', 'trimethoprim'],
-    citation: "Baxter K, Preston CL, eds. Stockley's Drug Interactions. Pharmaceutical Press; 2026. Section 2: Cardiovascular & Antiarrhythmics (Drive ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S).",
+    citation: "Baxter K, Preston CL, eds. Stockley's Drug Interactions. Pharmaceutical Press; 2026. Section 2: Cardiovascular & Antiarrhythmics.",
     isVerbatimSource: true
   },
   {
@@ -180,7 +180,7 @@ Statin + CYP3A4 / OATP1B1 Inhibitors: Simvastatin and Lovastatin undergo extensi
     title: 'Antimicrobials, Carbapenem-Valproate, Linezolid Serotonin Syndrome, Nephrotoxins & Chelation Interactions',
     titleAr: 'تداخلات المضادات الحيوية، الكاربابينيم مع الفالبروات، Linezolid، والسمية الكلوية والاستخلاب (Stockley’s Section 3)',
     authors: 'Karen Baxter, Claire L. Preston, eds. (Stockley’s Drug Interactions Editorial Panel)',
-    edition: "Stockley's Drug Interactions (13th/2026 Hospital Reference Edition • Drive ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S)",
+    edition: "Stockley's Drug Interactions (13th/2026 Hospital Reference Edition)",
     pageRange: 'pp. 710–945',
     systemCategory: 'Drug Interactions & Safety',
     systemCategoryAr: 'مرجع التداخلات الدوائية (Stockley’s DDI)',
@@ -235,7 +235,7 @@ Polyvalent Cation Chelation & IV Ceftriaxone-Calcium Precipitation: Oral Fluoroq
       'دواء Linezolid هو مثبط لأكسيداز أحادي الأمين (MAOI): افحص قائمة أدوية المريض دائماً بحثاً عن SSRIs أو Tramadol قبل صرفه.'
     ],
     keywords: ['stockley', 'meropenem', 'valproic', 'valproate', 'linezolid', 'sertraline', 'escitalopram', 'tramadol', 'vancomycin', 'piperacillin', 'ceftriaxone', 'calcium', 'ciprofloxacin'],
-    citation: "Baxter K, Preston CL, eds. Stockley's Drug Interactions. Pharmaceutical Press; 2026. Section 3: Antimicrobials & Critical Care (Drive ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S).",
+    citation: "Baxter K, Preston CL, eds. Stockley's Drug Interactions. Pharmaceutical Press; 2026. Section 3: Antimicrobials & Critical Care.",
     isVerbatimSource: true
   }
 ];

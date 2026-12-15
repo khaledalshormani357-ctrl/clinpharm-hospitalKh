@@ -14,13 +14,12 @@
 // mechanism is only appropriate for a locally-built operator copy that
 // talks to the operator's own server (and .env.example says the same:
 // never set it for public static builds). The real fix is per-user
-// authentication (verify a Firebase ID token on the server, one identity
-// per clinician) — planned, not yet implemented; see the remediation
+// authentication (verify a per-clinician identity token on the server)
+// — planned, not yet implemented; see the remediation
 // plan's H3+H6 execution-log entry.
 //
-// The token travels on `X-ClinPharm-Api-Key` (not `Authorization`): the
-// Drive proxy keeps `Authorization` for the caller's Google token, so the
-// server token needs a separate header. The server accepts either header.
+// The token travels on `X-ClinPharm-Api-Key`; the server also accepts
+// `Authorization: Bearer <token>`.
 
 export function getServerApiToken(): string | null {
   const token = (

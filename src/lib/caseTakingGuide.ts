@@ -75,7 +75,7 @@ export interface AppBenchmarkTestCase {
 
 /**
  * 1. المنهجية القياسية لأخذ الحالة السريرية والتعامل معها (6-Step Clinical Pharmacist Case-Taking & PPCP Protocol)
- * المستخرجة من الدليل المرجعي للصيدلي السريري والطالب (Drive ID: 1mV4XwXY6k3f8zi-GO321tKUzqwRw-4lP)
+ * المستخرجة من الدليل المرجعي للصيدلي السريري والطالب
  */
 export const PPCP_WORKUP_STEPS: WorkupStep[] = [
   {

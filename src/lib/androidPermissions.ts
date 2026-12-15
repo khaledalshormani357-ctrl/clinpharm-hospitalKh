@@ -137,9 +137,9 @@ export async function checkAllAndroidPermissions(): Promise<AndroidPermissionIte
       titleAr: 'الإنترنت والشبكة والمزامنة السحابية (Internet & Network)',
       titleEn: 'Internet, Wi-Fi & Cloud Sync Permissions',
       descriptionAr:
-        'الاتصال بخادم المساعد الذكي (NotebookLM AI)، مزامنة كتب Google Drive، والاتصال بالشبكة الداخلية للمستشفى (HTTPS).',
+        'الاتصال بخادم المساعد الذكي (NotebookLM AI) والشبكة الداخلية للمستشفى (HTTPS).',
       descriptionEn:
-        'Connects to NotebookLM AI, syncs Google Drive medical PDFs, and supports hospital LAN/Wi-Fi connectivity.',
+        'Connects to NotebookLM AI and supports hospital LAN/Wi-Fi connectivity.',
       status: isOnline ? 'granted' : 'supported',
       statusLabelAr: isOnline ? 'مفعّل ومتصل' : 'وضع عدم الاتصال (Offline)',
       statusLabelEn: isOnline ? 'Granted & Active' : 'Offline Ready',
@@ -243,7 +243,7 @@ export async function checkAllAndroidPermissions(): Promise<AndroidPermissionIte
       titleAr: 'منع قفل الشاشة أثناء مزامنة وفهرسة الكتب (WakeLock & Sync)',
       titleEn: 'Screen WakeLock & Background PDF Indexing',
       descriptionAr:
-        'إبقاء المعالج والشاشة نشطين أثناء استخراج وفهرسة آلاف الصفحات من كتب الـ PDF الكبيرة من Google Drive.',
+        'إبقاء المعالج والشاشة نشطين أثناء استخراج وفهرسة آلاف الصفحات من كتب الـ PDF الكبيرة المستوردة محلياً.',
       descriptionEn:
         'Prevents Android from sleeping while downloading and indexing full medical PDF textbooks.',
       status: hasWakeLock || savedGranted ? 'granted' : 'supported',

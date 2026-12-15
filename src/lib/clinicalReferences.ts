@@ -7,7 +7,7 @@ export interface ExternalReferenceSource {
   titleAr: string;
   subtitle: string;
   subtitleAr: string;
-  type: 'notebooklm' | 'gdrive_archive' | 'gdrive_document' | 'gdrive_textbook';
+  type: 'notebooklm' | 'local_archive' | 'local_document' | 'local_textbook';
   viewUrl: string;
   downloadUrl?: string;
   badge: string;
@@ -138,7 +138,7 @@ export const PRIMARY_CLINICAL_REFERENCES: ExternalReferenceSource[] = [
     titleAr: 'مرجع ديبيرو للعلاج الدوائي: نهج فيزيولوجي مرضي (DiPiro’s Pharmacotherapy — الطبعة 13)',
     subtitle: 'In-App Embedded Textbook DB • Pathophysiology, Diagnostic Algorithms & Step-by-Step Therapeutics',
     subtitleAr: 'قاعدة بيانات مرجعية محلية داخل التطبيق • الفيزيولوجيا المرضية، الخوارزميات التشخيصية، وخطط العلاج المتدرجة',
-    type: 'gdrive_textbook',
+    type: 'local_textbook',
     viewUrl: 'local://ref/source/dipiro-13th-ed',
     downloadUrl: 'local://ref/export/dipiro-13th-ed',
     badge: "DiPiro's 13th Edition",
@@ -164,7 +164,7 @@ export const PRIMARY_CLINICAL_REFERENCES: ExternalReferenceSource[] = [
     titleAr: 'مرجع البورد الأمريكي التخصصي لعلـوم وصيدلة القلب (ACCP/ASHP Cardiology 2026 — BCCP)',
     subtitle: 'In-App Board Database (BCCP) • ACS, HFrEF/ADHF Hemodynamics, Arrhythmias, Mechanical Support & Anticoagulation',
     subtitleAr: 'قاعدة بيانات البورد التخصصي للقلب (BCCP) • عناية القلب الحرجة والمزمنة والديناميكا الدموية داخل التطبيق',
-    type: 'gdrive_textbook',
+    type: 'local_textbook',
     viewUrl: 'local://ref/source/accp-cardiology-2026',
     downloadUrl: 'local://ref/export/accp-cardiology-2026',
     badge: 'ACCP Cardiology 2026 (BCCP)',
@@ -190,7 +190,7 @@ export const PRIMARY_CLINICAL_REFERENCES: ExternalReferenceSource[] = [
     titleAr: 'موسوعة ACCP للعلاج الدوائي والبورد الأمريكي 2026 (المجلد الأول والثاني — BCPS)',
     subtitle: 'In-App Board Encyclopedia (BCPS) • 22 Clinical Chapters • 1,274 Pages Indexed Locally',
     subtitleAr: 'موسوعة البورد الأمريكي للصيدلة السريرية (BCPS) • 22 فصلاً سريرياً متكاملاً • مفهرسة محلياً بالكامل',
-    type: 'gdrive_archive',
+    type: 'local_archive',
     viewUrl: 'local://ref/source/accp-2026-vol1-vol2',
     downloadUrl: 'local://ref/export/accp-2026-vol1-vol2',
     badge: 'ACCP 2026 (Vol 1 & 2)',
@@ -242,7 +242,7 @@ export const PRIMARY_CLINICAL_REFERENCES: ExternalReferenceSource[] = [
     titleAr: 'موسوعة جرعات المستشفيات وتخفيف الأدوية الوريدية والحركية السريرية (قاعدة بيانات محلية)',
     subtitle: 'Embedded Hospital Dosing & Electrolyte/Infusion Reference (Archive ID: 1nMrGfPbBjhkgRUehntRDQHyV6VAKRWkC)',
     subtitleAr: 'مرجع الجرعات الوريدية وتعديلات الأعضاء وبروتوكولات الطوارئ المدمج محلياً داخل التطبيق',
-    type: 'gdrive_document',
+    type: 'local_document',
     viewUrl: 'local://ref/source/gdrive-clinical-ref-2',
     downloadUrl: 'local://ref/export/gdrive-clinical-ref-2',
     badge: 'Hospital Dosing DB',
@@ -268,7 +268,7 @@ export const PRIMARY_CLINICAL_REFERENCES: ExternalReferenceSource[] = [
     titleAr: 'دليل الصيدلي الإكلينيكي والطالب لأخذ الحالات السريرية والتعامل معها (Clinical Case-Taking & PPCP Workup Guide)',
     subtitle: 'In-App Bedside Assessment DB, Essential Data Checklists by Syndrome, Test Cases & Student OSCE Casebook',
     subtitleAr: 'منهجية أخذ القصة المرضية والدوائية (BPMH)، أهم المعلومات المطلوبة في كل حالة، وحالات الاختبار والتدريب المحلي',
-    type: 'gdrive_textbook',
+    type: 'local_textbook',
     viewUrl: 'local://ref/source/clinical-casebook-guide',
     downloadUrl: 'local://ref/export/clinical-casebook-guide',
     badge: 'Case-Taking & Workup Guide',
@@ -292,26 +292,26 @@ export const PRIMARY_CLINICAL_REFERENCES: ExternalReferenceSource[] = [
     id: 'stockleys-drug-interactions',
     title: "Stockley's Drug Interactions Pocket Companion (2015)",
     titleAr: 'كتاب ستوكلي الجيبي للتداخلات الدوائية (Stockley’s Drug Interactions Pocket Companion 2015)',
-    subtitle: 'Reference book (Pocket Companion 2015) • Drive Archive: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S',
+    subtitle: 'Reference book (Pocket Companion 2015) • Local reference',
     subtitleAr: 'كتاب مرجعي للتداخلات الدوائية (الطبعة الجيبية 2015) — للاطلاع المرجعي، وليس قاعدة بيانات محرك الفحص الحالي',
-    type: 'gdrive_textbook',
+    type: 'local_textbook',
     viewUrl: 'local://ref/source/stockleys-drug-interactions',
-    downloadUrl: 'https://drive.google.com/file/d/1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S/view?usp=drivesdk',
+    downloadUrl: 'local://ref/export/stockleys-drug-interactions',
     badge: "Stockley's Drug Interactions",
     badgeAr: 'مرجع Stockley للتعارضات الدوائية',
-    metadata: 'Local DB ID: stockleys-drug-interactions (Google Drive File ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S) • IndexedDB Sync (reference book; the DDI checker currently uses the local preliminary seed table)',
-    metadataAr: 'كتاب مرجعي محلي: Stockley’s Drug Interactions (Drive ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S) • مزامنة IndexedDB (محرك الفحص الحالي يستخدم جدول البذور المحلي لا هذا الكتاب)',
+    metadata: 'Local DB ID: stockleys-drug-interactions • Local IndexedDB reference (reference book; the DDI checker currently uses the local preliminary seed table)',
+    metadataAr: 'كتاب مرجعي محلي: Stockley’s Drug Interactions • مرجع محلي في IndexedDB (محرك الفحص الحالي يستخدم جدول البذور المحلي لا هذا الكتاب)',
     citationTemplate:
-      "Preston CL, ed. Stockley's Drug Interactions Pocket Companion. Pharmaceutical Press; 2015. [Drive ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S | local://ref/source/stockleys-drug-interactions]",
+      "Preston CL, ed. Stockley's Drug Interactions Pocket Companion. Pharmaceutical Press; 2015. [local://ref/source/stockleys-drug-interactions]",
     highlights: [
       'Stockley action ratings (Contraindicated / Avoid / Adjust Dose / Monitor TDM) as published in the Pocket Companion 2015 — for reference reading, not the checker’s ratings.',
       'Reference for manual lookup; the in-app DDI checker currently uses the local preliminary seed table (14 entries), not this book.',
-      'Linked to Google Drive PDF (1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S) for 1-click offline IndexedDB storage and verbatim chapter browsing.'
+      'Stored locally in IndexedDB for offline verbatim chapter browsing when imported from a device PDF or the bundled vault.'
     ],
     highlightsAr: [
       'تصنيفات ستوكلي الإكلينيكية (Stockley Action Ratings) كما وردت في الطبعة الجيبية 2015 — للاطلاع المرجعي، وليست تصنيفات محرك الفحص.',
       'مرجع للبحث اليدوي؛ محرك فحص التعارضات داخل التطبيق يستخدم حاليًا جدول البذور المحلي (14 مدخلًا) لا هذا الكتاب.',
-      'مربوط مباشرةً بملف Google Drive المرفوع (1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S) للمزامنة والتخزين المحلي في المتصفح (IndexedDB).'
+      'يُخزَّن محلياً في IndexedDB للتصفح دون اتصال عند استيراده من ملف PDF على الجهاز أو من الخزنة المدمجة.'
     ]
   }
 ];
@@ -351,7 +351,7 @@ export const ACCP_2026_CHAPTERS: AccpChapterReference[] = [
     ],
     quickTables: [
       {
-        title: "Stockley's High-Alert Hospital Drug Interactions & Action Matrix (Drive ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S)",
+        title: "Stockley's High-Alert Hospital Drug Interactions & Action Matrix",
         titleAr: 'جدول مرجع Stockley لأخطر التعارضات الدوائية في المستشفيات والإجراء الإكلينيكي المعتمد',
         headers: ['Interacting Pair', 'Stockley Severity', 'Primary PK/PD Mechanism', 'Mandatory Clinical Action'],
         headersAr: ['الثنائية الدوائية', 'تصنيف الخطورة', 'الآلية الحركية / الديناميكية', 'الإجراء الصيدلاني الإلزامي'],
@@ -419,7 +419,7 @@ export const ACCP_2026_CHAPTERS: AccpChapterReference[] = [
     ],
     sourceId: 'stockleys-drug-interactions',
     sourceUrl: 'local://ref/chapter/stockleys-ddi-master',
-    evidenceLevel: "Stockley's Drug Interactions (13th Ed / Drive ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S)"
+    evidenceLevel: "Stockley's Drug Interactions (13th Ed)"
   },
   // ==================== CLINICAL CASEBOOK & PATIENT WORKUP GUIDE ====================
   {
@@ -1748,7 +1748,7 @@ export function buildSimulatorParamsFromPatient(patient: Patient): CaseSimulator
 /**
  * Interactive Case-Driven Clinical Reference Simulator (`simulateCaseWithReferences`).
  * Dynamically evaluates the patient's exact clinical parameters (CrCl, K+, Na+, SBP, LVEF, INR, Child-Pugh, allergies, interactions)
- * across ALL 5 accredited references (DiPiro 13th Ed, ACCP Cardiology 2026, ACCP Pharmacotherapy 2026 Vol 1 & 2, NotebookLM, Drive Ref)
+ * across ALL 5 accredited references (DiPiro 13th Ed, ACCP Cardiology 2026, ACCP Pharmacotherapy 2026 Vol 1 & 2, NotebookLM, local compendium)
  * and extracts customized, actionable decisions without requiring the user to open any external PDF.
  */
 export function simulateCaseWithReferences(params: CaseSimulatorParams): CaseSimulationResult {
@@ -2289,7 +2289,7 @@ export function deleteCustomUserReference(id: string): CustomReferenceNote[] {
 
 /**
  * Searches all indexed chapters (DiPiro 13th Ed, ACCP Cardiology 2026, ACCP Pharmacotherapy 2026 Vol 1 & 2)
- * and custom NotebookLM/Google Drive notes for relevant clinical guidance.
+ * and custom NotebookLM/local notes for relevant clinical guidance.
  */
 export function searchClinicalReferences(query: string): {
   chapters: AccpChapterReference[];
@@ -2375,7 +2375,7 @@ export function buildCopilotReferenceContext(query: string, lang: 'ar' | 'en'): 
   const topChapters = (chapters.length > 0 ? chapters : ACCP_2026_CHAPTERS).slice(0, 5);
 
   const sourcesHeader = `OFFICIAL IN-APP CLINICAL REFERENCE DATABASE (LOCAL EMBEDDED COMPENDIUM):
-1. Stockley's Drug Interactions (13th/2026 Hospital Reference Edition) — Local DB URI: local://ref/source/stockleys-drug-interactions (Google Drive ID: 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S)
+1. Stockley's Drug Interactions (13th/2026 Hospital Reference Edition) — Local DB URI: local://ref/source/stockleys-drug-interactions
 2. DiPiro's Pharmacotherapy: A Pathophysiologic Approach (13th Edition) — Local DB URI: local://ref/source/dipiro-13th-ed (Archive ID: 1yKRfJ3jcIXqmT5kQ6DL8OXE0Ab6mhgwR)
 3. ACCP/ASHP Cardiology Pharmacy Preparatory Review Course (2026 Edition, BCCP) — Local DB URI: local://ref/source/accp-cardiology-2026 (Archive ID: 1-nvGR8JU21uXROJKtnnqOiCWESIiqeKt)
 4. ACCP Updates in Therapeutics® 2026: Pharmacotherapy Preparatory Review and Recertification Course (Volumes 1 & 2, 1,274 pages, BCPS) — Local DB URI: local://ref/source/accp-2026-vol1-vol2 (Archive ID: 1yYqokFGeNRAGcZMu5iCmERQn9w_PD1By)

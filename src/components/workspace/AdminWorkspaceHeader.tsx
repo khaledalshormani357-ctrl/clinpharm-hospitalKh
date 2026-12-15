@@ -1,8 +1,8 @@
 import { Building2, CheckCircle2, Crown, Mail, Phone, Printer, RefreshCw, Share2, ShieldCheck, Users } from 'lucide-react';
 import type { Language } from '../../types/clinical';
 import type { HospitalUser } from '../../lib/usersManager';
-import type { OfflineVaultDiagnostics } from '../../lib/googleDrive/pdfOfflineStorageService';
-import type { BookSyncProgress } from '../../lib/googleDrive/fullBookEngine';
+import type { OfflineVaultDiagnostics } from '../../lib/fullBook/pdfOfflineStorageService';
+import type { BookSyncProgress } from '../../lib/fullBook/fullBookEngine';
 import { ClinicalBadge, ClinicalPanel } from '../ui/clinical';
 
 interface Props { lang: Language; primaryAdmin: HospitalUser; activeUser: HospitalUser | null; users: HospitalUser[]; vaultDiag: OfflineVaultDiagnostics | null; bookProgress: BookSyncProgress | null; statusBanner: string | null; onRebuildBooks: () => void; onPrint: () => void; onShare: () => void; onOpenPermissions?: () => void; onDismissStatus: () => void; }

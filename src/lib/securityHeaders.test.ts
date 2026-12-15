@@ -12,7 +12,8 @@ import {
 describe('security headers policy', () => {
   it('locks down scripts, objects, base and framing', () => {
     expect(CONTENT_SECURITY_POLICY).toContain("default-src 'self'");
-    expect(CONTENT_SECURITY_POLICY).toContain("script-src 'self' 'wasm-unsafe-eval' https://apis.google.com");
+    expect(CONTENT_SECURITY_POLICY).toContain("script-src 'self' 'wasm-unsafe-eval'");
+    expect(CONTENT_SECURITY_POLICY).not.toContain('apis.google.com');
     expect(CONTENT_SECURITY_POLICY).not.toContain("'unsafe-eval'");
     expect(CONTENT_SECURITY_POLICY).not.toContain('script-src *');
     expect(CONTENT_SECURITY_POLICY).toContain("object-src 'none'");
@@ -22,15 +23,11 @@ describe('security headers policy', () => {
     expect(SECURITY_HEADERS['X-Content-Type-Options']).toBe('nosniff');
   });
 
-  it('keeps Firebase Auth, Drive, pdfjs worker and blob exports working', () => {
-    // Firebase Auth handler iframe + Google accounts popup flow
-    expect(CONTENT_SECURITY_POLICY).toContain(
-      'frame-src https://gen-lang-client-0487905478.firebaseapp.com https://accounts.google.com'
-    );
-    // OAuth bridge / signInWithPopup need window.opener: never plain same-origin COOP
-    expect(SECURITY_HEADERS['Cross-Origin-Opener-Policy']).toBe(
-      'same-origin-allow-popups'
-    );
+  it('embeds no iframes (Drive/Firebase removed) and keeps pdfjs worker and blob exports working', () => {
+    expect(CONTENT_SECURITY_POLICY).toContain("frame-src 'none'");
+    expect(CONTENT_SECURITY_POLICY).not.toContain('firebaseapp.com');
+    expect(CONTENT_SECURITY_POLICY).not.toContain('accounts.google.com');
+    expect(SECURITY_HEADERS['Cross-Origin-Opener-Policy']).toBe('same-origin');
     // pdfjs bundled worker + unpkg fallback; blob: exports/downloads
     expect(CONTENT_SECURITY_POLICY).toContain(
       "worker-src 'self' blob: https://unpkg.com"

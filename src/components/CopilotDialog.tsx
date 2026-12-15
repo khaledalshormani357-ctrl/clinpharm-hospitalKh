@@ -30,7 +30,7 @@ import {
 } from '../lib/notebookLmEngine';
 import { serverApiHeaders } from '../lib/serverApi';
 import { patientCrCl } from '../lib/clinical-engine';
-import { hydrateSyncedFullBooks } from '../lib/googleDrive/fullBookIdb';
+import { hydrateSyncedFullBooks } from '../lib/fullBook/fullBookIdb';
 
 // Review fix (PR #12): the chat request payload, built as a pure function
 // so its shape is unit-testable. Patient data is NEVER sent to the server:
@@ -669,8 +669,8 @@ For clinical questions, distinguish knowledge-graph records from reference sourc
             onClick={() =>
               setInput(
                 lang === 'ar'
-                  ? 'افحص أدوية المريض الحالي وفق مرجع Stockley’s Drug Interactions (1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S) وحدد تصنيف الخطورة والإجراء الصيدلاني الموثق'
-                  : "Screen the active patient's medications against Stockley's Drug Interactions (1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S) with exact citations"
+                  ? 'افحص أدوية المريض الحالي وفق مرجع Stockley’s Drug Interactions (stockleys-drug-interactions) وحدد تصنيف الخطورة والإجراء الصيدلاني الموثق'
+                  : "Screen the active patient's medications against Stockley's Drug Interactions (stockleys-drug-interactions) with exact citations"
               )
             }
             className="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:bg-rose-100 whitespace-nowrap transition font-bold cursor-pointer border border-rose-200/60"

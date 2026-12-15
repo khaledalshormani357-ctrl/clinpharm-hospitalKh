@@ -19,12 +19,10 @@ import { CopilotDialog } from './CopilotDialog';
  *   Stockley's book. This test therefore asserts on the message-body text
  *   (`.leading-relaxed`) and the labels this file owns — NOT a
  *   document-wide absence of "Stockley".
- * - The DDI quick-action's *prompt text* still names Stockley's with the
- *   Drive ID 1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S on purpose: that ID is the
- *   real Stockley's Pocket Companion PDF on Drive (bookId
- *   'stockleys-drug-interactions', 717 pp, verified_complete in
- *   public/books-vault/index.json; same mapping in server.ts and
- *   fullBookEngine.ts), not the seed table. The test pins that retention.
+ * - The DDI quick-action's *prompt text* names Stockley's with the local
+ *   bookId 'stockleys-drug-interactions' (717 pp, verified_complete in
+ *   public/books-vault/index.json), not the seed table. Drive sync was
+ *   removed (2026-12-15), so no Drive file ID appears in the prompt.
  */
 
 afterEach(() => {
@@ -89,14 +87,15 @@ describe('CopilotDialog Phase 1 — local seed-table DDI labels', () => {
     expect(screen.getByText('فحص تداخلات جدول البذور المحلي')).toBeTruthy();
   });
 
-  it('DDI quick-action prompt still targets the real Stockley book on Drive (retained on purpose)', () => {
+  it('DDI quick-action prompt targets the local Stockley book by bookId (no Drive ID)', () => {
     const { container } = renderDialog('en');
     fireEvent.click(screen.getByText('Local seed-table DDI Check'));
     const input = container.querySelector(
       'input[type="text"]'
     ) as HTMLInputElement;
     expect(input.value).toContain("Stockley's Drug Interactions");
-    expect(input.value).toContain('1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S');
+    expect(input.value).toContain('stockleys-drug-interactions');
+    expect(input.value).not.toContain('1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S');
     cleanup();
 
     const { container: arContainer } = renderDialog('ar');
@@ -105,6 +104,7 @@ describe('CopilotDialog Phase 1 — local seed-table DDI labels', () => {
       'input[type="text"]'
     ) as HTMLInputElement;
     expect(arInput.value).toContain('Stockley’s Drug Interactions');
-    expect(arInput.value).toContain('1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S');
+    expect(arInput.value).toContain('stockleys-drug-interactions');
+    expect(arInput.value).not.toContain('1eg07NXxWYgJq0NxLf0Vim1JlV7KTu16S');
   });
 });
