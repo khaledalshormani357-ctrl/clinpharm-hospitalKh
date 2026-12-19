@@ -160,20 +160,20 @@ export const VERBATIM_BOOKS: VerbatimBook[] = [
   },
   {
     id: 'stockleys-drug-interactions',
-    title: "Stockley's Drug Interactions: Clinical Pharmacokinetic & Pharmacodynamic DDI Database",
-    titleAr: "مرجع ستوكلي للتداخلات الدوائية (Stockley's Drug Interactions — قاعدة بيانات التعارضات الدوائية المعتمدة)",
-    subtitle: 'Authoritative PK/PD Drug Interaction Mechanisms, CYP450/P-gp Matrices, Severity Action Ratings & Bedside Management',
-    subtitleAr: 'الموسوعة المرجعية العالمية للتعارضات الدوائية: آليات CYP450 و P-gp، تطاول QTc، مضادات التخثر، المضادات الحيوية، وخوارزميات التدبير السريري',
-    edition: "Stockley's Hospital Reference Edition",
-    editors: 'Karen Baxter, Claire L. Preston (Pharmaceutical Press)',
-    publisher: 'Pharmaceutical Press (Royal Pharmaceutical Society)',
+    title: 'Drug Interactions — Project Condensation (not a verbatim excerpt, not Stockley)',
+    titleAr: 'التداخلات الدوائية — ملخص بصياغة المشروع، ليس اقتباسًا حرفيًا وليس من Stockley',
+    subtitle: 'Project-written PK/PD drug-interaction condensation — source edition not verified, values awaiting pharmacist review',
+    subtitleAr: 'ملخص تداخلات دوائية بصياغة المشروع — إصدار المصدر غير موثق والقيم تنتظر مراجعة صيدلانية',
+    edition: 'Edition not verified — project condensation',
+    editors: 'Project editorial condensation (unattributed)',
+    publisher: 'Project (not Pharmaceutical Press)',
     isbnOrUan: 'local://ref/source/stockleys-drug-interactions',
-    badge: "Stockley's Drug Interactions",
-    badgeAr: "مرجع Stockley's للتداخلات",
+    badge: 'DDI Project Condensation',
+    badgeAr: 'تداخلات — ملخص مشروع',
     description:
-      "World's most authoritative clinical reference on drug-drug, drug-herb, and drug-food interactions, detailing exact pharmacokinetic/pharmacodynamic mechanisms, onset, clinical severity, and actionable dose adjustments.",
+      'Project-written condensation on drug-drug interactions (mechanisms, onset, severity, dose adjustments). Not a verbatim excerpt and not a Stockley monograph; previously claimed edition/editors/pages were unverified and removed. Values awaiting pharmacist review.',
     descriptionAr:
-      'المرجع العالمي الأول والأوثق للتداخلات والتعارضات الدوائية، يشرح الآلية الدوائية الحركية والديناميكية ومستوى الخطورة والإجراء الإكلينيكي المطلوب لضبط الجرعات أو استبدال الدواء.',
+      'ملخص بصياغة المشروع عن التداخلات الدوائية (الآلية ومستوى الخطورة وضبط الجرعات). ليس اقتباسًا حرفيًا وليس من Stockley؛ الإصدار والمحررون والصفحات المدعاة سابقًا غير موثقة وحُذفت. القيم تنتظر مراجعة صيدلانية.',
     chapters: stockleysDrugInteractionsChapters
   }
 ];
