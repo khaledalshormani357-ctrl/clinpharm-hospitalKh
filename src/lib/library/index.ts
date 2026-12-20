@@ -748,7 +748,11 @@ export function exportChapterMarkdown(chapter: VerbatimChapter): string {
   });
   lines.push(`\n---\n`);
 
-  lines.push(`## Verbatim Clinical Sections (Unabridged Source Text)`);
+  lines.push(
+    chapter.contentProvenance === 'project_condensation'
+      ? `## Project Condensation Sections (not verbatim — doses awaiting pharmacist review)`
+      : `## Verbatim Clinical Sections (Unabridged Source Text)`
+  );
   chapter.sections.forEach(sec => {
     lines.push(`\n### ${sec.number} ${sec.heading}`);
     lines.push(`*(${sec.headingAr})*`);

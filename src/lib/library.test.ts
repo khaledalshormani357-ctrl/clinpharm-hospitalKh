@@ -90,10 +90,10 @@ describe('In-App Verbatim Medical Library (All Books & All Chapters)', () => {
     expect(hfChapter).toBeDefined();
 
     const md = exportChapterMarkdown(hfChapter!);
-    expect(md).toContain('# Heart Failure with Reduced Ejection Fraction');
+    expect(md).toContain('# Chronic Heart Failure & Acute Decompensation — Project Condensation');
     expect(md).toContain('## Table of Contents');
     expect(md).toContain('## High-Yield Board Pearls');
-    expect(md).toContain('## Verbatim Clinical Sections');
+    expect(md).toContain('## Project Condensation Sections (not verbatim');
     expect(md).toContain('Sacubitril/Valsartan');
   });
 
