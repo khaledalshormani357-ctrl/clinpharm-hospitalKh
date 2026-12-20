@@ -4,18 +4,22 @@ export const hospitalDosingChapter: VerbatimChapter = {
   id: 'hospital-compendium-protocols',
   bookId: 'hospital-compendium',
   chapterNumber: 1,
-  title: 'Hospital Clinical Dosing Compendium: High-Alert IV Infusion Protocols, Electrolyte Replacement, and ICU Safety Ceilings',
-  titleAr: 'موسوعة جرعات المستشفيات: بروتوكولات التسريب الوريدي عالي الخطورة، تعويض الكهارل، وحدود أمان العناية المركزة',
-  authors: 'Inpatient Clinical Pharmacy Compendium Editorial Board; Critical Care Medication Safety Committee',
-  edition: '2026 Inpatient Hospital Edition',
-  pageRange: 'pp. 1–92',
+  title: 'High-Alert IV Infusion Protocols, Electrolyte Replacement & ICU Safety Ceilings — Project Condensation (not a verbatim excerpt)',
+  titleAr: 'بروتوكولات التسريب الوريدي عالي الخطورة، تعويض الكهارل، وحدود أمان العناية المركزة — ملخص بصياغة المشروع، ليس اقتباسًا حرفيًا',
+  authors: 'Project editorial condensation (unattributed)',
+  edition: 'Project condensation — no published edition',
+  pageRange: 'No source pages — project condensation',
   systemCategory: 'Hospital Dosing & IV Protocols',
   systemCategoryAr: 'بروتوكولات التغذية والكهارل والتسريب الوريدي',
-  uan: '0217-0000-26-090-L01-P',
   sourceUrl: 'local://ref/chapter/hospital-compendium-protocols',
-  isVerbatimSource: true,
+  isVerbatimSource: false,
+  contentProvenance: 'project_condensation',
+  provenanceNote:
+    'Project condensation (unverified, awaiting pharmacist review) — not a verbatim excerpt and not a chapter of any published compendium. The previously claimed 2026 inpatient edition, editors, page ranges and evidence grades were unverified and have been removed; legacy id/bookId kept only for link stability. Dose values unchanged from the legacy entry; do not rely clinically until pharmacist review.',
+  provenanceNoteAr:
+    'ملخص بصياغة المشروع (غير موثّق، ينتظر مراجعة صيدلانية) — ليس اقتباسًا حرفيًا وليس فصلًا من أي موسوعة منشورة. طبعة 2026 والمحررون ونطاقات الصفحات ودرجات الأدلة المدعاة سابقًا غير موثقة وحُذفت؛ أُبقي المعرّف القديم لثبات الروابط فقط. قيم الجرعات كما هي من المدخل القديم؛ لا تعتمد عليها سريريًا قبل المراجعة الصيدلانية.',
   citation:
-    'Clinical Pharmacy Hospital Dosing Compendium. High-Alert IV Protocols and Electrolyte Safety. Inpatient Pharmacy Service; 2026:1-92. [local://ref/chapter/hospital-compendium-protocols]',
+    'Project condensation (unverified, awaiting pharmacist review) — not a verbatim excerpt, no published source, no pages. Legacy entry relabelled in remediation batch 3; dose values unchanged and awaiting pharmacist review.',
   learningObjectives: [
     'Enforce peripheral versus central intravenous infusion rate and concentration ceilings for potassium chloride to prevent fatal extravasation and cardiac arrest.',
     'Execute urgent intravenous magnesium sulfate replacement protocols for severe hypomagnesemia and Torsades de Pointes arrhythmogenesis.',
@@ -134,7 +138,6 @@ export const hospitalDosingChapter: VerbatimChapter = {
       number: '1.0',
       heading: 'High-Alert Medication Safety Principles & Administration Ceilings',
       headingAr: 'مبادئ سلامة الأدوية عالية الخطورة وحدود التراكيز ومعدلات التسريب',
-      evidenceGrade: 'Institute for Safe Medication Practices (ISMP) Standards',
       body: `High-alert medications are drugs that bear a heightened risk of causing significant patient harm or catastrophic mortality when used in error. In hospitalized adult patients, the top categories implicated in fatal adverse events are:
 1. Concentrated injectable electrolytes (Potassium Chloride, Potassium Phosphate, Hypertonic Saline);
 2. Anticoagulants and antithrombotics (IV Unfractionated Heparin, subcutaneous LMWH);
@@ -152,7 +155,6 @@ CORE INSTITUTIONAL SAFEGUARDS:
       number: '2.0',
       heading: 'Potassium Chloride Replacement Protocol: Peripheral vs Central Constraints',
       headingAr: 'بروتوكول تعويض كلوريد البوتاسيوم: المحددات المحيطية والمركزية الصارمة',
-      evidenceGrade: 'Hospital Pharmacy Compendium & Safety Mandates',
       body: `POTASSIUM DEFICIT ESTIMATION:
 In an adult patient with normal body composition, every 0.1 mEq/L decrement in serum potassium below 4.0 mEq/L corresponds to an approximate total-body deficit of 100 to 200 mEq of potassium. However, extracellular potassium represents only 2% of total body potassium stores; transcellular shifting can mask massive intracellular deficits.
 
@@ -174,7 +176,6 @@ ADMINISTRATION ROUTE CONSTRAINTS:
       number: '3.0',
       heading: 'Magnesium Sulfate IV Replacement & Torsades de Pointes Resuscitation',
       headingAr: 'تعويض سلفات المغنيسيوم وريدياً وإنعاش تسرع القلب البطيني (Torsades de Pointes)',
-      evidenceGrade: 'AHA / ACC Emergency Cardiac Care Guidelines',
       body: `Magnesium is the second most abundant intracellular cation, functioning as a required cofactor in over 300 enzymatic reactions, most notably those involving adenosine triphosphate (ATP) hydrolysis and sodium-potassium ATPase pump activity.
 
 THE HYPOKALEMIA-HYPOMAGNESEMIA INTERACTION:
@@ -195,7 +196,6 @@ DOSING & INFUSION PROTOCOLS:
       number: '4.0',
       heading: 'Phosphate Replacement: Sodium Phosphate vs Potassium Phosphate',
       headingAr: 'تعويض الفوسفات وريدياً: المفاضلة بين فوسفات الصوديوم وفوسفات البوتاسيوم',
-      evidenceGrade: 'ASPEN Clinical Guidelines for Parenteral Nutrition & Electrolytes',
       body: `Phosphate is the critical intracellular anion required for 2,3-diphosphoglycerate (2,3-DPG) synthesis (governing hemoglobin-oxygen dissociation) and high-energy ATP generation. Severe hypophosphatemia (serum phosphate < 1.0 mg/dL) causes respiratory muscle weakness, failure to wean from mechanical ventilation, myocardial depression, rhabdomyolysis, and erythrocyte hemolysis.
 
 REPLACEMENT GUIDELINES:
@@ -214,7 +214,6 @@ REPLACEMENT GUIDELINES:
       number: '5.0',
       heading: 'Continuous Unfractionated Heparin (UFH) Weight-Based Titration Nomogram',
       headingAr: 'جدول معايرة تسريب الهيبارين الوريدي غير المجزأ (UFH) المعتمد على الوزن',
-      evidenceGrade: 'CHEST Antithrombotic Guidelines',
       body: `Continuous intravenous Unfractionated Heparin (UFH) is utilized for acute pulmonary embolism, deep vein thrombosis, and acute coronary syndromes. Weight-based nomograms achieve rapid therapeutic anticoagulation within 24 hours far more effectively than fixed-dose empiric protocols.
 
 STANDARD WEIGHT-BASED VTE NOMOGRAM (Target Anti-Xa: 0.3 to 0.7 units/mL or aPTT: 60 to 80 seconds):
@@ -232,7 +231,6 @@ STANDARD WEIGHT-BASED VTE NOMOGRAM (Target Anti-Xa: 0.3 to 0.7 units/mL or aPTT:
       number: '6.0',
       heading: 'Vasoactive ICU Infusion Formulations, Compatibility, and Extravasation Phentolamine Protocol',
       headingAr: 'محاليل رافعات الضغط في العناية، التوافق الدوائي، وبروتوكول Phentolamine للتسرب',
-      evidenceGrade: 'ASHP / Critical Care Medication Safety Protocol',
       body: `VASOACTIVE CONCENTRATIONS & TITRATION:
 - Norepinephrine (Levophed): Standard concentration: 4 mg in 250 mL D5W or NS (16 mcg/mL); Quad-strength concentrated solution: 16 mg in 250 mL (64 mcg/mL for fluid-restricted shock). Titrate by 0.02 to 0.05 mcg/kg/min every 2-5 minutes to target MAP >= 65 mmHg.
 - Epinephrine: Standard concentration: 4 mg in 250 mL (16 mcg/mL). Dosed 0.01 to 0.5 mcg/kg/min.

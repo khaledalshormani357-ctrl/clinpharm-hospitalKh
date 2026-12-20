@@ -238,7 +238,7 @@ export const PRIMARY_CLINICAL_REFERENCES: ExternalReferenceSource[] = [
   },
   {
     id: 'gdrive-clinical-ref-2',
-    title: 'Hospital Clinical Dosing Compendium & IV Dilution Database',
+    title: 'Hospital IV Protocols & Dosing Tables — Project Condensation (unverified)',
     titleAr: 'موسوعة جرعات المستشفيات وتخفيف الأدوية الوريدية والحركية السريرية (قاعدة بيانات محلية)',
     subtitle: 'Embedded Hospital Dosing & Electrolyte/Infusion Reference (Archive ID: 1nMrGfPbBjhkgRUehntRDQHyV6VAKRWkC)',
     subtitleAr: 'مرجع الجرعات الوريدية وتعديلات الأعضاء وبروتوكولات الطوارئ المدمج محلياً داخل التطبيق',
@@ -250,7 +250,7 @@ export const PRIMARY_CLINICAL_REFERENCES: ExternalReferenceSource[] = [
     metadata: 'Local DB ID: gdrive-clinical-ref-2 (Archive Ref: 1nMrGfPbBjhkgRUehntRDQHyV6VAKRWkC) • Embedded Local Monograph',
     metadataAr: 'قاعدة بيانات محلية: 1nMrGfPbBjhkgRUehntRDQHyV6VAKRWkC • جداول الجرعات الوريدية والطوارئ مدمجة داخل التطبيق',
     citationTemplate:
-      'Clinical Pharmacy Hospital Dosing Compendium (Archive ID: 1nMrGfPbBjhkgRUehntRDQHyV6VAKRWkC). [local://ref/source/gdrive-clinical-ref-2]',
+      'Project condensation (unverified, awaiting pharmacist review) — not a published compendium. [local://ref/source/gdrive-clinical-ref-2]',
     highlights: [
       'Instant in-app access to hospital IV infusion rates, maximum concentrations, and emergency electrolyte protocols.',
       'Can be cited directly via local://ref/... URIs in high-risk clinical interventions (DRPs) and medication reviews.',
@@ -1644,12 +1644,12 @@ export const ACCP_2026_CHAPTERS: AccpChapterReference[] = [
     bookId: 'hospital-compendium',
     volume: 2026,
     chapterNumber: 24,
-    pages: 'Local Compendium Sec. A–D (Ref: 1nMrGfPb)',
+    pages: 'No source pages — project condensation',
     category: 'Critical Care & Fluids',
     categoryAr: 'العناية المركزة والسوائل والكهارل',
-    title: 'Hospital Dosing Compendium: IV Infusion Guardrails, Maximum Concentrations & Emergency Electrolyte Protocols',
+    title: 'IV Infusion Guardrails, Maximum Concentrations & Emergency Electrolyte Protocols — Project Condensation (unverified)',
     titleAr: 'موسوعة جرعات المستشفى المحلية: ضوابط التسريب الوريدي، التراكيز القصوى، وبروتوكولات تعويض الكهارل الإسعافية',
-    authors: 'Hospital Pharmacy & Therapeutics (P&T) Clinical Compendium',
+    authors: 'Project editorial condensation (unattributed)',
     summary:
       'In-app reference tables for high-alert IV infusion rates, peripheral vs central line osmolarity/concentration limits, and rapid bedside electrolyte replacement rules.',
     summaryAr:
@@ -1691,7 +1691,7 @@ export const ACCP_2026_CHAPTERS: AccpChapterReference[] = [
     keywords: ['compendium', 'iv dilution', 'infusion rate', 'kcl', 'potassium', 'vancomycin', 'amiodarone', 'smart pump'],
     sourceId: 'gdrive-clinical-ref-2',
     sourceUrl: 'local://ref/chapter/hospital-compendium-dosing-protocols',
-    evidenceLevel: 'Hospital P&T Clinical Dosing Compendium (Ref: 1nMrGfPb)'
+    evidenceLevel: 'Project condensation — unverified, awaiting pharmacist review'
   }
 ];
 

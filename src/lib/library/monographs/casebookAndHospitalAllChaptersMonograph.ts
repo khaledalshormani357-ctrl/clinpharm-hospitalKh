@@ -438,16 +438,21 @@ export const hospitalCompendiumAdditionalChapters: VerbatimChapter[] = [
     id: 'hospital-compendium-heparin-reversal',
     bookId: 'hospital-compendium',
     chapterNumber: 2,
-    title: 'Section B: Weight-Based Unfractionated Heparin (UFH) Nomograms, Argatroban HIT Protocol & Urgent Anticoagulation Reversal',
-    titleAr: 'القسم B: جداول معايرة الهيبارين الوريدي الموزون (UFH)، بروتوكول Argatroban في HIT، وعكس مضادات التخثر الإسعافي',
-    authors: 'Hospital Pharmacy & Therapeutics (P&T) Anticoagulation Subcommittee',
-    edition: '2026 Inpatient Clinical Dosing Compendium',
-    pageRange: 'Compendium Sec. B (pp. 29–58)',
+    title: 'Weight-Based Unfractionated Heparin (UFH) Nomograms, Argatroban HIT Protocol & Urgent Anticoagulation Reversal — Project Condensation (not a verbatim excerpt)',
+    titleAr: 'جداول معايرة الهيبارين الوريدي الموزون (UFH)، بروتوكول Argatroban في HIT، وعكس مضادات التخثر الإسعافي — ملخص بصياغة المشروع، ليس اقتباسًا حرفيًا',
+    authors: 'Project editorial condensation (unattributed)',
+    edition: 'Project condensation — no published edition',
+    pageRange: 'No source pages — project condensation',
     systemCategory: 'Hospital Dosing & IV Protocols',
     systemCategoryAr: 'بروتوكولات مضادات التخثر الوريدية ومعايرتها',
     sourceUrl: 'local://ref/chapter/hospital-compendium-heparin-reversal',
-    citation: 'Inpatient Clinical Dosing Compendium, 2026 Edition. Section B: Weight-Based UFH Nomograms, Direct Thrombin Inhibitors & Anticoagulant Reversal.',
-    isVerbatimSource: true,
+    citation: 'Project condensation (unverified, awaiting pharmacist review) — not a verbatim excerpt, no published source, no pages. Legacy entry relabelled in remediation batch 3; dose values unchanged and awaiting pharmacist review.',
+    isVerbatimSource: false,
+    contentProvenance: 'project_condensation',
+    provenanceNote:
+      'Project condensation (unverified, awaiting pharmacist review) — not a verbatim excerpt and not a chapter of any published compendium. The previously claimed 2026 inpatient edition, editors, page ranges and evidence grades were unverified and have been removed; legacy id/bookId kept only for link stability. Dose values unchanged from the legacy entry; do not rely clinically until pharmacist review.',
+    provenanceNoteAr:
+      'ملخص بصياغة المشروع (غير موثّق، ينتظر مراجعة صيدلانية) — ليس اقتباسًا حرفيًا وليس فصلًا من أي موسوعة منشورة. طبعة 2026 والمحررون ونطاقات الصفحات ودرجات الأدلة المدعاة سابقًا غير موثقة وحُذفت؛ أُبقي المعرّف القديم لثبات الروابط فقط. قيم الجرعات كما هي من المدخل القديم؛ لا تعتمد عليها سريريًا قبل المراجعة الصيدلانية.',
     learningObjectives: [
       'Execute weight-based IV Unfractionated Heparin (UFH) bolus and infusion titration nomograms for Venous Thromboembolism (80 U/kg bolus, 18 U/kg/h) versus Acute Coronary Syndrome (60 U/kg bolus, 12 U/kg/h).',
       'Dose and titrate IV Argatroban and Bivalirudin in Heparin-Induced Thrombocytopenia (HIT) across normal versus impaired hepatic/renal function.',
@@ -464,7 +469,6 @@ export const hospitalCompendiumAdditionalChapters: VerbatimChapter[] = [
         number: 'B.1',
         heading: 'Weight-Based IV Unfractionated Heparin (UFH) VTE vs ACS Nomograms & Anti-Xa Titration',
         headingAr: 'جداول معايرة الهيبارين الوريدي غير المجزأ (UFH) في الجلطات الوريدية (VTE) والمتلازمة التاجية (ACS)',
-        evidenceGrade: 'Hospital P&T High-Alert Standard',
         body: `Unfractionated Heparin (UFH) is an ISMP High-Alert Medication requiring standardized concentrations (25,000 units in 250 mL 0.45% NaCl or D5W = 100 units/mL) and strict weight-based smart-pump nomograms based on Actual Body Weight:
 1. Venous Thromboembolism (DVT / PE) High-Intensity Nomogram:
    • Initial IV Bolus: 80 units/kg IV push (Maximum bolus cap: 10,000 units).
@@ -481,7 +485,6 @@ export const hospitalCompendiumAdditionalChapters: VerbatimChapter[] = [
         number: 'B.2',
         heading: 'Inpatient Argatroban & Bivalirudin Dosing in Heparin-Induced Thrombocytopenia (HIT)',
         headingAr: 'بروتوكول التسريب الوريدي لـ Argatroban و Bivalirudin في متلازمة HIT',
-        evidenceGrade: 'ASH / Hospital P&T Protocol',
         body: `When Heparin-Induced Thrombocytopenia (HIT) is suspected (4Ts score >=4), immediately discontinue all heparin exposures and initiate a direct thrombin inhibitor:
 1. Argatroban IV Infusion (Eliminated via Hepatic CYP3A4/Biliary excretion — Safe in Renal Failure / Dialysis):
    • Standard Normal Hepatic Function: Start at 2 mcg/kg/min IV continuous infusion (NO bolus) titrated every 2–4 hours to target aPTT 1.5 to 3.0 times baseline (not to exceed 100 seconds; max rate 10 mcg/kg/min).
@@ -495,7 +498,6 @@ export const hospitalCompendiumAdditionalChapters: VerbatimChapter[] = [
         number: 'B.3',
         heading: '4-Factor PCC (Kcentra) INR-Stratified Dosing & Protamine Neutralization Rules',
         headingAr: 'جدول جرعات مركب البروثرومبين الرباعي (4F-PCC) وقواعد المعادلة بالبروتامين',
-        evidenceGrade: 'FDA / Hospital Emergency Reversal Protocol',
         body: `1. 4-Factor Prothrombin Complex Concentrate (4F-PCC / Kcentra) for Life-Threatening Warfarin Bleeding (always co-administer Vitamin K1 5–10 mg IV slow infusion over 30 min):
    • Pretreatment INR 2.0 to <4.0: 25 units/kg IV of Factor IX activity (Maximum dose: 2,500 units).
    • Pretreatment INR 4.0 to 6.0: 35 units/kg IV (Maximum dose: 3,500 units).
@@ -541,16 +543,21 @@ export const hospitalCompendiumAdditionalChapters: VerbatimChapter[] = [
     id: 'hospital-compendium-vasoactive-icu',
     bookId: 'hospital-compendium',
     chapterNumber: 3,
-    title: 'Section C: ICU Vasoactive, Inotropic & Sedative Infusions, Receptor Profiles & Phentolamine Extravasation Rescue',
-    titleAr: 'القسم C: محاليل العناية المركزة الرافعة للضغط والمقوية للقلب والمهدئة، وبروتوكول إنقاذ التسرب الوعائي (Phentolamine)',
-    authors: 'Hospital Pharmacy & Therapeutics (P&T) Critical Care Committee',
-    edition: '2026 Inpatient Clinical Dosing Compendium',
-    pageRange: 'Compendium Sec. C (pp. 59–92)',
+    title: 'ICU Vasoactive, Inotropic & Sedative Infusions, Receptor Profiles & Phentolamine Extravasation Rescue — Project Condensation (not a verbatim excerpt)',
+    titleAr: 'محاليل العناية المركزة الرافعة للضغط والمقوية للقلب والمهدئة، وبروتوكول إنقاذ التسرب الوعائي (Phentolamine) — ملخص بصياغة المشروع، ليس اقتباسًا حرفيًا',
+    authors: 'Project editorial condensation (unattributed)',
+    edition: 'Project condensation — no published edition',
+    pageRange: 'No source pages — project condensation',
     systemCategory: 'Hospital Dosing & IV Protocols',
     systemCategoryAr: 'محاليل العناية المركزة وإنقاذ التسرب الوعائي',
     sourceUrl: 'local://ref/chapter/hospital-compendium-vasoactive-icu',
-    citation: 'Inpatient Clinical Dosing Compendium, 2026 Edition. Section C: ICU Vasoactive, Inotropic & Sedative Infusions & Extravasation Management.',
-    isVerbatimSource: true,
+    citation: 'Project condensation (unverified, awaiting pharmacist review) — not a verbatim excerpt, no published source, no pages. Legacy entry relabelled in remediation batch 3; dose values unchanged and awaiting pharmacist review.',
+    isVerbatimSource: false,
+    contentProvenance: 'project_condensation',
+    provenanceNote:
+      'Project condensation (unverified, awaiting pharmacist review) — not a verbatim excerpt and not a chapter of any published compendium. The previously claimed 2026 inpatient edition, editors, page ranges and evidence grades were unverified and have been removed; legacy id/bookId kept only for link stability. Dose values unchanged from the legacy entry; do not rely clinically until pharmacist review.',
+    provenanceNoteAr:
+      'ملخص بصياغة المشروع (غير موثّق، ينتظر مراجعة صيدلانية) — ليس اقتباسًا حرفيًا وليس فصلًا من أي موسوعة منشورة. طبعة 2026 والمحررون ونطاقات الصفحات ودرجات الأدلة المدعاة سابقًا غير موثقة وحُذفت؛ أُبقي المعرّف القديم لثبات الروابط فقط. قيم الجرعات كما هي من المدخل القديم؛ لا تعتمد عليها سريريًا قبل المراجعة الصيدلانية.',
     learningObjectives: [
       'Compare Alpha-1, Beta-1, Beta-2, and V1 receptor affinities, standard ICU dilutions, and titration ranges for Norepinephrine, Epinephrine, Vasopressin, Phenylephrine, Dobutamine, and Milrinone.',
       'Execute the emergency bedside Phentolamine (and topical Nitroglycerin / Terbutaline) antidote protocol for vasopressor extravasation.',
@@ -567,7 +574,6 @@ export const hospitalCompendiumAdditionalChapters: VerbatimChapter[] = [
         number: 'C.1',
         heading: 'Vasopressor & Inotrope Receptor Pharmacology, Standard Dilutions & Titration Ranges',
         headingAr: 'الفارماكولوجيا السريرية للمستقبلات والتراكيز القياسية لرافعات الضغط ومقويات القلب',
-        evidenceGrade: 'SCCM / ASHP Standardize 4 Safety',
         body: `1. Vasopressor Receptor Profiles & Standard ICU Titration Ranges (Target MAP >=65 mmHg):
 • Norepinephrine (Levophed — Alpha-1 ++++, Beta-1 ++, Beta-2 0):
   - Standard Concentration: 4 mg in 250 mL D5W or NS (16 mcg/mL; high-concentration 8 mg or 16 mg in 250 mL).
@@ -585,7 +591,6 @@ export const hospitalCompendiumAdditionalChapters: VerbatimChapter[] = [
         number: 'C.2',
         heading: 'Emergency Vasopressor Extravasation Protocol (Intradermal Phentolamine Rescue)',
         headingAr: 'البروتوكول الإسعافي لإنقاذ تسرب رافعات الضغط خارج الوريد (Phentolamine Antidote)',
-        evidenceGrade: 'Hospital Critical Care Safety Mandate',
         body: `Extravasation of Alpha-1 adrenergic vasopressors (Norepinephrine, Epinephrine, Dopamine, Phenylephrine) or Vasopressin into subcutaneous tissue causes intense local vasoconstriction, dermal ischemia, and full-thickness tissue necrosis/sloughing:
 Step-by-Step Bedside Extravasation Rescue Protocol:
 1. STOP the infusion immediately, disconnect the IV tubing, and LEAVE the cannula/needle in place initially to gently aspirate 3 to 5 mL of blood/extravasated drug before removing the catheter.
@@ -600,7 +605,6 @@ Step-by-Step Bedside Extravasation Rescue Protocol:
         number: 'C.3',
         heading: 'ICU Analgosedation (Propofol PRIS, Dexmedetomidine) & Cisatracurium ARDS Paralysis',
         headingAr: 'التسكين والتهدئة في العناية المركزة (متلازمة PRIS، ديكسميديتوميدين) والإرخاء العضلي في ARDS',
-        evidenceGrade: 'SCCM PADIS Guideline',
         body: `• Analgesia-First Sedation (RASS Target 0 to −2): Treat pain first with IV Fentanyl (25–100 mcg/h; preferred in renal failure and hemodynamic instability) or Hydromorphone, then add a non-benzodiazepine sedative:
   - Propofol (5–50 mcg/kg/min): Rapid onset/offset; causes hypotension and hypertriglyceridemia (formulated in 10% lipid = 1.1 kcal/mL). Monitor for Propofol-Related Infusion Syndrome (PRIS — occurs at doses >50–70 mcg/kg/min for >48 hours: refractory bradycardia, metabolic acidosis, rhabdomyolysis/CK >5000 U/L, hyperkalemia, hepatomegaly, and renal failure).
   - Dexmedetomidine (Precedex, 0.2–1.5 mcg/kg/h; central Alpha-2 agonist): Preserves respiratory drive (can continue through extubation!), reduces ICU delirium compared to Lorazepam/Midazolam, and causes bradycardia and hypotension (avoid loading bolus).
@@ -639,16 +643,21 @@ Step-by-Step Bedside Extravasation Rescue Protocol:
     id: 'notebooklm-icu-stewardship-hub',
     bookId: 'hospital-compendium',
     chapterNumber: 4,
-    title: 'Section D: ICU Daily Rounding Checklist (FAST HUGS BID), 48–72h Antimicrobial De-escalation & IV-to-PO Switch Protocol',
-    titleAr: 'القسم D: قائمة تفقد جولة العناية المركزة اليومية (FAST HUGS BID)، مراجعة تضييق طيف المضادات (48h)، والتحويل من الوريدي للفموي',
-    authors: 'ClinPharm Hospital Antimicrobial Stewardship & ICU Committee',
-    edition: '2026 Inpatient Clinical Dosing Compendium & Stewardship Hub',
-    pageRange: 'Compendium Sec. D (pp. 93–124)',
+    title: 'ICU Daily Rounding Checklist (FAST HUGS BID), 48–72h Antimicrobial De-escalation & IV-to-PO Switch Protocol — Project Condensation (not a verbatim excerpt)',
+    titleAr: 'قائمة تفقد جولة العناية المركزة اليومية (FAST HUGS BID)، مراجعة تضييق طيف المضادات (48h)، والتحويل من الوريدي للفموي — ملخص بصياغة المشروع، ليس اقتباسًا حرفيًا',
+    authors: 'Project editorial condensation (unattributed)',
+    edition: 'Project condensation — no published edition',
+    pageRange: 'No source pages — project condensation',
     systemCategory: 'Critical Care & Infectious Disease',
     systemCategoryAr: 'ترشيد المضادات الحيوية وجولة العناية المركزة اليومية',
     sourceUrl: 'local://ref/chapter/notebooklm-icu-stewardship-hub',
-    citation: 'ClinPharm Hospital Antimicrobial Stewardship & ICU Committee. Section D: FAST HUGS BID Daily Rounding Protocol, 48h De-escalation & IV-to-PO Conversion; 2026:93-124.',
-    isVerbatimSource: true,
+    citation: 'Project condensation (unverified, awaiting pharmacist review) — not a verbatim excerpt, no published source, no pages. Legacy entry relabelled in remediation batch 3; dose values unchanged and awaiting pharmacist review.',
+    isVerbatimSource: false,
+    contentProvenance: 'project_condensation',
+    provenanceNote:
+      'Project condensation (unverified, awaiting pharmacist review) — not a verbatim excerpt and not a chapter of any published compendium. The previously claimed 2026 inpatient edition, editors, page ranges and evidence grades were unverified and have been removed; legacy id/bookId kept only for link stability. Dose values unchanged from the legacy entry; do not rely clinically until pharmacist review.',
+    provenanceNoteAr:
+      'ملخص بصياغة المشروع (غير موثّق، ينتظر مراجعة صيدلانية) — ليس اقتباسًا حرفيًا وليس فصلًا من أي موسوعة منشورة. طبعة 2026 والمحررون ونطاقات الصفحات ودرجات الأدلة المدعاة سابقًا غير موثقة وحُذفت؛ أُبقي المعرّف القديم لثبات الروابط فقط. قيم الجرعات كما هي من المدخل القديم؛ لا تعتمد عليها سريريًا قبل المراجعة الصيدلانية.',
     learningObjectives: [
       'Execute the 11-point daily ICU clinical pharmacy rounding audit (FAST HUGS BID) on every critically ill patient.',
       'Conduct the mandatory 48-to-72-hour antimicrobial stewardship timeout using MRSA nasal PCR negative predictive value (>96%) and MIC susceptibility.',
@@ -665,7 +674,6 @@ Step-by-Step Bedside Extravasation Rescue Protocol:
         number: 'D.1',
         heading: 'The 11-Point Daily ICU Clinical Pharmacy Audit (FAST HUGS BID Protocol)',
         headingAr: 'قائمة التفقد اليومية المنهجية للصيدلاني السريري في العناية المركزة (FAST HUGS BID)',
-        evidenceGrade: 'SCCM Rounding Standard',
         body: `Every morning during multidisciplinary ICU rounds, the clinical pharmacist audits the 11 components of FAST HUGS BID:
 • F — Feeding & Fluids: Initiate early enteral nutrition within 24–48h of ICU admission; transition resuscitation fluids to de-resuscitation/diuresis once vasopressors are weaning; audit IV fluid sodium/chloride load.
 • A — Analgesia: Assess pain via CPOT/BPS in intubated patients; prioritize multimodal analgesia and lowest effective IV opioid (Fentanyl/Hydromorphone).
@@ -684,7 +692,6 @@ Step-by-Step Bedside Extravasation Rescue Protocol:
         number: 'D.2',
         heading: '48-to-72-Hour Antimicrobial Timeout, MRSA Nasal PCR & Carbapenem Sparing',
         headingAr: 'وقفة مراجعة وتضييق طيف المضادات بعد 48-72 ساعة ومسحة MRSA الأنفية',
-        evidenceGrade: 'IDSA / ASHP Antimicrobial Stewardship Guideline',
         body: `Prolonged empiric broad-spectrum therapy (Vancomycin + Meropenem / Piperacillin-Tazobactam) beyond 48–72 hours without microbiological justification drives Carbapenem-Resistant Enterobacterales (CRE), Clostridioides difficile infection, and nephrotoxicity:
 1. Rapid MRSA Nasal PCR De-escalation Rule in Pneumonia:
    • A negative MRSA nasal PCR swab obtained within 48 hours of admission has a >96% to 99% Negative Predictive Value (NPV) for MRSA pneumonia (CAP, HAP, and VAP).
@@ -698,7 +705,6 @@ Step-by-Step Bedside Extravasation Rescue Protocol:
         number: 'D.3',
         heading: 'Hospital-Wide 1:1 Bioequivalent IV-to-PO Conversion Protocol & Tube Feeding Rules',
         headingAr: 'بروتوكول المستشفى للتحويل المباشر (1:1) من الوريدي إلى الفموي وقواعد التغذية الأنبوبية',
-        evidenceGrade: 'Hospital P&T Stewardship Policy',
         body: `1. Criteria for Automatic Pharmacist-Driven IV-to-PO Conversion:
 • Functioning gastrointestinal tract (tolerating enteral diet, tube feeds, or oral liquids without severe vomiting, ileus, active GI bleeding, or short-bowel malabsorption).
 • Improving clinical trajectory (afebrile or down-trending temperature curve for >=24 hours, down-trending WBC, and not in refractory shock requiring escalating vasopressors).
@@ -740,16 +746,21 @@ Step-by-Step Bedside Extravasation Rescue Protocol:
     id: 'hospital-compendium-antimicrobial-crrt',
     bookId: 'hospital-compendium',
     chapterNumber: 5,
-    title: 'Section E: Extended-Infusion Beta-Lactam Protocols, CRRT / Hemodialysis Dosing Matrix & Nephrotoxin Stewardship',
-    titleAr: 'القسم E: بروتوكولات التسريب الممتد للبيتا لاكتام، مصفوفة الجرعات في الغسيل الكلوي المستمر (CRRT) والتقليدي (IHD)، وحماية الكلى',
-    authors: 'Hospital Pharmacy & Therapeutics (P&T) Renal & Infectious Diseases Committee',
-    edition: '2026 Inpatient Clinical Dosing Compendium',
-    pageRange: 'Compendium Sec. E (pp. 125–160)',
+    title: 'Extended-Infusion Beta-Lactam Protocols, CRRT / Hemodialysis Dosing Matrix & Nephrotoxin Stewardship — Project Condensation (not a verbatim excerpt)',
+    titleAr: 'بروتوكولات التسريب الممتد للبيتا لاكتام، مصفوفة الجرعات في الغسيل الكلوي المستمر (CRRT) والتقليدي (IHD)، وحماية الكلى — ملخص بصياغة المشروع، ليس اقتباسًا حرفيًا',
+    authors: 'Project editorial condensation (unattributed)',
+    edition: 'Project condensation — no published edition',
+    pageRange: 'No source pages — project condensation',
     systemCategory: 'Hospital Dosing & IV Protocols',
     systemCategoryAr: 'بروتوكولات التسريب الممتد والغسيل الكلوي (CRRT / IHD)',
     sourceUrl: 'local://ref/chapter/hospital-compendium-antimicrobial-crrt',
-    citation: 'Inpatient Clinical Dosing Compendium, 2026 Edition. Section E: Extended-Infusion Beta-Lactams, CRRT/IHD Renal Replacement Dosing & Nephrotoxin Stewardship.',
-    isVerbatimSource: true,
+    citation: 'Project condensation (unverified, awaiting pharmacist review) — not a verbatim excerpt, no published source, no pages. Legacy entry relabelled in remediation batch 3; dose values unchanged and awaiting pharmacist review.',
+    isVerbatimSource: false,
+    contentProvenance: 'project_condensation',
+    provenanceNote:
+      'Project condensation (unverified, awaiting pharmacist review) — not a verbatim excerpt and not a chapter of any published compendium. The previously claimed 2026 inpatient edition, editors, page ranges and evidence grades were unverified and have been removed; legacy id/bookId kept only for link stability. Dose values unchanged from the legacy entry; do not rely clinically until pharmacist review.',
+    provenanceNoteAr:
+      'ملخص بصياغة المشروع (غير موثّق، ينتظر مراجعة صيدلانية) — ليس اقتباسًا حرفيًا وليس فصلًا من أي موسوعة منشورة. طبعة 2026 والمحررون ونطاقات الصفحات ودرجات الأدلة المدعاة سابقًا غير موثقة وحُذفت؛ أُبقي المعرّف القديم لثبات الروابط فقط. قيم الجرعات كما هي من المدخل القديم؛ لا تعتمد عليها سريريًا قبل المراجعة الصيدلانية.',
     learningObjectives: [
       'Dose extended-infusion Piperacillin-Tazobactam, Cefepime, and Meropenem across normal renal function, CrCl <30 mL/min, Intermittent Hemodialysis (IHD), and Continuous Renal Replacement Therapy (CRRT).',
       'Explain why Vancomycin + Piperacillin-Tazobactam induces synergistic pseudonephrotoxicity (OAT1/OAT3 tubular creatinine secretion inhibition) and true AKI compared to Vancomycin + Cefepime/Meropenem.',
@@ -765,7 +776,6 @@ Step-by-Step Bedside Extravasation Rescue Protocol:
         number: 'E.1',
         heading: 'Complete Renal, IHD & CRRT Antimicrobial Dosing Matrix',
         headingAr: 'المصفوفة الشاملة لجرعات المضادات الحيوية حسب CrCl والغسيل الكلوي المتقطع (IHD) والمستمر (CRRT)',
-        evidenceGrade: 'Hospital P&T Renal Dosing Standard',
         body: `Continuous Renal Replacement Therapy (CRRT — CVVH, CVVHD, CVVHDF at standard effluent flow rates of 20–25 mL/kg/hour) provides continuous 24-hour solute clearance equivalent to an endogenous Creatinine Clearance of approximately 25 to 50 mL/min!
 • Critical CRRT Dosing Rule: Never dose CRRT patients using Intermittent Hemodialysis (IHD) regimens! Using low IHD doses in a patient on continuous 24-hour CRRT results in severe under-dosing, subtherapeutic antimicrobial concentrations, and septic mortality.
 • Critical IHD Timing Rule: For dialyzable antimicrobials (Beta-lactams, Aminoglycosides, Vancomycin, Fluconazole, Acyclovir, Metronidazole), always administer the daily maintenance dose AFTER the hemodialysis session on dialysis days so the freshly infused dose is not immediately stripped by the dialyzer.`
@@ -775,7 +785,6 @@ Step-by-Step Bedside Extravasation Rescue Protocol:
         number: 'E.2',
         heading: 'Vancomycin + Piperacillin-Tazobactam Nephrotoxicity & Physicochemical Dialyzability Rules',
         headingAr: 'السمية الكلوية المشتركة لـ Vancomycin + Piperacillin-Tazobactam وقواعد القابلية للغسيل الكلوي',
-        evidenceGrade: 'Clinical Nephropharmacology Standard',
         body: `1. Vancomycin + Piperacillin-Tazobactam Acute Kidney Injury (ACORN Trial & Nephrotoxin Stewardship):
    • Co-administration of Vancomycin + Piperacillin-Tazobactam increases measured Serum Creatinine elevation (20–30% incidence) compared to Vancomycin + Cefepime or Vancomycin + Meropenem through two mechanisms:
      (a) Competitive inhibition of renal proximal tubular organic anion transporters (OAT1/OAT3 and MATE1/OCT2), which blocks tubular creatinine secretion (raising SCr without dropping true Cystatin-C GFR), AND
