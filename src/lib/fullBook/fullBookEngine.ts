@@ -124,10 +124,10 @@ export const KNOWN_BOOK_CATALOG: KnownBookCatalogEntry[] = [
   },
   {
     bookId: 'hospital-compendium',
-    title: 'Inpatient Clinical Dosing Compendium, ICU Stewardship & High-Alert IV Protocols',
-    titleAr: 'موسوعة جرعات المستشفيات وبروتوكولات العناية المركزة (المرجع الكامل)',
-    badge: 'Hospital Dosing Compendium',
-    badgeAr: 'موسوعة جرعات المستشفى',
+    title: 'Hospital IV Protocols & ICU Stewardship — Project Condensation (not a verbatim excerpt)',
+    titleAr: 'بروتوكولات التسريب الوريدي والعناية المركزة — ملخص بصياغة المشروع، ليس اقتباسًا حرفيًا',
+    badge: 'Project Condensation — Hospital IV',
+    badgeAr: 'ملخص مشروع — تسريب وريدي',
     matchKeywords: ['compendium', 'dosing', 'hospital', 'dilution', 'icu', 'stewardship'],
     defaultCategory: 'Hospital Dosing & IV Protocols',
     defaultCategoryAr: 'جرعات المستشفيات والتسريب الوريدي'

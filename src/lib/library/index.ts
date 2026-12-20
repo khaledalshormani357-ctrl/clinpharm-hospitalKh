@@ -142,20 +142,20 @@ export const VERBATIM_BOOKS: VerbatimBook[] = [
   },
   {
     id: 'hospital-compendium',
-    title: 'Inpatient Clinical Dosing Compendium, ICU Stewardship & High-Alert IV Protocols',
-    titleAr: 'موسوعة جرعات المستشفيات وبروتوكولات العناية المركزة وترشيد المضادات (جميع الأقسام A–E)',
+    title: 'Hospital IV Protocols, ICU Stewardship & Dosing Tables — Project Condensation (not a verbatim excerpt)',
+    titleAr: 'بروتوكولات التسريب الوريدي والعناية المركزة وترشيد المضادات — ملخص بصياغة المشروع، ليس اقتباسًا حرفيًا',
     subtitle: 'Electrolyte Ceilings, Heparin/HIT/Reversal Nomograms, Vasopressors & Extravasation, FAST HUGS BID & CRRT/HD Dosing',
     subtitleAr: 'حدود الكهارل الوريدية، معايرة الهيبارين وعكس التخثر، رافعات الضغط والتسرب الوعائي، جولة العناية المركزة، وجرعات الغسيل الكلوي',
-    edition: '2026 Inpatient Compendium (All 5 Sections)',
-    editors: 'Inpatient Clinical Pharmacy Editorial Board & Critical Care Safety Committee',
-    publisher: 'Hospital Clinical Pharmacy Compendium',
-    isbnOrUan: 'Compendium ID: HOSP-DOSING-2026-V1 (Sec. A–E)',
-    badge: 'Hospital Dosing Compendium',
-    badgeAr: 'موسوعة جرعات المستشفى',
+    edition: 'Project condensation — no published edition',
+    editors: 'Project editorial condensation (unattributed)',
+    publisher: 'None — project condensation',
+    isbnOrUan: 'No ISBN/UAN — legacy id kept for link stability',
+    badge: 'Project Condensation — Hospital IV',
+    badgeAr: 'ملخص مشروع — تسريب وريدي',
     description:
-      'Complete 5-section inpatient hospital compendium covering peripheral vs central electrolyte limits, weight-based heparin/argatroban nomograms, vasoactive infusions, phentolamine rescue, FAST HUGS BID stewardship, and CRRT/IHD antimicrobial dosing.',
+      'Five legacy entries of project condensation (not a published compendium, not verbatim) covering peripheral vs central electrolyte limits, weight-based heparin/argatroban nomograms, vasoactive infusions, phentolamine rescue, FAST HUGS BID stewardship, and CRRT/IHD antimicrobial dosing. Values unchanged and awaiting pharmacist review.',
     descriptionAr:
-      'موسوعة المستشفى السريرية الشاملة بأقسامها الخمسة (A-E) لضوابط التسريب الوريدي، جداول الهيبارين، رافعات الضغط، ترشيد المضادات، والغسيل الكلوي.',
+      'خمسة مداخل قديمة بصياغة المشروع (ليست موسوعة منشورة وليست اقتباسًا حرفيًا) لضوابط التسريب الوريدي، جداول الهيبارين، رافعات الضغط، ترشيد المضادات، والغسيل الكلوي. القيم كما هي وتنتظر مراجعة صيدلانية.',
     chapters: hospitalCompendiumAllChapters
   },
   {
