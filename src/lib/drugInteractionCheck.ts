@@ -59,6 +59,11 @@ export interface InteractionCheckResult {
   /** Rating text from the local seed table entry, when the pair matched it. */
   rating?: string;
   referenceSource?: string;
+  /**
+   * Clear warning shown with the verdict. Set on every Unknown result:
+   * "unknown" must never read as "safe" (Khaled, 2026-12-20).
+   */
+  warning?: string;
   source: InteractionCheckSource;
 }
 
@@ -241,6 +246,10 @@ function unknownResult(
       lang === "ar"
         ? "تحقق من هذا الزوج في مرجع مرخّص للتداخلات الدوائية واستمر بالمراقبة السريرية؛ لا تعتبر «غير مدرج» بمعنى «آمن»."
         : "Verify this pair in a licensed drug-interaction reference and continue clinical monitoring; do not treat 'not listed' as safe.",
+    warning:
+      lang === "ar"
+        ? "تحذير: «غير معروف» لا يعني «آمن». لم يُعثر على هذا الزوج في المرجع المفحوص، فقد يوجد تداخل لم يظهر هنا. لا تعتمد على هذه النتيجة وحدها — تحقق في مرجع تداخلات حديث ومرخّص أو راجع الصيدلي قبل القرار السريري."
+        : "Warning: “Unknown” does not mean “safe”. This pair was not found in the reference searched, so an interaction may exist that is not shown here. Do not rely on this result alone — Verify in a current licensed interaction reference or ask the pharmacist before any clinical decision.",
     source: "unknown",
   };
 }
