@@ -1,4 +1,8 @@
 import { DRUG_INTERACTIONS_DB } from "./mockData";
+import {
+  findStockleyInteractions,
+  type StockleyInteractionEntry,
+} from "./stockleyInteractionIndex";
 import type { Language } from "../types/clinical";
 
 /**
@@ -42,12 +46,13 @@ import type { Language } from "../types/clinical";
  * claims were invented.
  */
 export type InteractionCheckSource =
+  | "stockley-2015"
   | "local-seed-table"
   | "hardcoded-rule"
   | "unknown";
 
 export interface InteractionCheckResult {
-  severity: "Contraindicated" | "Major" | "Moderate" | "Unknown";
+  severity: "Contraindicated" | "Major" | "Moderate" | "Review" | "Unknown";
   pair: string;
   mechanism: string;
   management: string;
@@ -212,7 +217,8 @@ function buildHardcodedRules(lang: Language): HardcodedRule[] {
 
 function unknownResult(
   pair: string,
-  lang: Language
+  lang: Language,
+  stockleySearched = false
 ): InteractionCheckResult {
   // Unlisted pair: explicitly UNKNOWN — never "Safe", never Stockley's.
   // The pair was not found in the 14-entry local preliminary seed table;
@@ -220,12 +226,17 @@ function unknownResult(
   return {
     severity: "Unknown",
     pair,
-    referenceSource:
-      "Local preliminary seed table — pair not listed (14 entries only)",
+    referenceSource: stockleySearched
+      ? "Stockley's Drug Interactions Pocket Companion 2015 — no monograph heading for this pair"
+      : "Local preliminary seed table — pair not listed (14 entries only)",
     mechanism:
       lang === "ar"
-        ? "لم يتم العثور على هذا الزوج في جدول البذور المحلي الأولي (14 سجلاً فقط). عدم ظهور تنبيه لا يعني عدم وجود تداخل — فالزوج غير المدرج لم يُفحص مقابل قاعدة بيانات مرخّصة للتداخلات الدوائية."
-        : "This pair was not found in the local preliminary seed table (14 entries only). 'No alert' never means 'no interaction' — an unlisted pair has not been checked against a licensed drug-interaction database.",
+        ? stockleySearched
+          ? "لا يوجد عنوان مونوغراف لهذا الزوج في Stockley Pocket Companion 2015 ولا في جدول البذور المحلي. عدم الوجود لا يعني الأمان — الطبعة الجيبية 2015 لا تغطي الأدوية الأحدث، وقد يرد التداخل تحت اسم فئة دوائية."
+          : "لم يتم العثور على هذا الزوج في جدول البذور المحلي الأولي (14 سجلاً فقط). عدم ظهور تنبيه لا يعني عدم وجود تداخل — فالزوج غير المدرج لم يُفحص مقابل قاعدة بيانات مرخّصة للتداخلات الدوائية."
+        : stockleySearched
+          ? "No monograph heading for this pair exists in Stockley's Pocket Companion 2015 or the local seed table. Absence never means safe — the 2015 pocket edition cannot cover newer drugs, and an interaction may be listed under a drug-class heading."
+          : "This pair was not found in the local preliminary seed table (14 entries only). 'No alert' never means 'no interaction' — an unlisted pair has not been checked against a licensed drug-interaction database.",
     management:
       lang === "ar"
         ? "تحقق من هذا الزوج في مرجع مرخّص للتداخلات الدوائية واستمر بالمراقبة السريرية؛ لا تعتبر «غير مدرج» بمعنى «آمن»."
@@ -236,7 +247,8 @@ function unknownResult(
 
 export function checkDrugInteractions(
   rawDrugs: string[],
-  lang: Language
+  lang: Language,
+  stockleyEntries?: StockleyInteractionEntry[]
 ): InteractionCheckResult[] {
   const displayNames = rawDrugs.map((d) => d.trim()).filter(Boolean);
   const drugs = displayNames.map((d) => d.toLowerCase());
@@ -315,14 +327,52 @@ export function checkDrugInteractions(
     for (const key of coveredKeys) ruleCovered.add(key);
   }
 
+  // 2b. Embedded Stockley Pocket Companion 2015 monograph headings.
+  //     A match means the book has a monograph for this pair; its own
+  //     text and printed page are shown for pharmacist review. No
+  //     severity is derived (rating symbols are images, lost in text
+  //     extraction), so matched pairs are "Review", never an invented
+  //     Major/Moderate.
+  const stockleyCovered = new Set<string>();
+  if (stockleyEntries && stockleyEntries.length > 0) {
+    for (const pair of pairs) {
+      const [i, j] = pair;
+      const matches = findStockleyInteractions(
+        stockleyEntries,
+        displayNames[i],
+        displayNames[j]
+      );
+      for (const entry of matches.slice(0, 3)) {
+        results.push({
+          severity: "Review",
+          pair: entry.heading,
+          mechanism: entry.excerpt,
+          management:
+            lang === "ar"
+              ? "راجع نص المونوغراف كاملًا في الكتاب المضمّن قبل القرار السريري؛ لم تُستخرج درجة خطورة لأن رموز التقييم في الكتاب صور."
+              : "Review the full monograph in the embedded book before any clinical decision; no severity was derived because the book's rating symbols are images.",
+          rating: `Stockley Pocket Companion 2015, printed p.${entry.printedPage}`,
+          referenceSource:
+            "Stockley's Drug Interactions Pocket Companion 2015 (Preston, Pharmaceutical Press) — embedded vault book",
+          source: "stockley-2015",
+        });
+      }
+      if (matches.length > 0) stockleyCovered.add(pairKey(pair));
+    }
+  }
+
   // 3. Per-pair Unknown (review item 4): every pair with no table match
   //    AND no hardcoded-rule coverage gets its own Unknown result.
   for (const pair of pairs) {
     const key = pairKey(pair);
-    if (tableSeverities.has(key) || ruleCovered.has(key)) continue;
+    if (tableSeverities.has(key) || ruleCovered.has(key) || stockleyCovered.has(key)) continue;
     const [i, j] = pair;
     results.push(
-      unknownResult(`${displayNames[i]} + ${displayNames[j]}`, lang)
+      unknownResult(
+        `${displayNames[i]} + ${displayNames[j]}`,
+        lang,
+        Boolean(stockleyEntries && stockleyEntries.length > 0)
+      )
     );
   }
 

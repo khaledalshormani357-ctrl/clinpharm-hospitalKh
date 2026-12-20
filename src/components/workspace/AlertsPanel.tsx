@@ -15,6 +15,8 @@ import { analyzePatientSafety, patientCrCl, RENAL_NOT_ASSESSED_WARNING } from ".
 import { checkDrugInteractions, InteractionCheckResult } from "../../lib/drugInteractionCheck";
 import { Patient, Language } from "../../types/clinical";
 import { DRUG_INTERACTIONS_DB } from "../../lib/mockData";
+import { getVerbatimBookById } from "../../lib/library";
+import { extractStockleyInteractions } from "../../lib/stockleyInteractionIndex";
 import { AlertWorkspaceHeader } from "./AlertWorkspaceHeader";
 import { ClinicalAlert, ClinicalBadge } from "../ui/clinical";
 import { Stepper, StepperNav } from "../ui/stepper";
@@ -90,7 +92,16 @@ export function AlertsPanel({
     // Verdict logic lives in lib/drugInteractionCheck: unlisted pairs are
     // reported as Unknown (never "Safe"), and matches from the 14-entry
     // local preliminary seed table are labelled as such, not Stockley's.
-    setInteractionResult(checkDrugInteractions(drugs, lang));
+    // Embedded Stockley Pocket Companion 2015: when the vault book has
+    // synced into IndexedDB its monograph headings (~2,157) become the
+    // checker's reference; before sync only seed table + rules run and
+    // unlisted pairs stay Unknown.
+    const stockleyBook = getVerbatimBookById("stockleys-drug-interactions");
+    const stockleyEntries =
+      stockleyBook && stockleyBook.chapters.length > 50
+        ? extractStockleyInteractions(stockleyBook.chapters)
+        : undefined;
+    setInteractionResult(checkDrugInteractions(drugs, lang, stockleyEntries));
   };
 
   const totalAlertsCount = safetyAnalysis
