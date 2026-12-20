@@ -20,9 +20,9 @@ export const stockleysDrugInteractionsChapters: VerbatimChapter[] = [
     chapterNumber: 1,
     title: 'Anticoagulants, Antiplatelets & Fibrinolytics — Drug Interactions: Project Condensation (not a verbatim excerpt)',
     titleAr: 'التداخلات الدوائية لمضادات التخثر ومثبطات الصفائح — ملخص بصياغة المشروع، ليس اقتباسًا حرفيًا',
-    authors: 'Project editorial condensation (unattributed — source edition not verified)',
-    edition: 'Edition not verified — project condensation, not a Stockley excerpt',
-    pageRange: 'Not applicable (no verified source pages)',
+    authors: 'Project editorial condensation (unattributed)',
+    edition: 'Project condensation — source locator: Stockley’s Pocket Companion 2015 (not an excerpt)',
+    pageRange: 'Source monographs begin at printed pp. 118 (Apixaban), 271 (Clopidogrel), 575 (Rivaroxaban), 591 (Ticagrelor), 599 (Warfarin) — locator only',
     systemCategory: 'Drug Interactions & Safety',
     systemCategoryAr: 'التداخلات الدوائية — ملخص بصياغة المشروع',
     sourceUrl: 'local://ref/chapter/stockleys-sec1-anticoagulants-antiplatelets',
@@ -101,13 +101,13 @@ Ticagrelor is a direct-acting, reversible P2Y12 antagonist cleared by CYP3A4 (an
       'دواء Ticagrelor يثبط مضخة P-gp وإنزيم CYP3A4 مما يرفع مستوى Digoxin و Simvastatin.'
     ],
     keywords: ['stockley', 'warfarin', 'amiodarone', 'fluconazole', 'metronidazole', 'apixaban', 'rivaroxaban', 'clopidogrel', 'omeprazole', 'ticagrelor'],
-    citation: "Project condensation (not verbatim, not a Stockley excerpt) — drug-interaction summary: Anticoagulants & Antiplatelets. Source edition/pages not verified; values awaiting pharmacist review.",
+    citation: "Project condensation (not verbatim, not a Stockley excerpt). Source locator verified in Preston CL, ed. Stockley's Drug Interactions Pocket Companion. Pharmaceutical Press; 2015: Apixaban printed p. 118, Clopidogrel p. 271, Rivaroxaban p. 575, Ticagrelor p. 591, Warfarin p. 599. Values not re-verified against the source; awaiting pharmacist review.",
     isVerbatimSource: false,
     contentProvenance: 'project_condensation',
     provenanceNote:
-      'Project condensation — not a verbatim excerpt and not a Stockley monograph. The previously claimed edition, pages, editors and action ratings were unverified and have been removed. Interaction/dose values unchanged from the legacy entry and awaiting pharmacist review; do not rely clinically until reviewed.',
+      'Project condensation — not a verbatim excerpt and not a Stockley monograph. The previously claimed 13th/2026 edition, pages and action ratings were fabricated and have been removed; verified 2015 printed-page locators are in the citation. Interaction/dose values unchanged from the legacy entry and awaiting pharmacist review; do not rely clinically until reviewed.',
     provenanceNoteAr:
-      'ملخص بصياغة المشروع — ليس اقتباسًا حرفيًا وليس مونوغرافًا من Stockley. الإصدار والصفحات والمحررون وتصنيفات الإجراء المدعاة سابقًا غير موثقة وحُذفت. قيم التداخلات والجرعات كما هي من المدخل القديم وتنتظر مراجعة صيدلانية؛ لا تعتمد عليها سريريًا قبل المراجعة.',
+      'ملخص بصياغة المشروع — ليس اقتباسًا حرفيًا وليس مونوغرافًا من Stockley. الإصدار 13th/2026 والصفحات وتصنيفات الإجراء المدعاة سابقًا مختلقة وحُذفت؛ محددات صفحات 2015 المطبوعة الموثقة في الاستشهاد. قيم التداخلات والجرعات كما هي من المدخل القديم وتنتظر مراجعة صيدلانية؛ لا تعتمد عليها سريريًا قبل المراجعة.',
   },
   {
     id: 'stockleys-sec2-cardiovascular-qtc-raas',
@@ -115,9 +115,9 @@ Ticagrelor is a direct-acting, reversible P2Y12 antagonist cleared by CYP3A4 (an
     chapterNumber: 2,
     title: 'Cardiovascular, Antiarrhythmic, QTc Prolongation & RAAS/Hyperkalemia Interactions: Project Condensation (not a verbatim excerpt)',
     titleAr: 'التداخلات القلبية، تطاول فترة QTc، مثبطات RAAS، والديجوكسين والستاتينات — ملخص بصياغة المشروع، ليس اقتباسًا حرفيًا',
-    authors: 'Project editorial condensation (unattributed — source edition not verified)',
-    edition: 'Edition not verified — project condensation, not a Stockley excerpt',
-    pageRange: 'Not applicable (no verified source pages)',
+    authors: 'Project editorial condensation (unattributed)',
+    edition: 'Project condensation — source locator: Stockley’s Pocket Companion 2015 (not an excerpt)',
+    pageRange: 'Source monographs begin at printed pp. 1 (ACE inhibitors), 49 (Amiodarone), 326 (Digoxin), 583 (Statins) — locator only; sacubitril/Entresto absent from the 2015 edition',
     systemCategory: 'Drug Interactions & Safety',
     systemCategoryAr: 'التداخلات الدوائية — ملخص بصياغة المشروع',
     sourceUrl: 'local://ref/chapter/stockleys-sec2-cardiovascular-qtc-raas',
@@ -183,13 +183,13 @@ Statin + CYP3A4 / OATP1B1 Inhibitors: Simvastatin and Lovastatin undergo extensi
       'مدرات العروة (Furosemide) تسبب سمية الديجوكسين حتى لو كان مستواه بالدم طبيعياً في حال وجود نقص K+ أو Mg2+.'
     ],
     keywords: ['stockley', 'digoxin', 'amiodarone', 'verapamil', 'simvastatin', 'atorvastatin', 'qtc', 'torsades', 'entresto', 'spironolactone', 'trimethoprim'],
-    citation: "Project condensation (not verbatim, not a Stockley excerpt) — drug-interaction summary: Cardiovascular & Antiarrhythmics. Source edition/pages not verified; values awaiting pharmacist review.",
+    citation: "Project condensation (not verbatim, not a Stockley excerpt). Source locator verified in Preston CL, ed. Stockley's Drug Interactions Pocket Companion. Pharmaceutical Press; 2015: ACE inhibitors printed p. 1, Amiodarone p. 49, Digoxin p. 326, Statins p. 583. Sacubitril/Entresto does not appear in the 2015 edition, so ARNI content is unattributed to Stockley. Values not re-verified against the source; awaiting pharmacist review.",
     isVerbatimSource: false,
     contentProvenance: 'project_condensation',
     provenanceNote:
-      'Project condensation — not a verbatim excerpt and not a Stockley monograph. The previously claimed edition, pages, editors and action ratings were unverified and have been removed. Interaction/dose values unchanged from the legacy entry and awaiting pharmacist review; do not rely clinically until reviewed.',
+      'Project condensation — not a verbatim excerpt and not a Stockley monograph. The previously claimed 13th/2026 edition, pages and action ratings were fabricated and have been removed; verified 2015 printed-page locators are in the citation. Interaction/dose values unchanged from the legacy entry and awaiting pharmacist review; do not rely clinically until reviewed.',
     provenanceNoteAr:
-      'ملخص بصياغة المشروع — ليس اقتباسًا حرفيًا وليس مونوغرافًا من Stockley. الإصدار والصفحات والمحررون وتصنيفات الإجراء المدعاة سابقًا غير موثقة وحُذفت. قيم التداخلات والجرعات كما هي من المدخل القديم وتنتظر مراجعة صيدلانية؛ لا تعتمد عليها سريريًا قبل المراجعة.',
+      'ملخص بصياغة المشروع — ليس اقتباسًا حرفيًا وليس مونوغرافًا من Stockley. الإصدار 13th/2026 والصفحات وتصنيفات الإجراء المدعاة سابقًا مختلقة وحُذفت؛ محددات صفحات 2015 المطبوعة الموثقة في الاستشهاد. قيم التداخلات والجرعات كما هي من المدخل القديم وتنتظر مراجعة صيدلانية؛ لا تعتمد عليها سريريًا قبل المراجعة.',
   },
   {
     id: 'stockleys-sec3-antimicrobials-cns-chelation',
@@ -197,9 +197,9 @@ Statin + CYP3A4 / OATP1B1 Inhibitors: Simvastatin and Lovastatin undergo extensi
     chapterNumber: 3,
     title: 'Antimicrobials, Carbapenem-Valproate, Linezolid Serotonin Syndrome, Nephrotoxins & Chelation Interactions: Project Condensation (not a verbatim excerpt)',
     titleAr: 'تداخلات المضادات الحيوية، الكاربابينيم مع الفالبروات، Linezolid، والسمية الكلوية والاستخلاب — ملخص بصياغة المشروع، ليس اقتباسًا حرفيًا',
-    authors: 'Project editorial condensation (unattributed — source edition not verified)',
-    edition: 'Edition not verified — project condensation, not a Stockley excerpt',
-    pageRange: 'Not applicable (no verified source pages)',
+    authors: 'Project editorial condensation (unattributed)',
+    edition: 'Project condensation — source locator: Stockley’s Pocket Companion 2015 (not an excerpt)',
+    pageRange: 'Source monographs begin at printed pp. 465 (Linezolid), 495 (Meropenem), 564 (Quinolones) — locator only',
     systemCategory: 'Drug Interactions & Safety',
     systemCategoryAr: 'التداخلات الدوائية — ملخص بصياغة المشروع',
     sourceUrl: 'local://ref/chapter/stockleys-sec3-antimicrobials-cns-chelation',
@@ -252,12 +252,12 @@ Polyvalent Cation Chelation & IV Ceftriaxone-Calcium Precipitation: Oral Fluoroq
       'دواء Linezolid هو مثبط لأكسيداز أحادي الأمين (MAOI): افحص قائمة أدوية المريض دائماً بحثاً عن SSRIs أو Tramadol قبل صرفه.'
     ],
     keywords: ['stockley', 'meropenem', 'valproic', 'valproate', 'linezolid', 'sertraline', 'escitalopram', 'tramadol', 'vancomycin', 'piperacillin', 'ceftriaxone', 'calcium', 'ciprofloxacin'],
-    citation: "Project condensation (not verbatim, not a Stockley excerpt) — drug-interaction summary: Antimicrobials & Critical Care. Source edition/pages not verified; values awaiting pharmacist review.",
+    citation: "Project condensation (not verbatim, not a Stockley excerpt). Source locator verified in Preston CL, ed. Stockley's Drug Interactions Pocket Companion. Pharmaceutical Press; 2015: Linezolid printed p. 465, Meropenem p. 495, Quinolones p. 564. Values not re-verified against the source; awaiting pharmacist review.",
     isVerbatimSource: false,
     contentProvenance: 'project_condensation',
     provenanceNote:
-      'Project condensation — not a verbatim excerpt and not a Stockley monograph. The previously claimed edition, pages, editors and action ratings were unverified and have been removed. Interaction/dose values unchanged from the legacy entry and awaiting pharmacist review; do not rely clinically until reviewed.',
+      'Project condensation — not a verbatim excerpt and not a Stockley monograph. The previously claimed 13th/2026 edition, pages and action ratings were fabricated and have been removed; verified 2015 printed-page locators are in the citation. Interaction/dose values unchanged from the legacy entry and awaiting pharmacist review; do not rely clinically until reviewed.',
     provenanceNoteAr:
-      'ملخص بصياغة المشروع — ليس اقتباسًا حرفيًا وليس مونوغرافًا من Stockley. الإصدار والصفحات والمحررون وتصنيفات الإجراء المدعاة سابقًا غير موثقة وحُذفت. قيم التداخلات والجرعات كما هي من المدخل القديم وتنتظر مراجعة صيدلانية؛ لا تعتمد عليها سريريًا قبل المراجعة.',
+      'ملخص بصياغة المشروع — ليس اقتباسًا حرفيًا وليس مونوغرافًا من Stockley. الإصدار 13th/2026 والصفحات وتصنيفات الإجراء المدعاة سابقًا مختلقة وحُذفت؛ محددات صفحات 2015 المطبوعة الموثقة في الاستشهاد. قيم التداخلات والجرعات كما هي من المدخل القديم وتنتظر مراجعة صيدلانية؛ لا تعتمد عليها سريريًا قبل المراجعة.',
   }
 ];

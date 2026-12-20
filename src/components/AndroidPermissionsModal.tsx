@@ -97,7 +97,7 @@ export function AndroidPermissionsModal({ isOpen, onClose, lang }: Props) {
         `- **Internet & Sync:** android.permission.INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE`,
         `- **Files & PDF Storage:** READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE, READ_MEDIA_IMAGES`,
         `- **Printing & Sharing:** android.intent.action.PRINT, androidx.core.content.FileProvider, android.intent.action.SEND`,
-        `- **Clinical Library:** 7 Reference Textbooks (47 Chapters + Stockley's Drug Interactions 9th Ed)`
+        `- **Clinical Library:** 7 Reference Textbooks (47 Chapters + Stockley's Drug Interactions Pocket Companion 2015)`
       ].join('\n')
     });
     setFeedbackBanner(

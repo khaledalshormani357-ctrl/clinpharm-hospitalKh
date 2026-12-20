@@ -31,7 +31,7 @@ export interface QuickReferenceTable {
 export interface AccpChapterReference {
   id: string;
   bookId: 'accp-2026-vol1' | 'accp-2026-vol2' | 'dipiro-13th' | 'accp-cardio-2026' | 'casebook-guide' | 'notebooklm-hub' | 'hospital-compendium' | 'stockleys-drug-interactions';
-  volume: 1 | 2 | 13 | 2026;
+  volume: 1 | 2 | 13 | 2015 | 2026;
   chapterNumber: number;
   pages: string;
   category: string;
@@ -304,12 +304,12 @@ export const PRIMARY_CLINICAL_REFERENCES: ExternalReferenceSource[] = [
     citationTemplate:
       "Preston CL, ed. Stockley's Drug Interactions Pocket Companion. Pharmaceutical Press; 2015. [local://ref/source/stockleys-drug-interactions]",
     highlights: [
-      'Stockley action ratings (Contraindicated / Avoid / Adjust Dose / Monitor TDM) as published in the Pocket Companion 2015 — for reference reading, not the checker’s ratings.',
+      'Each monograph carries a rating symbol combining Action (avoid → no action needed) and Severity (extensive → theoretical), per the Pocket Companion 2015 preface (printed p. vii) — for reference reading, not the checker’s ratings.',
       'Reference for manual lookup; the in-app DDI checker currently uses the local preliminary seed table (14 entries), not this book.',
       'Stored locally in IndexedDB for offline verbatim chapter browsing when imported from a device PDF or the bundled vault.'
     ],
     highlightsAr: [
-      'تصنيفات ستوكلي الإكلينيكية (Stockley Action Ratings) كما وردت في الطبعة الجيبية 2015 — للاطلاع المرجعي، وليست تصنيفات محرك الفحص.',
+      'لكل مونوغراف رمز تصنيف يجمع الإجراء Action (من avoid إلى no action needed) والخطورة Severity (من extensive إلى theoretical)، وفق مقدمة الطبعة الجيبية 2015 (ص. vii) — للاطلاع المرجعي، وليست تصنيفات محرك الفحص.',
       'مرجع للبحث اليدوي؛ محرك فحص التعارضات داخل التطبيق يستخدم حاليًا جدول البذور المحلي (14 مدخلًا) لا هذا الكتاب.',
       'يُخزَّن محلياً في IndexedDB للتصفح دون اتصال عند استيراده من ملف PDF على الجهاز أو من الخزنة المدمجة.'
     ]
@@ -321,16 +321,16 @@ export const ACCP_2026_CHAPTERS: AccpChapterReference[] = [
   {
     id: 'stockleys-ddi-master',
     bookId: 'stockleys-drug-interactions',
-    volume: 13,
+    volume: 2015,
     chapterNumber: 1,
-    pages: 'Sections 1–3 (Anticoagulants, CV/QTc, Antimicrobials & Critical Care DDIs)',
+    pages: 'A–Z monographs, printed pp. 1–602 (index from p. 603); project-condensation entry',
     category: 'Drug Interactions & Safety',
     categoryAr: 'التعارضات الدوائية وسلامة المرضى (Stockley’s DDI)',
-    title: "Stockley's Drug Interactions: Clinical Mechanisms, Action Ratings, CYP450/Transporter Matrices & Management",
+    title: "Drug Interactions: Clinical Mechanisms & Management — Project Condensation (source locator: Stockley Pocket Companion 2015)",
     titleAr: 'موسوعة Stockley للتعارضات الدوائية: الآليات الحركية والديناميكية، جداول الإنزيمات الناقلة، وبروتوكولات التدبير السريري',
     authors: 'Claire L. Preston, BPharm, MRPharmS (Editor) — Pharmaceutical Press',
     summary:
-      'Comprehensive evidence-based drug-drug interaction monographs covering anticoagulants (Warfarin, Apixaban, Rivaroxaban), antiplatelets (Clopidogrel + CYP2C19 PPIs), cardiovascular/QTc/RAAS combinations (ACEi + ARNI 36h washout, Spironolactone hyperkalemia, Digoxin P-gp toxicity, Statin myopathy), and ICU antimicrobials (Carbapenem + Valproate collapse, Vancomycin + Pip/Tazo AKI, Linezolid serotonin syndrome).',
+      'Comprehensive evidence-based drug-drug interaction monographs covering anticoagulants (Warfarin, Apixaban, Rivaroxaban), antiplatelets (Clopidogrel + CYP2C19 PPIs), cardiovascular/QTc/RAAS combinations (ACEi + ARNI 36h washout, Spironolactone hyperkalemia, Digoxin P-gp toxicity, Statin myopathy), and ICU antimicrobials (Carbapenem + Valproate collapse, Vancomycin + Pip/Tazo AKI, Linezolid serotonin syndrome). Provenance: project condensation, not a Stockley excerpt; verified 2015 locators include ACE inhibitors printed p. 1, Digoxin p. 326, Linezolid p. 465, Meropenem p. 495, Warfarin p. 599. Sacubitril/Entresto is absent from the 2015 edition. Values awaiting pharmacist review.',
     summaryAr:
       'المرجع السريري الشامل للتعارضات الدوائية وفق منهجية Stockley: يغطي تداخلات مضادات التخثر والصفائح، أدوية القلب وتطاول QTc، الحصار المزدوج لـ RAAS، سمية الديجوكسين والستاتينات، وتداخلات المضادات الحيوية الحرجة في العناية المركزة.',
     pathophysiology:
@@ -351,9 +351,9 @@ export const ACCP_2026_CHAPTERS: AccpChapterReference[] = [
     ],
     quickTables: [
       {
-        title: "Stockley's High-Alert Hospital Drug Interactions & Action Matrix",
-        titleAr: 'جدول مرجع Stockley لأخطر التعارضات الدوائية في المستشفيات والإجراء الإكلينيكي المعتمد',
-        headers: ['Interacting Pair', 'Stockley Severity', 'Primary PK/PD Mechanism', 'Mandatory Clinical Action'],
+        title: 'High-Alert Hospital Drug Interactions & Action Matrix (project condensation)',
+        titleAr: 'جدول أخطر التعارضات الدوائية في المستشفيات — ملخص بصياغة المشروع',
+        headers: ['Interacting Pair', 'Project Severity (unverified)', 'Primary PK/PD Mechanism', 'Clinical Action (project condensation)'],
         headersAr: ['الثنائية الدوائية', 'تصنيف الخطورة', 'الآلية الحركية / الديناميكية', 'الإجراء الصيدلاني الإلزامي'],
         rows: [
           ['ACEi (Lisinopril/Ramipril) + Entresto (ARNI)', 'Contraindicated', 'Dual ACE + Neprilysin inhibition -> severe Bradykinin accumulation & fatal Angioedema', 'Enforce strict 36-hour washout period after last ACEi dose before starting ARNI'],
@@ -419,7 +419,7 @@ export const ACCP_2026_CHAPTERS: AccpChapterReference[] = [
     ],
     sourceId: 'stockleys-drug-interactions',
     sourceUrl: 'local://ref/chapter/stockleys-ddi-master',
-    evidenceLevel: "Stockley's Drug Interactions (13th Ed)"
+    evidenceLevel: "Project condensation — source locator: Stockley's Drug Interactions Pocket Companion (2015); values awaiting pharmacist review"
   },
   // ==================== CLINICAL CASEBOOK & PATIENT WORKUP GUIDE ====================
   {
@@ -2375,7 +2375,7 @@ export function buildCopilotReferenceContext(query: string, lang: 'ar' | 'en'): 
   const topChapters = (chapters.length > 0 ? chapters : ACCP_2026_CHAPTERS).slice(0, 5);
 
   const sourcesHeader = `OFFICIAL IN-APP CLINICAL REFERENCE DATABASE (LOCAL EMBEDDED COMPENDIUM):
-1. Stockley's Drug Interactions (13th/2026 Hospital Reference Edition) — Local DB URI: local://ref/source/stockleys-drug-interactions
+1. Stockley's Drug Interactions Pocket Companion (2015, ed. Claire L. Preston) — Local DB URI: local://ref/source/stockleys-drug-interactions
 2. DiPiro's Pharmacotherapy: A Pathophysiologic Approach (13th Edition) — Local DB URI: local://ref/source/dipiro-13th-ed (Archive ID: 1yKRfJ3jcIXqmT5kQ6DL8OXE0Ab6mhgwR)
 3. ACCP/ASHP Cardiology Pharmacy Preparatory Review Course (2026 Edition, BCCP) — Local DB URI: local://ref/source/accp-cardiology-2026 (Archive ID: 1-nvGR8JU21uXROJKtnnqOiCWESIiqeKt)
 4. ACCP Updates in Therapeutics® 2026: Pharmacotherapy Preparatory Review and Recertification Course (Volumes 1 & 2, 1,274 pages, BCPS) — Local DB URI: local://ref/source/accp-2026-vol1-vol2 (Archive ID: 1yYqokFGeNRAGcZMu5iCmERQn9w_PD1By)

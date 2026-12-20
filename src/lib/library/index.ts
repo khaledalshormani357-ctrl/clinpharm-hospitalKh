@@ -160,20 +160,20 @@ export const VERBATIM_BOOKS: VerbatimBook[] = [
   },
   {
     id: 'stockleys-drug-interactions',
-    title: 'Drug Interactions — Project Condensation (not a verbatim excerpt, not Stockley)',
-    titleAr: 'التداخلات الدوائية — ملخص بصياغة المشروع، ليس اقتباسًا حرفيًا وليس من Stockley',
-    subtitle: 'Project-written PK/PD drug-interaction condensation — source edition not verified, values awaiting pharmacist review',
-    subtitleAr: 'ملخص تداخلات دوائية بصياغة المشروع — إصدار المصدر غير موثق والقيم تنتظر مراجعة صيدلانية',
-    edition: 'Edition not verified — project condensation',
-    editors: 'Project editorial condensation (unattributed)',
-    publisher: 'Project (not Pharmaceutical Press)',
-    isbnOrUan: 'local://ref/source/stockleys-drug-interactions',
-    badge: 'DDI Project Condensation',
-    badgeAr: 'تداخلات — ملخص مشروع',
+    title: "Stockley's Drug Interactions Pocket Companion (2015)",
+    titleAr: 'ستوكلي للتداخلات الدوائية — الطبعة الجيبية (Stockley’s Drug Interactions Pocket Companion 2015)',
+    subtitle: 'Embedded vault book (717 PDF pages) • Static chapters below are project condensation, not book text',
+    subtitleAr: 'كتاب مضمّن في الخزنة (717 صفحة PDF) • الفصول الثابتة أدناه ملخص بصياغة المشروع وليست نص الكتاب',
+    edition: 'Pocket Companion 2015',
+    editors: 'Claire L. Preston (Editor)',
+    publisher: 'Pharmaceutical Press',
+    isbnOrUan: 'ISBN: 978-0-85711-167-8',
+    badge: 'Stockley 2015',
+    badgeAr: 'ستوكلي 2015',
     description:
-      'Project-written condensation on drug-drug interactions (mechanisms, onset, severity, dose adjustments). Not a verbatim excerpt and not a Stockley monograph; previously claimed edition/editors/pages were unverified and removed. Values awaiting pharmacist review.',
+      'Alphabetical A–Z drug-interaction monographs (printed pp. 1–602; index from p. 603), embedded as a verified vault pack: 717 PDF pages, 714 with extracted text, 3 blank. The three static chapters appended in this registry are project condensation, not Stockley text; their values await pharmacist review.',
     descriptionAr:
-      'ملخص بصياغة المشروع عن التداخلات الدوائية (الآلية ومستوى الخطورة وضبط الجرعات). ليس اقتباسًا حرفيًا وليس من Stockley؛ الإصدار والمحررون والصفحات المدعاة سابقًا غير موثقة وحُذفت. القيم تنتظر مراجعة صيدلانية.',
+      'مونوغرافات تداخلات دوائية أبجدية A–Z (الصفحات المطبوعة 1–602؛ الفهرس من ص. 603)، مضمّنة كحزمة خزنة موثقة: 717 صفحة PDF، منها 714 بنص مستخرج و3 فارغة. الفصول الثابتة الثلاثة الملحقة في هذا السجل ملخص بصياغة المشروع وليست نص Stockley؛ قيمها تنتظر مراجعة صيدلانية.',
     chapters: stockleysDrugInteractionsChapters
   }
 ];
