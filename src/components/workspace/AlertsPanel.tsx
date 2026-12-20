@@ -15,6 +15,8 @@ import { analyzePatientSafety, patientCrCl, RENAL_NOT_ASSESSED_WARNING } from ".
 import { checkDrugInteractions, InteractionCheckResult } from "../../lib/drugInteractionCheck";
 import { Patient, Language } from "../../types/clinical";
 import { DRUG_INTERACTIONS_DB } from "../../lib/mockData";
+import { getVerbatimBookById } from "../../lib/library";
+import { extractStockleyInteractions } from "../../lib/stockleyInteractionIndex";
 import { AlertWorkspaceHeader } from "./AlertWorkspaceHeader";
 import { ClinicalAlert, ClinicalBadge } from "../ui/clinical";
 import { Stepper, StepperNav } from "../ui/stepper";
@@ -90,7 +92,16 @@ export function AlertsPanel({
     // Verdict logic lives in lib/drugInteractionCheck: unlisted pairs are
     // reported as Unknown (never "Safe"), and matches from the 14-entry
     // local preliminary seed table are labelled as such, not Stockley's.
-    setInteractionResult(checkDrugInteractions(drugs, lang));
+    // Embedded Stockley Pocket Companion 2015: when the vault book has
+    // synced into IndexedDB its monograph headings (~2,157) become the
+    // checker's reference; before sync only seed table + rules run and
+    // unlisted pairs stay Unknown.
+    const stockleyBook = getVerbatimBookById("stockleys-drug-interactions");
+    const stockleyEntries =
+      stockleyBook && stockleyBook.chapters.length > 50
+        ? extractStockleyInteractions(stockleyBook.chapters)
+        : undefined;
+    setInteractionResult(checkDrugInteractions(drugs, lang, stockleyEntries));
   };
 
   const totalAlertsCount = safetyAnalysis
@@ -467,7 +478,7 @@ export function AlertsPanel({
                     : res.severity === "Moderate"
                     ? "bg-[var(--clinical-warning-soft,#fff5db)] border-[var(--clinical-border,#e3e0d8)]"
                     : res.severity === "Unknown"
-                    ? "bg-[var(--clinical-surface-subtle,#f8fafb)]/50 border-[var(--clinical-divider,#e2e2dc)]"
+                    ? "bg-[var(--clinical-warning-soft,#fff5db)] border-[var(--clinical-amber,#d9a441)]"
                     : "bg-[var(--clinical-icon-box,#eaf0f8)]/70 border-[var(--clinical-border,#e3e0d8)]"
                 }`}
               >
@@ -479,17 +490,17 @@ export function AlertsPanel({
                         : res.severity === "Moderate"
                         ? "bg-[var(--clinical-amber,#d9a441)] text-white"
                         : res.severity === "Unknown"
-                        ? "bg-[var(--clinical-muted,#657786)] text-white"
+                        ? "bg-[var(--clinical-warning,#805600)] text-white"
                         : "bg-[var(--clinical-blue,#2456a6)] text-white"
                     }`}>
                       {res.severity === "Unknown"
-                        ? (lang === "ar" ? "غير معروف — غير مدرج في قاعدة البيانات" : "Unknown — not in database")
+                        ? (lang === "ar" ? "غير معروف — لا يعني آمنًا" : "Unknown — not safe")
                         : res.severity}
                     </span>
                     <h4 className="font-[family-name:var(--clinical-font-display,serif)] font-bold text-[var(--clinical-text,#172b3a)] text-xs sm:text-sm">{res.pair}</h4>
                     {res.rating && (
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[var(--clinical-surface,#ffffff)] text-[var(--clinical-blue,#2456a6)] border border-[var(--clinical-border,#e3e0d8)]">
-                        {"Local table rating: "}{res.rating}
+                        {res.source === "stockley-2015" ? "" : "Local table rating: "}{res.rating}
                       </span>
                     )}
                   </div>
@@ -499,12 +510,36 @@ export function AlertsPanel({
                     </span>
                   )}
                 </div>
+                {res.severity === "Unknown" && (
+                  <p
+                    role="alert"
+                    className="mb-2 flex items-start gap-2 rounded-[var(--clinical-radius-box,10px)] border border-[var(--clinical-amber,#d9a441)] bg-[var(--clinical-surface,#ffffff)]/80 px-3 py-2 text-xs font-bold leading-relaxed text-[var(--clinical-warning,#805600)]"
+                  >
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>
+                      {res.warning ??
+                        (lang === "ar"
+                          ? "تحذير: «غير معروف» لا يعني «آمن» — تحقق في مرجع تداخلات حديث ومرخّص قبل القرار السريري."
+                          : "Warning: “Unknown” does not mean “safe” — Verify in a current licensed interaction reference before any clinical decision.")}
+                    </span>
+                  </p>
+                )}
                 <p className="text-xs text-[var(--clinical-text,#172b3a)] mb-2 leading-relaxed">
-                  <strong className="text-[var(--clinical-text,#172b3a)]">{lang === "ar" ? "الآلية (Mechanism): " : "Mechanism: "}</strong>
+                  <strong className="text-[var(--clinical-text,#172b3a)]">
+                    {res.severity === "Unknown"
+                      ? (lang === "ar" ? "سبب عدم الحسم: " : "Why this is unresolved: ")
+                      : (lang === "ar" ? "الآلية (Mechanism): " : "Mechanism: ")}
+                  </strong>
                   {res.mechanism}
                 </p>
                 <p className="text-xs text-[var(--clinical-text,#172b3a)] leading-relaxed">
-                  <strong className="text-[var(--clinical-blue,#2456a6)]">{lang === "ar" ? "التدبير السريري (جدول البذور المحلي): " : "Local Table Clinical Management: "}</strong>
+                  <strong className="text-[var(--clinical-blue,#2456a6)]">
+                    {res.severity === "Unknown"
+                      ? (lang === "ar" ? "الإجراء المطلوب: " : "Required action: ")
+                      : res.source === "stockley-2015"
+                      ? (lang === "ar" ? "التدبير السريري: " : "Clinical Management: ")
+                      : (lang === "ar" ? "التدبير السريري (جدول البذور المحلي): " : "Local Table Clinical Management: ")}
+                  </strong>
                   {res.management}
                 </p>
               </div>

@@ -362,3 +362,52 @@ describe("drugInteractionCheck (review item 8)", () => {
     expect(res.mechanism).toMatch(/CYP2C9/);
   });
 });
+
+/**
+ * Khaled 2026-12-20: an Unknown verdict must carry a clear warning
+ * message at the moment it is shown — "unknown" must never read as
+ * "safe", in either language and whether or not Stockley was searched.
+ */
+describe("drugInteractionCheck (Unknown warning message)", () => {
+  it("Arabic Unknown carries an explicit not-safe warning with a verify action", () => {
+    const [res] = checkDrugInteractions(["Metformin", "Atorvastatin"], "ar");
+    expect(res.severity).toBe("Unknown");
+    expect(res.warning).toMatch(/تحذير/);
+    expect(res.warning).toMatch(/لا يعني.*آمن/);
+    expect(res.warning).toMatch(/تحقق/);
+  });
+
+  it("English Unknown carries an explicit not-safe warning with a verify action", () => {
+    const [res] = checkDrugInteractions(["Metformin", "Atorvastatin"], "en");
+    expect(res.severity).toBe("Unknown");
+    expect(res.warning).toMatch(/Warning/);
+    expect(res.warning).toMatch(/does not mean.*safe/i);
+    expect(res.warning).toMatch(/Verify/);
+  });
+
+  it("Unknown after a Stockley search still carries the warning (absence in 2015 is not safety)", () => {
+    const entries = [
+      {
+        heading: "Amiodarone + Digoxin",
+        left: "Amiodarone",
+        right: "Digoxin",
+        printedPage: 51,
+        excerpt: "fixture",
+      },
+    ];
+    const [res] = checkDrugInteractions(
+      ["Sacubitril", "Metformin"],
+      "ar",
+      entries
+    );
+    expect(res.severity).toBe("Unknown");
+    expect(res.warning).toMatch(/لا يعني.*آمن/);
+    expect(res.mechanism).toMatch(/2015/);
+  });
+
+  it("matched results carry no Unknown warning", () => {
+    const [res] = checkDrugInteractions(["Amiodarone", "Warfarin"], "ar");
+    expect(res.severity).toBe("Major");
+    expect(res.warning).toBeUndefined();
+  });
+});

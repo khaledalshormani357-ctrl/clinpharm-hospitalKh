@@ -293,24 +293,24 @@ export const PRIMARY_CLINICAL_REFERENCES: ExternalReferenceSource[] = [
     title: "Stockley's Drug Interactions Pocket Companion (2015)",
     titleAr: 'كتاب ستوكلي الجيبي للتداخلات الدوائية (Stockley’s Drug Interactions Pocket Companion 2015)',
     subtitle: 'Reference book (Pocket Companion 2015) • Local reference',
-    subtitleAr: 'كتاب مرجعي للتداخلات الدوائية (الطبعة الجيبية 2015) — للاطلاع المرجعي، وليس قاعدة بيانات محرك الفحص الحالي',
+    subtitleAr: 'كتاب مرجعي للتداخلات الدوائية (الطبعة الجيبية 2015) — مرجع محرك فحص التعارضات',
     type: 'local_textbook',
     viewUrl: 'local://ref/source/stockleys-drug-interactions',
     downloadUrl: 'local://ref/export/stockleys-drug-interactions',
     badge: "Stockley's Drug Interactions",
     badgeAr: 'مرجع Stockley للتعارضات الدوائية',
-    metadata: 'Local DB ID: stockleys-drug-interactions • Local IndexedDB reference (reference book; the DDI checker currently uses the local preliminary seed table)',
-    metadataAr: 'كتاب مرجعي محلي: Stockley’s Drug Interactions • مرجع محلي في IndexedDB (محرك الفحص الحالي يستخدم جدول البذور المحلي لا هذا الكتاب)',
+    metadata: 'Local DB ID: stockleys-drug-interactions • Local IndexedDB reference (DDI checker reference: monograph headings extracted from this book)',
+    metadataAr: 'كتاب مرجعي محلي: Stockley’s Drug Interactions • مرجع محلي في IndexedDB (مرجع محرك الفحص: عناوين مونوغرافات هذا الكتاب)',
     citationTemplate:
       "Preston CL, ed. Stockley's Drug Interactions Pocket Companion. Pharmaceutical Press; 2015. [local://ref/source/stockleys-drug-interactions]",
     highlights: [
       'Each monograph carries a rating symbol combining Action (avoid → no action needed) and Severity (extensive → theoretical), per the Pocket Companion 2015 preface (printed p. vii) — for reference reading, not the checker’s ratings.',
-      'Reference for manual lookup; the in-app DDI checker currently uses the local preliminary seed table (14 entries), not this book.',
+      'The in-app DDI checker screens pairs against this book\'s monograph headings (printed pp.1-602) once the vault book has synced; no severity is derived because rating symbols are images.',
       'Stored locally in IndexedDB for offline verbatim chapter browsing when imported from a device PDF or the bundled vault.'
     ],
     highlightsAr: [
       'لكل مونوغراف رمز تصنيف يجمع الإجراء Action (من avoid إلى no action needed) والخطورة Severity (من extensive إلى theoretical)، وفق مقدمة الطبعة الجيبية 2015 (ص. vii) — للاطلاع المرجعي، وليست تصنيفات محرك الفحص.',
-      'مرجع للبحث اليدوي؛ محرك فحص التعارضات داخل التطبيق يستخدم حاليًا جدول البذور المحلي (14 مدخلًا) لا هذا الكتاب.',
+      'محرك فحص التعارضات يفحص الأزواج مقابل عناوين مونوغرافات هذا الكتاب (الصفحات المطبوعة 1-602) بعد مزامنة كتاب الخزنة؛ لا تُستخرج درجة خطورة لأن رموز التقييم صور.',
       'يُخزَّن محلياً في IndexedDB للتصفح دون اتصال عند استيراده من ملف PDF على الجهاز أو من الخزنة المدمجة.'
     ]
   }
