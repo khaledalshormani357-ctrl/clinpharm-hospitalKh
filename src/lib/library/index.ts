@@ -160,20 +160,20 @@ export const VERBATIM_BOOKS: VerbatimBook[] = [
   },
   {
     id: 'stockleys-drug-interactions',
-    title: "Stockley's Drug Interactions: Clinical Pharmacokinetic & Pharmacodynamic DDI Database",
-    titleAr: "مرجع ستوكلي للتداخلات الدوائية (Stockley's Drug Interactions — قاعدة بيانات التعارضات الدوائية المعتمدة)",
-    subtitle: 'Authoritative PK/PD Drug Interaction Mechanisms, CYP450/P-gp Matrices, Severity Action Ratings & Bedside Management',
-    subtitleAr: 'الموسوعة المرجعية العالمية للتعارضات الدوائية: آليات CYP450 و P-gp، تطاول QTc، مضادات التخثر، المضادات الحيوية، وخوارزميات التدبير السريري',
-    edition: "Stockley's Hospital Reference Edition",
-    editors: 'Karen Baxter, Claire L. Preston (Pharmaceutical Press)',
-    publisher: 'Pharmaceutical Press (Royal Pharmaceutical Society)',
-    isbnOrUan: 'local://ref/source/stockleys-drug-interactions',
-    badge: "Stockley's Drug Interactions",
-    badgeAr: "مرجع Stockley's للتداخلات",
+    title: "Stockley's Drug Interactions Pocket Companion (2015)",
+    titleAr: 'ستوكلي للتداخلات الدوائية — الطبعة الجيبية (Stockley’s Drug Interactions Pocket Companion 2015)',
+    subtitle: 'Embedded vault book (717 PDF pages) • Static chapters below are project condensation, not book text',
+    subtitleAr: 'كتاب مضمّن في الخزنة (717 صفحة PDF) • الفصول الثابتة أدناه ملخص بصياغة المشروع وليست نص الكتاب',
+    edition: 'Pocket Companion 2015',
+    editors: 'Claire L. Preston (Editor)',
+    publisher: 'Pharmaceutical Press',
+    isbnOrUan: 'ISBN: 978-0-85711-167-8',
+    badge: 'Stockley 2015',
+    badgeAr: 'ستوكلي 2015',
     description:
-      "World's most authoritative clinical reference on drug-drug, drug-herb, and drug-food interactions, detailing exact pharmacokinetic/pharmacodynamic mechanisms, onset, clinical severity, and actionable dose adjustments.",
+      'Alphabetical A–Z drug-interaction monographs (printed pp. 1–602; index from p. 603), embedded as a verified vault pack: 717 PDF pages, 714 with extracted text, 3 blank. The three static chapters appended in this registry are project condensation, not Stockley text; their values await pharmacist review.',
     descriptionAr:
-      'المرجع العالمي الأول والأوثق للتداخلات والتعارضات الدوائية، يشرح الآلية الدوائية الحركية والديناميكية ومستوى الخطورة والإجراء الإكلينيكي المطلوب لضبط الجرعات أو استبدال الدواء.',
+      'مونوغرافات تداخلات دوائية أبجدية A–Z (الصفحات المطبوعة 1–602؛ الفهرس من ص. 603)، مضمّنة كحزمة خزنة موثقة: 717 صفحة PDF، منها 714 بنص مستخرج و3 فارغة. الفصول الثابتة الثلاثة الملحقة في هذا السجل ملخص بصياغة المشروع وليست نص Stockley؛ قيمها تنتظر مراجعة صيدلانية.',
     chapters: stockleysDrugInteractionsChapters
   }
 ];
